@@ -1,6 +1,8 @@
+import { Pager } from "@/components/Pager";
+import { pageOf } from "@/lib/paging";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { q } from "@/lib/db";
+import { one, q } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { resources, placementLabels, bookingLabels } from "@/lib/resources";
 import { Badge, Flash, PageHead, btn, td, th, when } from "@/components/admin";
@@ -20,7 +22,9 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   const where: string[] = [], vals: unknown[] = [];
   if (status) { where.push(`${r.statusField}=?`); vals.push(status); }
   if (search) { where.push(`${r.titleField} LIKE ?`); vals.push(`%${search}%`); }
-  const rows = await q<Row>(`SELECT * FROM ${r.table} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY ${r.orderBy} LIMIT 300`, vals);
+  const pg = pageOf(sp);
+  const total = (await one<{ c: number }>(`SELECT COUNT(*) c FROM ${r.table} ${where.length ? "WHERE " + where.join(" AND ") : ""}`, vals))?.c ?? 0;
+  const rows = await q<Row>(`SELECT * FROM ${r.table} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY ${r.orderBy} LIMIT 25 OFFSET ${pg.offset}`, vals);
   const statusOpts = r.fields.find((f) => f.name === r.statusField)?.options ?? [];
   return (
     <>
@@ -72,6 +76,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
           </tbody>
         </table>
       </div>
+      <Pager total={total} page={pg.page} sp={sp} base={`/admin/${r.key}`} />
     </>
   );
 }

@@ -1,14 +1,16 @@
 import { requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/content";
 import { cfg, SECRET_KEYS } from "@/lib/cfg";
-import { q } from "@/lib/db";
+import { one, q } from "@/lib/db";
 import { siteOrigin } from "@/lib/origin";
 import { Flash, PageHead } from "@/components/admin";
 import { inputCls } from "@/components/AdminForms";
 import { SettingsTabs } from "@/components/SettingsTabs";
 import { refreshMailStatus, saveSettings, sendTestMail } from "../../actions";
 import { mailHint } from "@/lib/mail";
-import { StatusPill } from "@/components/MailStatus";
+import { MailLog } from "@/components/MailLog";
+import { Pager } from "@/components/Pager";
+import { pageOf } from "@/lib/paging";
 
 type F = { k: string; label: string; help?: string; secret?: boolean; flag?: boolean; ltr?: boolean; opts?: string[][] };
 const general: F[] = [
@@ -20,7 +22,9 @@ const general: F[] = [
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser("admin");
   const s = await getSettings(), c = await cfg(), origin = await siteOrigin();
-  const logs = await q<{ channel: string; recipient: string; subject: string; ok: number; error: string; created_at: string; status: string | null; customer_id: number | null }>("SELECT channel,recipient,subject,ok,error,created_at,status,customer_id FROM mail_log ORDER BY id DESC LIMIT 30");
+  const pg = pageOf(await searchParams, "mp");
+  const logTotal = (await one<{ c: number }>("SELECT COUNT(*) c FROM mail_log"))?.c ?? 0;
+  const logs = await q<{ channel: string; recipient: string; subject: string; ok: number; error: string; created_at: string; status: string | null; customer_id: number | null }>("SELECT channel,recipient,subject,ok,error,created_at,status,customer_id FROM mail_log ORDER BY id DESC LIMIT 25 OFFSET " + pg.offset);
   const sp = await searchParams;
   const field = ({ k, label, help, secret, flag, opts }: F) => flag ? (
     <label key={k} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm font-bold">
@@ -83,17 +87,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </div>
         <button className="rounded-full bg-pink px-8 py-3 font-black">حفظ</button>
       </form>
-      <h2 className="mb-3 mt-12 font-black">آخر رسائل الإيميل/واتساب</h2>
-      {logs.length === 0 ? <p className="text-sm text-white/40">لسه مفيش رسائل اتبعتت.</p> : (
-        <ul className="max-w-3xl space-y-2 text-sm">{logs.map((l, i) => (
-          <li key={i} className="rounded-xl border border-white/10 p-3">
-            <div className="flex flex-wrap items-center gap-2"><StatusPill ok={!!l.ok} status={l.status} /><span className="text-white/50">{l.channel}</span><span dir="ltr" className="font-bold">{l.recipient}</span>
-              {l.customer_id && <a href={`/admin/customers/${l.customer_id}#mail`} className="text-xs text-lemon">ملف العميل</a>}<span className="ms-auto text-xs text-white/30">{l.created_at}</span></div>
-            <p className="mt-1 text-white/70">{l.subject}</p>
-            {l.error && <p className="mt-1 break-words text-xs text-pink" dir="ltr">{l.error}</p>}
-            {!l.ok && l.error && mailHint(l.error) && <p className="mt-1 text-xs font-bold text-lemon">{mailHint(l.error)}</p>}
-          </li>))}</ul>
-      )}
+      <h2 id="log" className="mb-3 mt-12 scroll-mt-6 font-black">رسائل الإيميل/واتساب</h2>
+      {logs.length === 0 ? <p className="text-sm text-white/40">لسه مفيش رسائل اتبعتت.</p> : <><MailLog rows={logs} /><Pager total={logTotal} page={pg.page} sp={sp} param="mp" base="/admin/settings" hash="#log" /></>}
     </>
   );
 }

@@ -1,5 +1,7 @@
+import { Pager } from "@/components/Pager";
+import { pageOf } from "@/lib/paging";
 import Link from "next/link";
-import { q } from "@/lib/db";
+import { one, q } from "@/lib/db";
 import { sweepExpired } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
 import { Badge, PageHead, td, th, when } from "@/components/admin";
@@ -17,7 +19,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   if (sp.event) { where.push("o.event_id=?"); vals.push(Number(sp.event)); }
   const term = (sp.q ?? "").trim();
   if (term) { where.push("(o.code LIKE ? OR o.name LIKE ? OR o.phone LIKE ? OR o.email LIKE ?)"); vals.push(...Array(4).fill(`%${term}%`)); }
-  const rows = await q<Row>(`SELECT o.*, e.title_en title FROM orders o JOIN events e ON e.id=o.event_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY o.id DESC LIMIT 300`, vals);
+  const pg = pageOf(sp);
+  const total = (await one<{ c: number }>(`SELECT COUNT(*) c FROM orders o JOIN events e ON e.id=o.event_id ${where.length ? "WHERE " + where.join(" AND ") : ""}`, vals))?.c ?? 0;
+  const rows = await q<Row>(`SELECT o.*, e.title_en title FROM orders o JOIN events e ON e.id=o.event_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY o.id DESC LIMIT 25 OFFSET ${pg.offset}`, vals);
   const events = await q<{ id: number; title_en: string }>("SELECT id,title_en FROM events ORDER BY starts_at DESC");
   return (
     <>
@@ -45,6 +49,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
             </tr>))}
         </tbody>
       </table></div>
+      <Pager total={total} page={pg.page} sp={sp} base="/admin/orders" />
     </>
   );
 }

@@ -1,12 +1,16 @@
-import { q } from "@/lib/db";
+import { Pager } from "@/components/Pager";
+import { pageOf } from "@/lib/paging";
+import { one, q } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Badge, PageHead, td, th, when } from "@/components/admin";
 import { Confirm } from "@/components/AdminForms";
 import { deleteLead, setLeadStatus } from "../../actions";
 
-export default async function Leads() {
+export default async function Leads({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser();
-  const rows = await q<{ id: number; name: string; phone: string; message: string; status: string; created_at: string }>("SELECT * FROM leads ORDER BY status='new' DESC, id DESC LIMIT 300");
+  const sp = await searchParams, pg = pageOf(sp);
+  const total = (await one<{ c: number }>("SELECT COUNT(*) c FROM leads"))?.c ?? 0;
+  const rows = await q<{ id: number; name: string; phone: string; message: string; status: string; created_at: string }>("SELECT * FROM leads ORDER BY status='new' DESC, id DESC LIMIT 25 OFFSET " + pg.offset);
   return (
     <>
       <PageHead title="طلبات المعلنين" />
@@ -25,6 +29,7 @@ export default async function Leads() {
           </div>
         ))}
       </div>
+      <Pager total={total} page={pg.page} sp={sp} base="/admin/leads" />
       <p className="hidden">{th}{td}</p>
     </>
   );

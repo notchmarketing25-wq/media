@@ -1,14 +1,18 @@
+import { Pager } from "@/components/Pager";
+import { pageOf } from "@/lib/paging";
 import Link from "next/link";
-import { q } from "@/lib/db";
+import { one, q } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHead, td, th, when } from "@/components/admin";
 import { money } from "@/lib/pay";
 
 type C = { id: number; name: string; email: string; phone: string; balance: number; points: number; active: number; created_at: string; orders: number };
-export default async function Customers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function Customers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser();
-  const term = ((await searchParams).q ?? "").trim();
-  const rows = await q<C>(`SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) orders FROM customers c ${term ? "WHERE c.name LIKE ? OR c.email LIKE ? OR c.phone LIKE ?" : ""} ORDER BY c.id DESC LIMIT 300`, term ? Array(3).fill(`%${term}%`) : []);
+  const sp = await searchParams, pg = pageOf(sp);
+  const term = (sp.q ?? "").trim();
+  const total = (await one<{ c: number }>(`SELECT COUNT(*) c FROM customers c ${term ? "WHERE c.name LIKE ? OR c.email LIKE ? OR c.phone LIKE ?" : ""}`, term ? Array(3).fill(`%${term}%`) : []))?.c ?? 0;
+  const rows = await q<C>(`SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) orders FROM customers c ${term ? "WHERE c.name LIKE ? OR c.email LIKE ? OR c.phone LIKE ?" : ""} ORDER BY c.id DESC LIMIT 25 OFFSET ${pg.offset}`, term ? Array(3).fill(`%${term}%`) : []);
   return (
     <>
       <PageHead title="العملاء" />
@@ -24,6 +28,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
             </tr>))}
         </tbody>
       </table></div>
+      <Pager total={total} page={pg.page} sp={sp} base="/admin/customers" />
     </>
   );
 }
