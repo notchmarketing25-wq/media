@@ -13,6 +13,9 @@ export async function captchaOk(fd: FormData): Promise<boolean> {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret: c.recaptcha_secret, response: token, ...(ip ? { remoteip: ip } : {}) }), signal: AbortSignal.timeout(8000),
     });
-    return !!(await r.json()).success;
+    const j = await r.json();
+    if (!j.success) return false;
+    // v3 بيرجّع score من 0 لـ 1؛ أقل من 0.4 يعتبر بوت
+    return c.recaptcha_version === "v2" || (typeof j.score === "number" ? j.score >= 0.4 : true);
   } catch { return false; }
 }

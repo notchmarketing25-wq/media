@@ -5,9 +5,10 @@ import { q } from "@/lib/db";
 import { siteOrigin } from "@/lib/origin";
 import { Flash, PageHead } from "@/components/admin";
 import { inputCls } from "@/components/AdminForms";
+import { SettingsTabs } from "@/components/SettingsTabs";
 import { saveSettings } from "../../actions";
 
-type F = { k: string; label: string; help?: string; secret?: boolean; flag?: boolean; ltr?: boolean };
+type F = { k: string; label: string; help?: string; secret?: boolean; flag?: boolean; ltr?: boolean; opts?: string[][] };
 const general: F[] = [
   { k: "loyalty_earn_pct", label: "نسبة نقاط الولاء (%)", help: "العميل بيكسب نقاط بنسبة من قيمة تذاكره (النقطة = 1 ج.م). الافتراضي 2. اكتب 0 لإيقافها" },
   { k: "hold_hours", label: "مدة حجز التذاكر المعلّقة (ساعات)", help: "الحجز اليدوي (InstaPay/تحويل…) بيحجز التذاكر المدة دي لحد ما تأكد الدفع. الافتراضي 24" },
@@ -18,13 +19,15 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   await requireUser("admin");
   const s = await getSettings(), c = await cfg(), origin = await siteOrigin();
   const logs = await q<{ channel: string; recipient: string; subject: string; ok: number; error: string; created_at: string }>("SELECT channel,recipient,subject,ok,error,created_at FROM mail_log ORDER BY id DESC LIMIT 15");
-  const field = ({ k, label, help, secret, flag }: F) => flag ? (
+  const field = ({ k, label, help, secret, flag, opts }: F) => flag ? (
     <label key={k} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm font-bold">
       <input type="hidden" name={`f_${k}`} value="1" /><input type="checkbox" name={k} defaultChecked={c[k] === "1"} className="h-5 w-5 accent-pink" />{label}
     </label>
   ) : (
     <label key={k} className="block"><span className="mb-1 block text-sm font-bold text-white/70">{label}</span>
-      {secret ? (
+      {opts ? (
+        <select name={k} defaultValue={c[k] || opts[0][0]} className={inputCls}>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+      ) : secret ? (
         <>
           <input name={k} type="password" autoComplete="new-password" placeholder={c[k] ? "•••••••• (محفوظ — اكتب قيمة جديدة للتغيير)" : ""} dir="ltr" className={inputCls} />
           {c[k] && <span className="mt-1 flex items-center gap-2 text-xs text-white/50"><input type="checkbox" name={`clear_${k}`} className="accent-pink" />مسح القيمة المحفوظة</span>}
@@ -45,20 +48,22 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     <>
       <PageHead title="الإعدادات" />
       <Flash sp={await searchParams} />
-      <form action={saveSettings} className="max-w-2xl space-y-6" autoComplete="off">
-        {box("عام", "", general)}
-        {box("تسجيل الدخول بجوجل", `من Google Cloud Console ← APIs & Services ← Credentials ← OAuth client (Web). حط الرابط ده في Authorized redirect URIs: ${origin}/api/auth/google/callback`,
-          [{ k: "google_enabled", label: "تفعيل الدخول بجوجل", flag: true }, { k: "google_client_id", label: "Client ID" }, { k: "google_client_secret", label: "Client Secret", secret: true }], c.google_enabled === "1" && !!c.google_client_id && !!c.google_client_secret)}
-        {box("reCAPTCHA (حماية من البوتات)", "من google.com/recaptcha/admin اعمل Site من نوع reCAPTCHA v2 (Checkbox) وأضف دومين موقعك. بتتطبق على التسجيل والدخول واستعادة كلمة السر والنماذج.",
-          [{ k: "recaptcha_enabled", label: "تفعيل reCAPTCHA", flag: true }, { k: "recaptcha_site_key", label: "Site key" }, { k: "recaptcha_secret", label: "Secret key", secret: true }], c.recaptcha_enabled === "1" && !!c.recaptcha_site_key && !!c.recaptcha_secret)}
-        {box("الذكاء الاصطناعي (Claude)", "مفتاح من console.anthropic.com. بيفعّل أزرار الترجمة والكتابة بالـ AI في الفعاليات والفئات والأخبار والإعلانات والباقات.",
-          [{ k: "ai_enabled", label: "تفعيل الـ AI", flag: true }, { k: "anthropic_key", label: "Anthropic API key", secret: true }, { k: "ai_model", label: "الموديل", help: "اتركه فاضي للافتراضي (claude-sonnet-5-5)" }], c.ai_enabled === "1" && !!c.anthropic_key)}
-        {box("الإيميل (Resend)", "من resend.com: اعمل API key وفعّل دومين الإرسال. الإيميل ده بيستخدم في تأكيد الحساب واستعادة كلمة السر وإرسال التذاكر.",
+      <form action={saveSettings} className="space-y-6" autoComplete="off">
+        <SettingsTabs tabs={[
+{ id: "عام", label: "عام", icon: "⚙️", node: <>{box("عام", "", general)}</> },
+{ id: "جوجل", label: "جوجل", icon: "🔑", on: c.google_enabled === "1" && !!c.google_client_id, node: <>{box("تسجيل الدخول بجوجل", `من Google Cloud Console ← APIs & Services ← Credentials ← OAuth client (Web). حط الرابط ده في Authorized redirect URIs: ${origin}/api/auth/google/callback`,
+          [{ k: "google_enabled", label: "تفعيل الدخول بجوجل", flag: true }, { k: "google_client_id", label: "Client ID" }, { k: "google_client_secret", label: "Client Secret", secret: true }], c.google_enabled === "1" && !!c.google_client_id && !!c.google_client_secret)}</> },
+{ id: "reCAPTCHA", label: "reCAPTCHA", icon: "🛡️", on: c.recaptcha_enabled === "1" && !!c.recaptcha_site_key, node: <>{box("reCAPTCHA (حماية من البوتات)", "من google.com/recaptcha/admin اعمل Site وأضف دومين موقعك، واختار هنا نفس النوع اللي عملته (لازم يتطابق وإلا هيظهر Invalid key type). v3 غير مرئي ومفيهوش مربع. بتتطبق على التسجيل والدخول واستعادة كلمة السر والنماذج.",
+          [{ k: "recaptcha_enabled", label: "تفعيل reCAPTCHA", flag: true }, { k: "recaptcha_version", label: "نوع المفتاح", opts: [["v3", "v3 (غير مرئي — Score based)"], ["v2", "v2 (مربع أنا مش روبوت)"]] }, { k: "recaptcha_site_key", label: "Site key" }, { k: "recaptcha_secret", label: "Secret key", secret: true }], c.recaptcha_enabled === "1" && !!c.recaptcha_site_key && !!c.recaptcha_secret)}</> },
+{ id: "الذكاء الاصطناعي", label: "الذكاء الاصطناعي", icon: "✨", on: c.ai_enabled === "1" && !!c.anthropic_key, node: <>{box("الذكاء الاصطناعي (Claude)", "مفتاح من console.anthropic.com. بيفعّل أزرار الترجمة والكتابة بالـ AI في الفعاليات والفئات والأخبار والإعلانات والباقات.",
+          [{ k: "ai_enabled", label: "تفعيل الـ AI", flag: true }, { k: "anthropic_key", label: "Anthropic API key", secret: true }, { k: "ai_model", label: "الموديل", help: "اتركه فاضي للافتراضي (claude-sonnet-5-5)" }], c.ai_enabled === "1" && !!c.anthropic_key)}</> },
+{ id: "الإيميل", label: "الإيميل", icon: "✉️", on: !!c.resend_key && !!c.mail_from, node: <>{box("الإيميل (Resend)", "من resend.com: اعمل API key وفعّل دومين الإرسال. الإيميل ده بيستخدم في تأكيد الحساب واستعادة كلمة السر وإرسال التذاكر.",
           [{ k: "resend_key", label: "Resend API key", secret: true }, { k: "mail_from", label: "عنوان المرسل", help: "مثال: NOTCH Media <tickets@yourdomain.com>" },
-            { k: "require_verify", label: "إلزام تأكيد الإيميل قبل الدخول (للحسابات الجديدة)", flag: true }, { k: "email_tickets", label: "إرسال التذاكر بالإيميل بعد الدفع", flag: true }], !!c.resend_key && !!c.mail_from)}
-        {box("واتساب (Cloud API)", "من Meta for Developers ← WhatsApp. بدون قالب معتمد الرسائل بتوصل بس للي كلّمك خلال آخر 24 ساعة، فالأفضل تعمل Template معتمد (يستقبل 3 متغيرات: الاسم، الفعالية، رابط التذاكر).",
+            { k: "require_verify", label: "إلزام تأكيد الإيميل قبل الدخول (للحسابات الجديدة)", flag: true }, { k: "email_tickets", label: "إرسال التذاكر بالإيميل بعد الدفع", flag: true }], !!c.resend_key && !!c.mail_from)}</> },
+{ id: "واتساب", label: "واتساب", icon: "💬", on: !!c.wa_token && !!c.wa_phone_id, node: <>{box("واتساب (Cloud API)", "من Meta for Developers ← WhatsApp. بدون قالب معتمد الرسائل بتوصل بس للي كلّمك خلال آخر 24 ساعة، فالأفضل تعمل Template معتمد (يستقبل 3 متغيرات: الاسم، الفعالية، رابط التذاكر).",
           [{ k: "wa_tickets", label: "إرسال رابط التذاكر بواتساب بعد الدفع", flag: true }, { k: "wa_token", label: "Access token", secret: true }, { k: "wa_phone_id", label: "Phone number ID" },
-            { k: "wa_template", label: "اسم القالب (اختياري)" }, { k: "wa_template_lang", label: "لغة القالب", help: "مثال ar أو en_US (الافتراضي ar)" }], !!c.wa_token && !!c.wa_phone_id)}
+            { k: "wa_template", label: "اسم القالب (اختياري)" }, { k: "wa_template_lang", label: "لغة القالب", help: "مثال ar أو en_US (الافتراضي ar)" }], !!c.wa_token && !!c.wa_phone_id)}</> }
+        ]} />
         <button className="rounded-full bg-pink px-8 py-3 font-black">حفظ</button>
       </form>
       <h2 className="mb-3 mt-12 font-black">آخر رسائل الإيميل/واتساب</h2>
