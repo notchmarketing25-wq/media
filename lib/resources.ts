@@ -1,4 +1,5 @@
 import { PAY_METHODS } from "./pay";
+import { FACILITIES } from "./facilities";
 // تعريف أقسام لوحة التحكم — كل قسم = جدول + حقوله. أضف حقل هنا يظهر في النموذج تلقائياً.
 export type Opt = { value: string; label: string };
 export type Field = {
@@ -47,6 +48,9 @@ export const resources: Record<string, Resource> = {
       { name: "fee_per_ticket", label: "رسوم خدمة لكل تذكرة (ج.م)", type: "number", group: "الحجز والدفع" },
       { name: "sales_start", label: "بداية البيع", type: "datetime", group: "الحجز والدفع", help: "فاضي = من دلوقتي" },
       { name: "sales_end", label: "نهاية البيع", type: "datetime", group: "الحجز والدفع", help: "فاضي = لحد الفعالية" },
+      { name: "entry_rules_en", label: "Entry requirements (English)", type: "textarea", group: "تفاصيل إضافية", wide: true, help: "السن، المواعيد، الممنوعات… سطر لكل شرط" },
+      { name: "entry_rules_ar", label: "شروط الدخول (عربي)", type: "textarea", rtl: true, group: "تفاصيل إضافية", wide: true },
+      { name: "facilities", label: "المرافق", type: "multicheck", options: FACILITIES.map((f) => ({ value: f.key, label: `${f.icon} ${f.ar}` })), group: "تفاصيل إضافية", wide: true },
       { name: "category_id", label: "التصنيف", type: "select", optionsFrom: "categories", group: "التنظيم" },
       { name: "color", label: "لون الكارت", type: "select", options: colors, group: "التنظيم" },
       { name: "featured", label: "فعالية مميزة", type: "checkbox", group: "النشر" },

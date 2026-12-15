@@ -7,7 +7,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const { locale: l } = await params;
   if (!isLocale(l)) notFound();
   const d = t(l);
-  const [items, ads] = await Promise.all([getEvents(), getAds("events")]);
+  const [items, ads] = await Promise.all([getEvents(100, true), getAds("events")]);
   return (
     <section className="py-12">
       <SectionTitle eyebrow="EVENTS" title={d.nav.events} />

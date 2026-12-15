@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import type { Ad, EventItem, NewsItem } from "@/lib/content";
+import { money } from "@/lib/pay";
 
 export const bg = { pink: "bg-pink text-white", lemon: "bg-lemon text-ink", turq: "bg-turq text-ink" } as const;
 export const fmt = (iso: string, l: Locale) =>
@@ -29,6 +30,7 @@ export function EventCard({ e, l }: { e: EventItem; l: Locale }) {
         <h3 className="font-display text-xl font-extrabold group-hover:text-pink">{e.title[l]}</h3>
         <p className="text-sm text-white/60">{fmt(e.date, l)}</p>
         <p className="text-sm text-white/60">{e.venue[l]}</p>
+        {e.priceMin !== null && <p className="text-sm font-black text-lemon">{e.priceMin === e.priceMax ? money(e.priceMin, l) : `${money(e.priceMin, l)} – ${Number(e.priceMax).toLocaleString("en-US")}`}</p>}
       </div>
     </Link>
   );

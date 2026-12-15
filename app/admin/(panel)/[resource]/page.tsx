@@ -57,10 +57,10 @@ export default async function ListPage({ params, searchParams }: { params: Promi
                 })}
                 <td className={`${td} whitespace-nowrap`}>
                   <div className="flex items-center justify-end gap-4">
-                    {r.statusField && (row[r.statusField] === "published" || row[r.statusField] === "active") && (
+                    {["events", "news", "ads"].includes(r.key) && r.statusField && (row[r.statusField] === "published" || row[r.statusField] === "active") && (
                       <Confirm action={setStatus.bind(null, r.key, row.id as number, r.key === "ads" ? "paused" : "draft")} label={r.key === "ads" ? "إيقاف" : "إلغاء النشر"} message="متأكد؟" className="text-sm font-bold text-lemon hover:underline" />
                     )}
-                    {r.statusField && (row[r.statusField] === "draft" || row[r.statusField] === "paused") && (
+                    {["events", "news", "ads"].includes(r.key) && r.statusField && (row[r.statusField] === "draft" || row[r.statusField] === "paused") && (
                       <Confirm action={setStatus.bind(null, r.key, row.id as number, r.key === "ads" ? "active" : "published")} label={r.key === "ads" ? "تشغيل" : "نشر"} message="متأكد؟" className="text-sm font-bold text-turq hover:underline" />
                     )}
                     <Link href={`/admin/${r.key}/${row.id}`} className="text-sm font-bold hover:underline">تعديل</Link>

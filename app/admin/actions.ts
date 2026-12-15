@@ -5,7 +5,7 @@ import { one, run } from "@/lib/db";
 import { endSession, log, requireUser, startSession } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { resources } from "@/lib/resources";
-import { checkIn, closeOrder, markPaid, type CheckInResult } from "@/lib/tickets";
+import { checkIn, closeOrder, createBoxOffice, markPaid, type CheckInResult } from "@/lib/tickets";
 
 type St = { error?: string; ok?: string } | null;
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
@@ -221,4 +221,14 @@ export async function doCheckIn(_: unknown, fd: FormData): Promise<CheckInResult
   const code = String(fd.get("code") || "").trim();
   if (!code) return null;
   return checkIn(code, true);
+}
+
+export async function boxOfficeSale(eventId: number, fd: FormData) {
+  const me = await requireUser();
+  const items = [...fd.keys()].filter((k) => k.startsWith("q_")).map((k) => ({ tierId: Number(k.slice(2)), qty: Number(fd.get(k)) || 0 }));
+  const r = await createBoxOffice({ eventId, items, name: String(fd.get("name") || ""), phone: String(fd.get("phone") || "") });
+  if ("error" in r) redirect(`/admin/boxoffice?event=${eventId}&err=${r.error}`);
+  await log(me, "create", "orders", r.id, `Box office ${r.code}`);
+  revalidatePath("/admin/orders");
+  redirect(`/admin/orders/${r.id}?saved=1`);
 }

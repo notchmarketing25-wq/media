@@ -6,6 +6,7 @@ import { Badge, Flash, PageHead, td, th, when } from "@/components/admin";
 import { Confirm } from "@/components/AdminForms";
 import { orderAction } from "../../../actions";
 import { money, payLabel } from "@/lib/pay";
+import { Qr } from "@/components/Qr";
 
 type O = { id: number; code: string; event_id: number; title: string; name: string; email: string; phone: string; payment_method: string; status: string; qty: number; subtotal: number; fee: number; total: number; note: string | null; locale: string; hold_expires_at: string; paid_at: string | null; created_at: string };
 
@@ -56,7 +57,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <>
           <h2 className="mb-3 mt-8 font-black">التذاكر</h2>
           <div className="flex flex-wrap gap-3">{tickets.map((t) => (
-            <div key={t.code} className="rounded-xl border border-white/10 p-3 text-sm"><p className="font-bold" dir="ltr">{t.code}</p><p className="text-white/50">{t.tier_name}</p>
+            <div key={t.code} className="rounded-xl border border-white/10 p-3 text-sm">{!t.voided && <Qr code={t.code} size={120} />}<p className="mt-2 font-bold" dir="ltr">{t.code}</p><p className="text-white/50">{t.tier_name}</p>
               <p className={t.voided ? "text-pink" : t.checked_in_at ? "text-lemon" : "text-turq"}>{t.voided ? "ملغاة" : t.checked_in_at ? `دخل ${when(t.checked_in_at)}` : "صالحة"}</p></div>))}</div>
         </>
       )}

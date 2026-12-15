@@ -7,6 +7,9 @@ import { PAY_METHODS, payLabel } from "@/lib/pay";
 import { fawaterkEnabled } from "@/lib/fawaterk";
 import { bg, fmt } from "@/components/ui";
 import { BookingForm, type TierView } from "@/components/BookingForm";
+import { ShareButton } from "@/components/ShareButton";
+import { FACILITIES } from "@/lib/facilities";
+import { str } from "@/lib/strings";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: l, slug } = await params;
@@ -26,6 +29,11 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const views: TierView[] = tiers.map((x) => ({ id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: remaining(x), max: x.max_per_order, color: x.color }));
   const methods = e.methods.filter((m) => m !== "fawaterk" || fawaterkEnabled()).map((k) => ({ key: k, label: payLabel(k, l) }));
   const photos = [...(e.image ? [e.image] : []), ...e.gallery.filter((g) => g !== e.image)];
+  const x = str(l).ev;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const toG = (iso: string, plusH = 0) => { const dt = new Date(iso + "Z"); dt.setUTCHours(dt.getUTCHours() + plusH); return `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}${pad(dt.getUTCMinutes())}00`; };
+  const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title.en)}&dates=${toG(e.date)}/${toG(e.date, 3)}&location=${encodeURIComponent(e.venue.en)}`;
+  const rules = e.entryRules[l].split("\n").map((r) => r.trim()).filter(Boolean);
   const msg = encodeURIComponent(`${e.title[l]} — ${fmt(e.date, l)}`);
   return (
     <article className="py-10">
@@ -44,6 +52,13 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
           <div key={k} className="rounded-2xl border border-white/10 p-5"><dt className="text-xs font-bold uppercase tracking-widest text-lemon">{k}</dt><dd className="mt-1 font-bold">{v || "—"}</dd></div>
         ))}
       </dl>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <ShareButton title={e.title[l]} label={x.share} done={x.copied} />
+        <a href={gcal} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/25 px-4 py-2 text-sm font-bold hover:border-lemon">📅 {x.google}</a>
+        <a href={`/api/ics/${e.slug}`} className="rounded-full border border-white/25 px-4 py-2 text-sm font-bold hover:border-lemon">📅 {x.ics}</a>
+        {e.priceMin !== null && <span className="ms-auto text-sm font-black text-lemon">{x.from} {Number(e.priceMin).toLocaleString("en-US")} EGP</span>}
+      </div>
 
       {e.desc[l] && <section className="mt-10"><h2 className="mb-3 font-display text-2xl font-black">{b.about}</h2><p className="max-w-3xl whitespace-pre-line text-lg leading-relaxed text-white/80">{e.desc[l]}</p></section>}
 
@@ -65,10 +80,16 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
         {e.bookingMode === "none" && wa && <a href={`https://wa.me/${wa}?text=${msg}`} className="inline-block rounded-full bg-pink px-6 py-3 font-black">{d.detail.book}</a>}
       </section>
 
-      {(e.venue[l] || e.mapUrl) && (
+      {rules.length > 0 && (
+        <section className="mt-12"><h2 className="mb-3 font-display text-2xl font-black">{x.entry}</h2>
+          <ul className="list-disc space-y-1 ps-6 text-white/80">{rules.map((r) => <li key={r}>{r}</li>)}</ul></section>
+      )}
+
+      {(e.venue[l] || e.mapUrl || e.facilities.length > 0) && (
         <section className="mt-12 rounded-3xl border border-white/10 p-6">
           <h2 className="font-display text-2xl font-black">{b.venue}</h2>
           <p className="mt-2 text-lg font-bold">{e.venue[l]}</p>
+          {e.facilities.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{e.facilities.map((k) => { const f = FACILITIES.find((z) => z.key === k); return f ? <span key={k} className="rounded-full border border-white/15 px-3 py-1 text-sm">{f.icon} {f[l]}</span> : null; })}</div>}
           {e.mapUrl && <a href={e.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-bold text-turq underline underline-offset-4">{b.openMaps} ↗</a>}
         </section>
       )}

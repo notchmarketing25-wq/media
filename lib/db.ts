@@ -77,6 +77,27 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS payment_events (
     id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NULL, gateway VARCHAR(30) NOT NULL, verified TINYINT(1) NOT NULL DEFAULT 0,
     raw MEDIUMTEXT, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS customers (
+    id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL, email VARCHAR(190) NOT NULL UNIQUE, phone VARCHAR(60) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL, balance DECIMAL(10,2) NOT NULL DEFAULT 0, points INT NOT NULL DEFAULT 0,
+    active TINYINT(1) NOT NULL DEFAULT 1, last_login DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (phone))`,
+  `CREATE TABLE IF NOT EXISTS wallet_transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY, customer_id INT NOT NULL, type ENUM('topup','purchase','refund','adjust') NOT NULL,
+    amount DECIMAL(10,2) NOT NULL, order_id INT NULL, note VARCHAR(255), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (customer_id))`,
+  `CREATE TABLE IF NOT EXISTS loyalty_ledger (
+    id INT AUTO_INCREMENT PRIMARY KEY, customer_id INT NOT NULL, points INT NOT NULL, reason VARCHAR(60) NOT NULL, order_id INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (customer_id))`,
+  `CREATE TABLE IF NOT EXISTS ticket_transfers (
+    id INT AUTO_INCREMENT PRIMARY KEY, ticket_id INT NOT NULL, new_ticket_id INT NOT NULL, from_customer INT NOT NULL, to_customer INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (ticket_id))`,
+  `CREATE TABLE IF NOT EXISTS sponsor_packages (
+    id INT AUTO_INCREMENT PRIMARY KEY, name_en VARCHAR(120) NOT NULL, name_ar VARCHAR(120), price_monthly DECIMAL(10,2) NOT NULL DEFAULT 0,
+    price_yearly DECIMAL(10,2) NOT NULL DEFAULT 0, benefits_en TEXT, benefits_ar TEXT, sort_order INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1)`,
+  `CREATE TABLE IF NOT EXISTS sponsors (
+    id INT AUTO_INCREMENT PRIMARY KEY, company VARCHAR(190) NOT NULL, contact_name VARCHAR(160), phone VARCHAR(60), email VARCHAR(190),
+    package_id INT NULL, billing ENUM('monthly','yearly') NOT NULL DEFAULT 'monthly', status ENUM('lead','active','ended') NOT NULL DEFAULT 'lead',
+    starts_at DATETIME NULL, ends_at DATETIME NULL, logo_url VARCHAR(500), assets TEXT, notes TEXT, access_token VARCHAR(40) NULL UNIQUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
   `CREATE TABLE IF NOT EXISTS tickets (
     id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, tier_id INT NOT NULL, code VARCHAR(16) NOT NULL UNIQUE,
     tier_name VARCHAR(160) NOT NULL, holder_name VARCHAR(160), voided TINYINT(1) NOT NULL DEFAULT 0,
@@ -107,6 +128,9 @@ async function migrate(pool: Pool) {
   ];
   for (const [c, d] of evCols) await addCol(pool, "events", c, d);
   await addCol(pool, "orders", "gateway_ref", "VARCHAR(120) NULL");
+  for (const [c, d] of [["customer_id", "INT NULL"], ["discount", "DECIMAL(10,2) NOT NULL DEFAULT 0"], ["points_used", "INT NOT NULL DEFAULT 0"], ["points_earned", "INT NOT NULL DEFAULT 0"], ["source", "VARCHAR(20) NOT NULL DEFAULT 'web'"]] as [string, string][]) await addCol(pool, "orders", c, d);
+  await addCol(pool, "tickets", "customer_id", "INT NULL");
+  for (const [c, d] of [["entry_rules_en", "TEXT NULL"], ["entry_rules_ar", "TEXT NULL"], ["facilities", "VARCHAR(255) NULL"]] as [string, string][]) await addCol(pool, "events", c, d);
 }
 
 async function init(pool: Pool) {

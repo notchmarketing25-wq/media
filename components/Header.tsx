@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { t, type Locale } from "@/lib/i18n";
+import { str } from "@/lib/strings";
 
 export function Header({ l }: { l: Locale }) {
   const d = t(l);
   const other = l === "ar" ? "en" : "ar";
-  const links = [["events", d.nav.events], ["news", d.nav.news], ["about", d.nav.about]] as const;
+  const x = str(l).nav;
+  const links = [["events", d.nav.events], ["past-works", x.past], ["news", d.nav.news], ["sponsors", x.sponsors], ["about", d.nav.about]] as const;
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">

@@ -146,3 +146,33 @@ export async function checkIn(input: string, markUsed = true): Promise<CheckInRe
   if (markUsed) await run("UPDATE tickets SET checked_in_at=NOW() WHERE id=? AND checked_in_at IS NULL", [t.id]);
   return { state: "ok", ticket: info };
 }
+
+// بيع كاش من الشباك: بدون رسوم، مدفوع فوراً، ومن غير شروط نافذة البيع
+export async function createBoxOffice(inp: { eventId: number; items: { tierId: number; qty: number }[]; name: string; phone: string }): Promise<{ error: string } | { id: number; code: string }> {
+  const items = inp.items.filter((i) => Number.isInteger(i.tierId) && Number.isInteger(i.qty) && i.qty > 0);
+  if (!items.length) return { error: "EMPTY" };
+  const pool = await db();
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [tiers] = await conn.query<R[]>(`SELECT t.*, ${TAKEN_SQL} taken FROM ticket_tiers t WHERE t.id IN (?) AND t.event_id=? AND t.active=1 FOR UPDATE`, [items.map((i) => i.tierId), inp.eventId]);
+    if (tiers.length !== new Set(items.map((i) => i.tierId)).size) { await conn.rollback(); return { error: "INVALID" }; }
+    let subtotal = 0, qty = 0;
+    for (const it of items) {
+      const tier = tiers.find((x) => x.id === it.tierId)!;
+      if (tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) { await conn.rollback(); return { error: "SOLD_OUT" }; }
+      subtotal += Number(tier.price) * it.qty; qty += it.qty;
+    }
+    const code = genCode(12), holder = inp.name.trim().slice(0, 160) || "Box Office";
+    const [res] = await conn.query<ResultSetHeader>(
+      `INSERT INTO orders (code,event_id,name,email,phone,payment_method,status,qty,subtotal,fee,total,locale,hold_expires_at,paid_at,source)
+       VALUES (?,?,?,?,?,'cash','paid',?,?,0,?,'en',NOW(),NOW(),'box_office')`, [code, inp.eventId, holder, "", inp.phone.slice(0, 60) || "-", qty, subtotal, subtotal]);
+    for (const it of items) {
+      const tier = tiers.find((x) => x.id === it.tierId)!;
+      await conn.query("INSERT INTO order_items (order_id,tier_id,tier_name,qty,unit_price) VALUES (?,?,?,?,?)", [res.insertId, tier.id, tier.name_en, it.qty, tier.price]);
+    }
+    await issueTickets(conn, res.insertId, holder);
+    await conn.commit();
+    return { id: res.insertId, code };
+  } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+}
