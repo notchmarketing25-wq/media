@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { background: #0D0F0E; color: #fff; scroll-behavior: smooth; }
+
+body {
+  background:
+    radial-gradient(60% 600px at 85% 0%, rgba(238,31,111,.30), transparent 70%),
+    radial-gradient(40% 500px at 5% 40%, rgba(110,201,196,.12), transparent 70%),
+    #0D0F0E;
+  background-repeat: no-repeat;
+}

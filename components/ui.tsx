@@ -1,0 +1,53 @@
+import Link from "next/link";
+import type { Locale } from "@/lib/i18n";
+import type { Ad, EventItem, NewsItem } from "@/lib/data";
+
+export const bg = { pink: "bg-pink text-white", lemon: "bg-lemon text-ink", turq: "bg-turq text-ink" } as const;
+export const fmt = (iso: string, l: Locale) =>
+  new Intl.DateTimeFormat(l === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", ...(iso.includes("T") ? { timeStyle: "short" } : {}) }).format(new Date(iso));
+
+export function SectionTitle({ eyebrow, title, href, more }: { eyebrow: string; title: string; href?: string; more?: string }) {
+  return (
+    <div className="mb-8 flex items-end justify-between gap-4">
+      <div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-lemon">{eyebrow}</p>
+        <h2 className="font-display text-3xl font-black md:text-4xl">{title}</h2>
+      </div>
+      {href && <Link href={href} className="shrink-0 text-sm font-bold text-turq hover:underline">{more} →</Link>}
+    </div>
+  );
+}
+
+export function EventCard({ e, l }: { e: EventItem; l: Locale }) {
+  return (
+    <Link href={`/${l}/events/${e.slug}`} className="group block overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-1 hover:border-white/30">
+      <div className={`${bg[e.color]} p-6 text-sm font-black uppercase tracking-widest`}>{e.category[l]}</div>
+      <div className="space-y-2 p-6">
+        <h3 className="font-display text-xl font-extrabold group-hover:text-pink">{e.title[l]}</h3>
+        <p className="text-sm text-white/60">{fmt(e.date, l)}</p>
+        <p className="text-sm text-white/60">{e.venue[l]}</p>
+      </div>
+    </Link>
+  );
+}
+
+export function NewsCard({ n, l }: { n: NewsItem; l: Locale }) {
+  return (
+    <Link href={`/${l}/news/${n.slug}`} className="group block rounded-2xl border border-white/10 p-6 transition hover:border-white/30">
+      <span className={`${bg[n.color]} inline-block rounded px-2 py-1 text-xs font-black uppercase`}>{n.category[l]}</span>
+      <h3 className="mt-4 font-display text-xl font-extrabold group-hover:text-pink">{n.title[l]}</h3>
+      <p className="mt-2 text-sm text-white/60">{n.excerpt[l]}</p>
+      <p className="mt-4 text-xs text-white/40">{fmt(n.date, l)}</p>
+    </Link>
+  );
+}
+
+export function AdBanner({ a, l, tag }: { a: Ad; l: Locale; tag: string }) {
+  return (
+    <Link href={`/${l}/${a.href}`} className={`${bg[a.color]} relative block rounded-2xl p-8 transition hover:scale-[1.01]`}>
+      <span className="absolute end-4 top-4 rounded bg-black/20 px-2 py-0.5 text-[10px] font-black uppercase">{tag}</span>
+      <h3 className="font-display text-2xl font-black">{a.title[l]}</h3>
+      <p className="mt-1 font-medium opacity-80">{a.text[l]}</p>
+    </Link>
+  );
+}
