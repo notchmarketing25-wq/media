@@ -118,7 +118,7 @@ export async function saveSettings(fd: FormData) {
   const user = await requireUser("admin");
   const put = (k: string, v: string) => run("INSERT INTO settings (k,v) VALUES (?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)", [k, v]);
   for (const k of SETTING_KEYS) await put(k, String(fd.get(k) ?? "").trim());
-  for (const k of TEXT_KEYS) if (fd.has(k)) await put(k, String(fd.get(k) ?? "").trim());
+  for (const k of TEXT_KEYS) if (fd.has(k)) { const v = String(fd.get(k) ?? "").trim(); await put(k, k === "ai_model" ? v.toLowerCase().replace(/\s+/g, "-") : v); }
   for (const k of FLAG_KEYS) if (fd.has("f_" + k)) await put(k, fd.get(k) ? "1" : "0");
   for (const k of SECRET_KEYS) { const v = String(fd.get(k) ?? "").trim(); if (v) await put(k, v); if (fd.get("clear_" + k)) await put(k, ""); } // فاضي = سيب القيمة القديمة
   await log(user, "update", "settings", null, "settings");

@@ -1,7 +1,7 @@
 import { statusLabels } from "@/lib/resources";
 
 export function PageHead({ title, children }: { title: string; children?: React.ReactNode }) {
-  return <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-black">{title}</h1><div className="flex gap-3">{children}</div></div>;
+  return <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5"><h1 className="text-2xl font-black md:text-3xl">{title}</h1><div className="flex flex-wrap gap-3">{children}</div></div>;
 }
 export function Flash({ sp }: { sp: Record<string, string | undefined> }) {
   const msg = sp.saved ? "تم الحفظ ✅" : sp.deleted ? "تم الحذف 🗑️" : null;

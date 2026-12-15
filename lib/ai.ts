@@ -6,7 +6,7 @@ export async function claude(system: string, user: string, maxTokens = 1200): Pr
   if (!aiOn(c)) throw new AiError("AI is not enabled. Add the Anthropic key in Settings.");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "x-api-key": c.anthropic_key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: c.ai_model || "claude-sonnet-5-5", max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }), signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ model: (c.ai_model || "claude-sonnet-5-5").trim().toLowerCase().replace(/\s+/g, "-"), max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }), signal: AbortSignal.timeout(60000),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new AiError(`Claude API ${r.status}: ${j?.error?.message ?? "request failed"}`);

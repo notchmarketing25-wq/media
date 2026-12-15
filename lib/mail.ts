@@ -13,7 +13,10 @@ export type Attachment = { filename: string; content: string; content_id?: strin
 export type MailResult = { ok: boolean; error?: string; id?: string };
 // تفسير أخطاء Resend الشائعة بالعربي
 export function mailHint(err: string): string {
-  if (/not verified/i.test(err)) return "الدومين في عنوان المرسل مش متحقق منه في Resend. ادخل resend.com/domains ← Add Domain ← حط سجلات DNS (SPF/DKIM) عند مزوّد الدومين ← استنى Verified. (للتجربة السريعة بس: onboarding@resend.dev بيبعت لإيميل حساب Resend نفسه فقط).";
+  if (/not verified/i.test(err)) {
+    const d = err.match(/The ([\w.-]+) domain/i)?.[1];
+    return `الدومين في عنوان المرسل${d ? ` (${d})` : ""} مش متحقق منه في Resend. كل دومين/دومين فرعي بيتحسب لوحده: لو المتحقق عندك media.notch.services لازم عنوان المرسل يكون بالظبط NOTCH Media <tickets@media.notch.services>. (onboarding@resend.dev للتجربة بس وبيبعت لإيميل حساب Resend نفسه).`;
+  }
   if (/only send testing emails to your own/i.test(err)) return "بتستخدم onboarding@resend.dev: بيبعت لإيميل صاحب حساب Resend بس. تحقق من دومينك واستخدمه في عنوان المرسل.";
   if (/^401|API key is invalid|restricted_api_key/i.test(err)) return "الـ API key غلط أو صلاحياته محدودة. اعمل key جديد بصلاحية Sending access (أو Full access) وحطه هنا.";
   if (/^422|invalid.*from|from.*invalid/i.test(err)) return "صيغة عنوان المرسل غلط. استخدم: NOTCH Media <tickets@yourdomain.com>";

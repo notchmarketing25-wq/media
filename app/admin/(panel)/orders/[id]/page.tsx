@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/origin";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db";
@@ -19,7 +20,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const items = await q<{ tier_name: string; qty: number; unit_price: number }>("SELECT tier_name,qty,unit_price FROM order_items WHERE order_id=?", [id]);
   const tickets = await q<{ code: string; tier_name: string; voided: number; checked_in_at: string | null }>("SELECT code,tier_name,voided,checked_in_at FROM tickets WHERE order_id=?", [id]);
   const wa = o.phone.replace(/\D/g, "");
-  const link = `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/${o.locale}/order/${o.code}`;
+  const link = `${await siteOrigin()}/${o.locale}/order/${o.code}`;
   const expired = o.status === "pending" && new Date(o.hold_expires_at.replace(" ", "T") + "Z") < new Date();
   return (
     <>

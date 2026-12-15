@@ -3,6 +3,7 @@ import { q, one } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHead, Badge, th, td, when } from "@/components/admin";
 import { resources } from "@/lib/resources";
+import { Icon } from "@/components/Icon";
 
 const act: Record<string, string> = { create: "أضاف", update: "عدّل", delete: "حذف" };
 
@@ -21,25 +22,27 @@ export default async function Dashboard() {
     c("SELECT COALESCE(SUM(views),0) c FROM news"),
   ]);
   const sales = await one<{ rev: number; qty: number }>("SELECT COALESCE(SUM(total),0) rev, COALESCE(SUM(qty),0) qty FROM orders WHERE status='paid'");
+  const custs = await c("SELECT COUNT(*) c FROM customers");
   const pend = await c("SELECT COUNT(*) c FROM orders WHERE status='pending' AND hold_expires_at>NOW()");
   const topAds = await q<{ id: number; title_ar: string; advertiser: string; clicks: number; status: string }>("SELECT id,title_ar,advertiser,clicks,status FROM ads ORDER BY clicks DESC LIMIT 5");
   const topNews = await q<{ id: number; title_ar: string; views: number }>("SELECT id,title_ar,views FROM news ORDER BY views DESC LIMIT 5");
   const expiring = await q<{ id: number; title_ar: string; ends_at: string }>("SELECT id,title_ar,ends_at FROM ads WHERE status='active' AND ends_at BETWEEN NOW() AND NOW() + INTERVAL 7 DAY ORDER BY ends_at");
   const recent = await q<{ user_name: string; action: string; entity: string; label: string; created_at: string }>("SELECT user_name,action,entity,label,created_at FROM activity ORDER BY id DESC LIMIT 8");
+  const ico = ["mic", "calendar", "news", "eye", "megaphone", "trending", "cash", "ticket", "clock", "inbox", "file", "users"];
   const stats: [string, number, string, string][] = [
     ["فعاليات منشورة", evPub, "/admin/events", "bg-pink"], ["فعاليات قادمة", evUp, "/admin/events", "bg-turq text-ink"],
     ["أخبار منشورة", nwPub, "/admin/news", "bg-lemon text-ink"], ["مشاهدات الأخبار", views, "/admin/news", "bg-white/10"],
     ["إعلانات شغالة", adAct, "/admin/ads", "bg-pink"], ["نقرات الإعلانات", clicks, "/admin/ads", "bg-turq text-ink"],
     ["إيرادات التذاكر (ج.م)", Math.round(Number(sales?.rev ?? 0)), "/admin/orders", "bg-pink"], ["تذاكر مباعة", Number(sales?.qty ?? 0), "/admin/orders", "bg-turq text-ink"], ["حجوزات معلّقة", pend, "/admin/orders", "bg-lemon text-ink"],
-    ["طلبات معلنين جديدة", leadsNew, "/admin/leads", "bg-lemon text-ink"], ["مسودات", evDraft + nwDraft, "/admin/news", "bg-white/10"],
+    ["طلبات معلنين جديدة", leadsNew, "/admin/leads", "bg-lemon text-ink"], ["مسودات", evDraft + nwDraft, "/admin/news", "bg-white/10"], ["عملاء مسجّلين", custs, "/admin/customers", "bg-turq text-ink"],
   ];
   return (
     <>
       <PageHead title={`أهلاً ${user.name} 👋`}>
         {["events", "news", "ads"].map((k) => <Link key={k} href={`/admin/${k}/new`} className="rounded-full border border-white/20 px-4 py-2 text-sm font-black hover:border-lemon">+ {resources[k].singular}</Link>)}
       </PageHead>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map(([l, n, href, cls]) => <Link key={l} href={href} className={`${cls} rounded-2xl p-5`}><p className="text-3xl font-black">{n}</p><p className="text-sm font-bold opacity-80">{l}</p></Link>)}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+        {stats.map(([l, n, href, cls], i) => <Link key={l} href={href} className={`${cls} group relative overflow-hidden rounded-2xl p-5 transition hover:-translate-y-1 hover:shadow-xl`}><Icon n={ico[i]} className="absolute -bottom-2 -end-2 h-16 w-16 opacity-15 transition group-hover:scale-110" /><p className="text-3xl font-black">{n.toLocaleString("en-US")}</p><p className="text-sm font-bold opacity-80">{l}</p></Link>)}
       </div>
       {expiring.length > 0 && (
         <div className="mt-8 rounded-2xl border border-lemon/40 bg-lemon/10 p-5">
@@ -47,7 +50,7 @@ export default async function Dashboard() {
           {expiring.map((a) => <Link key={a.id} href={`/admin/ads/${a.id}`} className="block text-sm hover:underline">{a.title_ar} — {when(a.ends_at)}</Link>)}
         </div>
       )}
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8 grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
         <Panel title="أكتر إعلانات نقراً">
           {topAds.map((a) => <Row key={a.id} href={`/admin/ads/${a.id}`} left={`${a.title_ar}${a.advertiser ? ` · ${a.advertiser}` : ""}`} right={`${a.clicks} نقرة`} />)}
         </Panel>

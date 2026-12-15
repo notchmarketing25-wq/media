@@ -5,18 +5,18 @@ import { getSettings } from "@/lib/content";
 import { money, payLabel } from "@/lib/pay";
 import { fmt } from "@/components/ui";
 import { str } from "@/lib/strings";
-import { Qr } from "@/components/Qr";
+import { TicketCard } from "@/components/TicketCard";
 import { AutoRefresh } from "@/components/AutoRefresh";
 
 export const metadata = { robots: { index: false, follow: false } };
 
-type O = { discount: number; id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; payment_info_en: string | null; payment_info_ar: string | null };
+type O = { discount: number; id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; doors_at: string | null; payment_info_en: string | null; payment_info_ar: string | null };
 
 export default async function OrderPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: l, code } = await params;
   if (!isLocale(l)) notFound();
   const d = t(l), o8 = d.order;
-  const o = await one<O>("SELECT o.*, e.title_en,e.title_ar,e.starts_at,e.venue_en,e.venue_ar,e.payment_info_en,e.payment_info_ar FROM orders o JOIN events e ON e.id=o.event_id WHERE o.code=?", [code.toUpperCase()]);
+  const o = await one<O>("SELECT o.*, e.doors_at, e.title_en,e.title_ar,e.starts_at,e.venue_en,e.venue_ar,e.payment_info_en,e.payment_info_ar FROM orders o JOIN events e ON e.id=o.event_id WHERE o.code=?", [code.toUpperCase()]);
   if (!o) return <p className="py-24 text-center text-white/60">{o8.notFound}</p>;
   const expired = o.status === "pending" && new Date(o.hold_expires_at.replace(" ", "T") + "Z") < new Date();
   const status = expired ? "expired" : o.status;
@@ -59,13 +59,13 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
         <div className="mt-8">
           <h2 className="font-display text-2xl font-black">{o8.yourTickets}</h2>
           <p className="mb-4 text-sm text-white/50">{o8.showAtDoor}</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {tickets.map((tk) => (
-              <div key={tk.code} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                <Qr code={tk.code} size={128} />
-                <div><p className="font-black">{tk.tier_name}{tk.seat_label ? ` · ${str(l).acc.seat} ${tk.seat_label}` : ""}</p><p className="text-sm text-white/60">{o.name}</p><p className="mt-1 font-mono text-xs text-white/40" dir="ltr">{tk.code}</p></div>
-              </div>
-            ))}
+          <div className="grid gap-6">
+            {tickets.map((tk, i) => {
+              const sd = new Date(o.starts_at.replace(" ", "T")), loc = l === "ar" ? "ar-EG" : "en-GB";
+              return <TicketCard key={tk.code} code={tk.code} tier={tk.tier_name} holder={o.name} seat={tk.seat_label} title={title} orderCode={o.code} index={i + 1} total={tickets.length} locale={l as "ar" | "en"}
+                date={sd.toLocaleDateString(loc, { dateStyle: "medium" })} time={sd.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" })}
+                doors={o.doors_at ? new Date(o.doors_at.replace(" ", "T")).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) : null} venue={(l === "ar" && o.venue_ar) || o.venue_en} />;
+            })}
           </div>
         </div>
       )}
