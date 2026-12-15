@@ -1,10 +1,9 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
   if (/^\/(ar|en)(\/|$)/.test(pathname)) return;
-  const url = req.nextUrl.clone();
-  url.pathname = `/ar${pathname === "/" ? "" : pathname}`;
-  return NextResponse.redirect(url);
+  // Location نسبي: يشتغل صح خلف بروكسي Hostinger
+  return new Response(null, { status: 307, headers: { Location: `/ar${pathname === "/" ? "" : pathname}${search}` } });
 }
 export const config = { matcher: ["/((?!_next|api|admin|go|.*\\..*).*)"] };
