@@ -133,9 +133,23 @@ async function migrate(pool: Pool) {
   for (const [c, d] of [["entry_rules_en", "TEXT NULL"], ["entry_rules_ar", "TEXT NULL"], ["facilities", "VARCHAR(255) NULL"]] as [string, string][]) await addCol(pool, "events", c, d);
 }
 
+async function seedPackages(pool: Pool) {
+  const [[c]] = (await pool.query<RowDataPacket[]>("SELECT COUNT(*) c FROM sponsor_packages")) as unknown as [RowDataPacket[]];
+  if (c.c > 0) return;
+  const pk: [string, string, number, string, string][] = [
+    ["Bronze", "برونزي", 15000, "Logo on the website\nMention in one event", "لوجو على الموقع\nذكر في فعالية واحدة"],
+    ["Silver", "فضي", 30000, "Everything in Bronze\nLogo on event tickets\nSocial media mentions", "كل مزايا البرونزي\nلوجو على التذاكر\nذكر على السوشيال"],
+    ["Gold", "ذهبي", 50000, "Everything in Silver\nBooth at events\nComplimentary invitations", "كل مزايا الفضي\nبوث في الفعاليات\nدعوات مجانية"],
+    ["Platinum", "بلاتيني", 100000, "Everything in Gold\nVIP lounge access\nTitle sponsor placement", "كل مزايا الذهبي\nدخول VIP lounge\nراعي رئيسي"],
+  ];
+  let i = 0;
+  for (const [en, ar, m, ben, bar] of pk) await pool.query("INSERT INTO sponsor_packages (name_en,name_ar,price_monthly,price_yearly,benefits_en,benefits_ar,sort_order) VALUES (?,?,?,?,?,?,?)", [en, ar, m, m * 10, ben, bar, ++i]);
+}
+
 async function init(pool: Pool) {
   for (const sql of SCHEMA) await pool.query(sql);
   await migrate(pool);
+  await seedPackages(pool);
   const [[u]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) c FROM users");
   if (u.c === 0) {
     const dev = process.env.NODE_ENV !== "production";

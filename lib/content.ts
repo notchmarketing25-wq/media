@@ -65,3 +65,13 @@ export async function getSettings(): Promise<Record<string, string>> {
   s.site_name ||= "NOTCH Media";
   return s;
 }
+
+export type Pkg = { id: number; name: L; priceMonthly: number; priceYearly: number; benefits: Record<Locale, string[]> };
+export async function getPackages(): Promise<Pkg[]> {
+  const rows = await q<R>("SELECT * FROM sponsor_packages WHERE active=1 ORDER BY sort_order, id");
+  const lines = (s: string | null) => String(s || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  return rows.map((r) => ({ id: r.id, name: pair(r, "name"), priceMonthly: Number(r.price_monthly), priceYearly: Number(r.price_yearly), benefits: { en: lines(r.benefits_en || r.benefits_ar), ar: lines(r.benefits_ar || r.benefits_en) } }));
+}
+export async function getActiveSponsors(): Promise<{ company: string; logo: string }[]> {
+  return q<{ company: string; logo: string }>("SELECT company, logo_url logo FROM sponsors WHERE status='active' AND logo_url IS NOT NULL AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>=NOW()) ORDER BY id LIMIT 24");
+}

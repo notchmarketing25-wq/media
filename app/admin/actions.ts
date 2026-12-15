@@ -5,6 +5,7 @@ import { one, run } from "@/lib/db";
 import { endSession, log, requireUser, startSession } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { resources } from "@/lib/resources";
+import { genCode } from "@/lib/tickets";
 import { checkIn, closeOrder, createBoxOffice, markPaid, type CheckInResult } from "@/lib/tickets";
 
 type St = { error?: string; ok?: string } | null;
@@ -63,6 +64,7 @@ export async function saveRecord(key: string, id: number | null, _prev: unknown,
     }
     cols.push("slug"); vals.push(slug);
   }
+  if (key === "sponsors" && !id) { cols.push("access_token"); vals.push(genCode(24)); }
   const title = String(vals[cols.indexOf(r.titleField)] ?? "");
   if (id) {
     await run(`UPDATE ${r.table} SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`, [...vals, id]);

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
-import { getAds, getEvents, getNews } from "@/lib/content";
+import { getActiveSponsors, getAds, getEvents, getNews } from "@/lib/content";
+import { str } from "@/lib/strings";
 import { AdBanner, EventCard, NewsCard, SectionTitle } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 
@@ -9,7 +10,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const { locale: l } = await params;
   if (!isLocale(l)) notFound();
   const d = t(l);
-  const [ads, events, news] = await Promise.all([getAds("home"), getEvents(3, true), getNews(3)]);
+  const [ads, events, news, sponsors] = await Promise.all([getAds("home"), getEvents(3, true), getNews(3), getActiveSponsors()]);
   return (
     <>
       <section className="flex flex-col items-center gap-10 py-16 md:flex-row md:py-24">
@@ -40,6 +41,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <SectionTitle eyebrow="NEWS" title={d.sections.news} href={`/${l}/news`} more={d.sections.all} />
         <div className="grid gap-5 md:grid-cols-3">{news.map((n) => <NewsCard key={n.slug} n={n} l={l} />)}</div>
       </section>
+      {sponsors.length > 0 && (
+        <section className="py-12">
+          <p className="mb-6 text-center text-xs font-bold uppercase tracking-[0.3em] text-white/40">{str(l).sp.our}</p>
+          <div className="flex flex-wrap items-center justify-center gap-8">
+            {sponsors.map((sp) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={sp.logo} src={sp.logo} alt={sp.company} className="h-12 max-w-[9rem] object-contain opacity-80" loading="lazy" />)}
+          </div>
+        </section>
+      )}
     </>
   );
 }

@@ -5,7 +5,7 @@ type Item = { id: number; filename: string; size: number };
 const url = (id: number) => `/media/${id}`;
 
 // يصغّر الصورة (حد أقصى 2000px) ويحوّلها WebP قبل الرفع — أسرع وأخف على السيرفر
-async function prepare(file: File): Promise<File> {
+export async function prepare(file: File): Promise<File> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
   try {
     const bmp = await createImageBitmap(file);

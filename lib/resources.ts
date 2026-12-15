@@ -5,7 +5,7 @@ export type Opt = { value: string; label: string };
 export type Field = {
   name: string; label: string;
   type: "text" | "textarea" | "select" | "datetime" | "checkbox" | "url" | "number" | "image" | "gallery" | "multicheck";
-  options?: Opt[]; optionsFrom?: "categories"; required?: boolean; rtl?: boolean; help?: string; group: string; wide?: boolean;
+  options?: Opt[]; optionsFrom?: "categories" | "sponsor_packages"; required?: boolean; rtl?: boolean; help?: string; group: string; wide?: boolean;
 };
 export type Resource = {
   key: string; table: string; label: string; singular: string; icon: string;
@@ -107,7 +107,39 @@ export const resources: Record<string, Resource> = {
   },
 };
 
-export const statusLabels: Record<string, string> = { pending: "معلّق", paid: "مدفوع", cancelled: "ملغي", expired: "منتهي", refunded: "مسترد", draft: "مسودة", published: "منشور", archived: "مؤرشف", active: "شغال", paused: "موقوف", new: "جديد", contacted: "تم التواصل", closed: "مغلق" };
+resources.sponsor_packages = {
+  key: "sponsor_packages", table: "sponsor_packages", label: "باقات الرعاية", singular: "باقة", icon: "🏅", titleField: "name_en", orderBy: "sort_order ASC, id ASC",
+  list: [{ name: "name_en", label: "الباقة" }, { name: "price_monthly", label: "شهري (ج.م)", kind: "number" }, { name: "price_yearly", label: "سنوي (ج.م)", kind: "number" }, { name: "active", label: "ظاهرة", kind: "bool" }],
+  fields: [
+    { name: "name_en", label: "Name (English) — الأساسي", type: "text", required: true, group: "الباقة" },
+    { name: "name_ar", label: "الاسم (عربي)", type: "text", rtl: true, group: "الباقة" },
+    { name: "price_monthly", label: "السعر الشهري (ج.م)", type: "number", group: "الأسعار" },
+    { name: "price_yearly", label: "السعر السنوي (ج.م)", type: "number", group: "الأسعار" },
+    { name: "benefits_en", label: "Benefits (English)", type: "textarea", group: "المزايا", wide: true, help: "سطر لكل ميزة" },
+    { name: "benefits_ar", label: "المزايا (عربي)", type: "textarea", rtl: true, group: "المزايا", wide: true },
+    { name: "sort_order", label: "الترتيب", type: "number", group: "النشر" },
+    { name: "active", label: "ظاهرة في الموقع", type: "checkbox", group: "النشر" },
+  ],
+};
+resources.sponsors = {
+  key: "sponsors", table: "sponsors", label: "الرعاة", singular: "راعي", icon: "🤝", titleField: "company", orderBy: "id DESC", statusField: "status",
+  list: [{ name: "company", label: "الشركة" }, { name: "contact_name", label: "المسؤول" }, { name: "billing", label: "الدورة" }, { name: "ends_at", label: "ينتهي", kind: "date" }, { name: "status", label: "الحالة", kind: "status" }],
+  fields: [
+    { name: "company", label: "الشركة", type: "text", required: true, group: "الراعي" },
+    { name: "contact_name", label: "اسم المسؤول", type: "text", group: "الراعي" },
+    { name: "phone", label: "الموبايل", type: "text", group: "الراعي" },
+    { name: "email", label: "الإيميل", type: "text", group: "الراعي" },
+    { name: "package_id", label: "الباقة", type: "select", optionsFrom: "sponsor_packages", group: "الاشتراك" },
+    { name: "billing", label: "الدورة", type: "select", options: [{ value: "monthly", label: "شهري" }, { value: "yearly", label: "سنوي" }], group: "الاشتراك" },
+    { name: "status", label: "الحالة", type: "select", options: [{ value: "lead", label: "طلب جديد" }, { value: "active", label: "فعّال" }, { value: "ended", label: "منتهي" }], group: "الاشتراك" },
+    { name: "starts_at", label: "يبدأ", type: "datetime", group: "الاشتراك" },
+    { name: "ends_at", label: "ينتهي", type: "datetime", group: "الاشتراك" },
+    { name: "logo_url", label: "اللوجو", type: "image", group: "المواد", help: "بيظهر في الموقع لو الراعي «فعّال»" },
+    { name: "notes", label: "ملاحظات داخلية", type: "textarea", group: "المواد", wide: true },
+  ],
+};
+
+export const statusLabels: Record<string, string> = { lead: "طلب جديد", ended: "منتهي", pending: "معلّق", paid: "مدفوع", cancelled: "ملغي", expired: "منتهي", refunded: "مسترد", draft: "مسودة", published: "منشور", archived: "مؤرشف", active: "شغال", paused: "موقوف", new: "جديد", contacted: "تم التواصل", closed: "مغلق" };
 export const placementLabels: Record<string, string> = { home: "الرئيسية", events: "الفعاليات", news: "الأخبار" };
 
 export const bookingLabels: Record<string, string> = { none: "عرض فقط", external: "رابط خارجي", manual: "من الموقع", online: "من الموقع" };

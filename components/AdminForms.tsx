@@ -19,8 +19,8 @@ export function LoginForm() {
   );
 }
 
-export function ResourceForm({ resKey, id, fields, values, categories }: {
-  resKey: string; id: number | null; fields: Field[]; values: Record<string, string | number | null>; categories: { id: number; name_ar: string }[];
+export function ResourceForm({ resKey, id, fields, values, lookups }: {
+  resKey: string; id: number | null; fields: Field[]; values: Record<string, string | number | null>; lookups: Record<string, { id: number; label: string }[]>;
 }) {
   const [st, action, pending] = useActionState(saveRecord.bind(null, resKey, id), null as St);
   const groups = [...new Set(fields.map((f) => f.group))];
@@ -59,7 +59,7 @@ export function ResourceForm({ resKey, id, fields, values, categories }: {
                       ) : f.type === "select" ? (
                         <select name={f.name} defaultValue={String(v)} className={inputCls}>
                           {f.optionsFrom && <option value="">— بدون —</option>}
-                          {f.optionsFrom ? categories.map((c) => <option key={c.id} value={c.id}>{c.name_ar}</option>) : f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          {f.optionsFrom ? lookups[f.optionsFrom].map((c) => <option key={c.id} value={c.id}>{c.label}</option>) : f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                       ) : (
                         <input name={f.name} defaultValue={f.type === "datetime" ? String(v).replace(" ", "T").slice(0, 16) : String(v)}
