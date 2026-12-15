@@ -7,7 +7,7 @@ export type User = { id: number; name: string; email: string; role: "admin" | "e
 const COOKIE = "nm_session";
 const TTL = 60 * 60 * 24 * 7;
 
-function secret() {
+export function secret() {
   const s = process.env.SESSION_SECRET;
   if (s) return s;
   if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET is required in production");

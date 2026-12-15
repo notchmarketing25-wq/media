@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import type { Field } from "@/lib/resources";
+import { GalleryField, ImageField } from "./MediaUI";
 import { changeMyPassword, login, saveRecord, saveUser } from "@/app/admin/actions";
 
 export const inputCls = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 outline-none focus:border-lemon";
@@ -33,7 +34,22 @@ export function ResourceForm({ resKey, id, fields, values, categories }: {
               const v = values[f.name] ?? "";
               return (
                 <label key={f.name} className={`block ${f.wide ? "md:col-span-2" : ""}`}>
-                  {f.type === "checkbox" ? (
+                  {f.type === "multicheck" ? (
+                    <>
+                      <span className="mb-2 block text-sm font-bold text-white/70">{f.label}</span>
+                      <span className="flex flex-wrap gap-x-6 gap-y-2">
+                        {f.options!.map((o) => (
+                          <span key={o.value} className="flex items-center gap-2 text-sm font-bold">
+                            <input type="checkbox" name={f.name} value={o.value} defaultChecked={String(v).split(",").includes(o.value)} className="h-5 w-5 accent-pink" />{o.label}
+                          </span>
+                        ))}
+                      </span>
+                    </>
+                  ) : f.type === "image" ? (
+                    <><span className="mb-2 block text-sm font-bold text-white/70">{f.label}</span><ImageField name={f.name} defaultValue={String(v)} /></>
+                  ) : f.type === "gallery" ? (
+                    <><span className="mb-2 block text-sm font-bold text-white/70">{f.label}</span><GalleryField name={f.name} defaultValue={String(v)} /></>
+                  ) : f.type === "checkbox" ? (
                     <span className="flex items-center gap-2 pt-6 text-sm font-bold"><input type="checkbox" name={f.name} defaultChecked={!!Number(v)} className="h-5 w-5 accent-pink" />{f.label}</span>
                   ) : (
                     <>
@@ -47,7 +63,7 @@ export function ResourceForm({ resKey, id, fields, values, categories }: {
                         </select>
                       ) : (
                         <input name={f.name} defaultValue={f.type === "datetime" ? String(v).replace(" ", "T").slice(0, 16) : String(v)}
-                          type={f.type === "datetime" ? "datetime-local" : f.type === "number" ? "number" : f.type === "url" ? "text" : "text"}
+                          type={f.type === "datetime" ? "datetime-local" : f.type === "number" ? "number" : "text"} step={f.type === "number" ? "any" : undefined}
                           required={f.required} dir={f.rtl ? "rtl" : f.type === "url" ? "ltr" : undefined} className={inputCls} />
                       )}
                       {f.help && <span className="mt-1 block text-xs text-white/40">{f.help}</span>}

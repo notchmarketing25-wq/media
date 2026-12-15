@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { q } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { resources, placementLabels } from "@/lib/resources";
+import { resources, placementLabels, bookingLabels } from "@/lib/resources";
 import { Badge, Flash, PageHead, btn, td, th, when } from "@/components/admin";
 import { Confirm } from "@/components/AdminForms";
 import { deleteRecord, setStatus } from "../../actions";
@@ -26,6 +26,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
     <>
       <PageHead title={r.label}><Link href={`/admin/${r.key}/new`} className={btn}>+ {r.singular} جديد</Link></PageHead>
       <Flash sp={sp} />
+      {sp.err === "has_orders" && <p className="mb-6 rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">مينفعش تحذف فعالية عليها حجوزات. أرشفها بدل الحذف.</p>}
       <form className="mb-5 flex flex-wrap gap-3">
         <input name="q" defaultValue={search} placeholder="بحث بالعنوان…" className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm" />
         {statusOpts.length > 0 && (
@@ -50,6 +51,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
                   else if (c.kind === "bool") cell = v ? "⭐" : "";
                   else if (c.kind === "color") cell = <span className={`inline-block h-5 w-5 rounded-full ${v === "pink" ? "bg-pink" : v === "lemon" ? "bg-lemon" : "bg-turq"}`} />;
                   else if (c.name === "placement") cell = placementLabels[String(v)] ?? v;
+                  else if (c.name === "booking_mode") cell = bookingLabels[String(v)] ?? v;
                   if (i === 0) cell = <Link href={`/admin/${r.key}/${row.id}`} className="font-bold hover:text-lemon">{cell}</Link>;
                   return <td key={c.name} className={td}>{cell}</td>;
                 })}

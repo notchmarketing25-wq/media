@@ -5,6 +5,7 @@ import { inputCls } from "@/components/AdminForms";
 import { saveSettings } from "../../actions";
 
 const fields: [string, string, string?][] = [
+  ["hold_hours", "مدة حجز التذاكر المعلّقة (ساعات)", "الحجز اليدوي (InstaPay/تحويل…) بيحجز التذاكر المدة دي لحد ما تأكد الدفع. الافتراضي 24"],
   ["site_name", "اسم الموقع"], ["whatsapp", "رقم واتساب", "بالصيغة الدولية بدون + (مثال 201000000000)"], ["email", "إيميل التواصل"],
   ["instagram", "Instagram (رابط)"], ["facebook", "Facebook (رابط)"], ["tiktok", "TikTok (رابط)"], ["x", "X (رابط)"], ["youtube", "YouTube (رابط)"],
 ];

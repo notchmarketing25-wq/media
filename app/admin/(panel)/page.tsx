@@ -20,6 +20,8 @@ export default async function Dashboard() {
     c("SELECT COUNT(*) c FROM leads WHERE status='new'"),
     c("SELECT COALESCE(SUM(views),0) c FROM news"),
   ]);
+  const sales = await one<{ rev: number; qty: number }>("SELECT COALESCE(SUM(total),0) rev, COALESCE(SUM(qty),0) qty FROM orders WHERE status='paid'");
+  const pend = await c("SELECT COUNT(*) c FROM orders WHERE status='pending' AND hold_expires_at>NOW()");
   const topAds = await q<{ id: number; title_ar: string; advertiser: string; clicks: number; status: string }>("SELECT id,title_ar,advertiser,clicks,status FROM ads ORDER BY clicks DESC LIMIT 5");
   const topNews = await q<{ id: number; title_ar: string; views: number }>("SELECT id,title_ar,views FROM news ORDER BY views DESC LIMIT 5");
   const expiring = await q<{ id: number; title_ar: string; ends_at: string }>("SELECT id,title_ar,ends_at FROM ads WHERE status='active' AND ends_at BETWEEN NOW() AND NOW() + INTERVAL 7 DAY ORDER BY ends_at");
@@ -28,6 +30,7 @@ export default async function Dashboard() {
     ["فعاليات منشورة", evPub, "/admin/events", "bg-pink"], ["فعاليات قادمة", evUp, "/admin/events", "bg-turq text-ink"],
     ["أخبار منشورة", nwPub, "/admin/news", "bg-lemon text-ink"], ["مشاهدات الأخبار", views, "/admin/news", "bg-white/10"],
     ["إعلانات شغالة", adAct, "/admin/ads", "bg-pink"], ["نقرات الإعلانات", clicks, "/admin/ads", "bg-turq text-ink"],
+    ["إيرادات التذاكر (ج.م)", Math.round(Number(sales?.rev ?? 0)), "/admin/orders", "bg-pink"], ["تذاكر مباعة", Number(sales?.qty ?? 0), "/admin/orders", "bg-turq text-ink"], ["حجوزات معلّقة", pend, "/admin/orders", "bg-lemon text-ink"],
     ["طلبات معلنين جديدة", leadsNew, "/admin/leads", "bg-lemon text-ink"], ["مسودات", evDraft + nwDraft, "/admin/news", "bg-white/10"],
   ];
   return (

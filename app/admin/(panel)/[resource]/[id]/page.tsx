@@ -5,8 +5,10 @@ import { requireUser } from "@/lib/auth";
 import { resources } from "@/lib/resources";
 import { PageHead } from "@/components/admin";
 import { ResourceForm } from "@/components/AdminForms";
+import { TiersManager } from "@/components/TiersManager";
+import { Flash } from "@/components/admin";
 
-export default async function EditPage({ params }: { params: Promise<{ resource: string; id: string }> }) {
+export default async function EditPage({ params, searchParams }: { params: Promise<{ resource: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser();
   const { resource, id } = await params;
   const r = resources[resource];
@@ -25,14 +27,20 @@ export default async function EditPage({ params }: { params: Promise<{ resource:
     if (!row) notFound();
     values = row;
   }
+  const sp = await searchParams;
+  // الدفع الأونلاين يظهر بس لو مفاتيح Fawaterk متضافة
+  const fields = r.fields.map((f) => f.name === "payment_methods" ? { ...f, options: f.options!.filter((o) => o.value !== "fawaterk" || process.env.FAWATERK_API_KEY) } : f);
   const categories = await q<{ id: number; name_ar: string }>("SELECT id,name_ar FROM categories ORDER BY sort_order,id");
   return (
     <>
       <PageHead title={isNew ? `${r.singular} جديد` : `تعديل ${r.singular}`}>
-        {!isNew && r.publicPath && values.slug && values.status === "published" && <a href={`/ar/${r.publicPath}/${values.slug}`} target="_blank" className="text-sm font-bold text-turq">معاينة ↗</a>}
+        {!isNew && r.publicPath && values.slug && values.status === "published" && <a href={`/en/${r.publicPath}/${values.slug}`} target="_blank" className="text-sm font-bold text-turq">معاينة ↗</a>}
         <Link href={`/admin/${r.key}`} className="text-sm font-bold text-white/60">← رجوع</Link>
       </PageHead>
-      <ResourceForm resKey={r.key} id={isNew ? null : nid} fields={r.fields} values={values} categories={categories} />
+      <Flash sp={sp} />
+      {sp.err === "tier_name" && <p className="mb-4 font-bold text-pink">اسم الفئة مطلوب</p>}
+      <ResourceForm resKey={r.key} id={isNew ? null : nid} fields={fields} values={values} categories={categories} />
+      {r.key === "events" && (isNew ? <p className="mt-10 rounded-2xl border border-dashed border-white/20 p-5 text-sm text-white/50">🎟️ احفظ الفعالية الأول، وبعدها هتظهر هنا إضافة فئات التذاكر (Regular / VIP…).</p> : <TiersManager eventId={nid} />)}
     </>
   );
 }

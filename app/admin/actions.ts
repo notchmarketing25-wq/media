@@ -5,11 +5,12 @@ import { one, run } from "@/lib/db";
 import { endSession, log, requireUser, startSession } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { resources } from "@/lib/resources";
+import { checkIn, closeOrder, markPaid, type CheckInResult } from "@/lib/tickets";
 
 type St = { error?: string; ok?: string } | null;
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 const attempts = new Map<string, { n: number; t: number }>();
-const SETTING_KEYS = ["site_name", "whatsapp", "email", "instagram", "facebook", "tiktok", "x", "youtube"];
+const SETTING_KEYS = ["hold_hours", "site_name", "whatsapp", "email", "instagram", "facebook", "tiktok", "x", "youtube"];
 
 export async function login(_: unknown, fd: FormData): Promise<St> {
   const email = String(fd.get("email") || "").trim().toLowerCase();
@@ -39,9 +40,15 @@ export async function saveRecord(key: string, id: number | null, _prev: unknown,
     else if (f.type === "number") v = raw === null || raw === "" ? 0 : Number(raw);
     else if (f.type === "datetime") { const s = String(raw ?? ""); v = s ? s.replace("T", " ") + (s.length === 16 ? ":00" : "") : null; }
     else if (f.type === "select" && f.optionsFrom) v = raw ? Number(raw) : null;
+    else if (f.type === "multicheck") {
+      const all = fd.getAll(f.name).map(String).filter((x) => f.options!.some((o) => o.value === x));
+      v = all.length ? all.join(",") : null;
+    }
     else v = String(raw ?? "").trim() || null;
     if (f.name === "published_at" && !v) v = new Date().toISOString().slice(0, 19).replace("T", " ");
     if (f.required && (v === null || v === "")) return { error: `الحقل مطلوب: ${f.label}` };
+    if ((f.type === "url" || f.type === "image") && typeof v === "string" && !/^(https?:\/\/|\/)/i.test(v)) return { error: `رابط غير صحيح: ${f.label}` };
+    if (f.type === "gallery" && v) { try { const a = JSON.parse(String(v)); if (!Array.isArray(a)) throw 0; } catch { return { error: `معرض الصور غير صحيح` }; } }
     if (f.type === "select" && f.options && v && !f.options.some((o) => o.value === v)) return { error: `قيمة غير صحيحة: ${f.label}` };
     cols.push(f.name); vals.push(v);
   }
@@ -73,6 +80,11 @@ export async function deleteRecord(key: string, id: number) {
   const r = resources[key];
   if (!r) return;
   const row = await one<{ t: string }>(`SELECT ${r.titleField} t FROM ${r.table} WHERE id=?`, [id]);
+  if (key === "events") {
+    const used = await one<{ c: number }>("SELECT COUNT(*) c FROM orders WHERE event_id=?", [id]);
+    if (used && used.c > 0) redirect("/admin/events?err=has_orders");
+    await run("DELETE FROM ticket_tiers WHERE event_id=?", [id]);
+  }
   if (key === "categories") {
     await run("UPDATE events SET category_id=NULL WHERE category_id=?", [id]);
     await run("UPDATE news SET category_id=NULL WHERE category_id=?", [id]);
@@ -165,4 +177,48 @@ export async function submitLead(_: unknown, fd: FormData): Promise<{ ok?: boole
   if (!name || !phone) return { error: true };
   await run("INSERT INTO leads (name,phone,message) VALUES (?,?,?)", [name, phone, message]);
   return { ok: true };
+}
+
+// ===== فئات التذاكر =====
+export async function saveTier(eventId: number, tierId: number | null, fd: FormData) {
+  const me = await requireUser();
+  const name = String(fd.get("name_en") || "").trim();
+  if (!name) redirect(`/admin/events/${eventId}?err=tier_name#tiers`);
+  const num = (k: string, d = 0) => { const n = Number(fd.get(k)); return Number.isFinite(n) && n >= 0 ? n : d; };
+  const color = /^#[0-9a-f]{6}$/i.test(String(fd.get("color"))) ? String(fd.get("color")) : "#EE1F6F";
+  const vals = [name.slice(0, 160), String(fd.get("name_ar") || "").trim() || null, String(fd.get("desc_en") || "").trim() || null, String(fd.get("desc_ar") || "").trim() || null,
+    num("price"), Math.floor(num("quantity")), Math.max(1, Math.floor(num("max_per_order", 10))), color, Math.floor(num("sort_order")), fd.get("active") ? 1 : 0];
+  if (tierId) await run("UPDATE ticket_tiers SET name_en=?,name_ar=?,desc_en=?,desc_ar=?,price=?,quantity=?,max_per_order=?,color=?,sort_order=?,active=? WHERE id=? AND event_id=?", [...vals, tierId, eventId]);
+  else await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [...vals, eventId]);
+  await log(me, tierId ? "update" : "create", "tiers", tierId, name);
+  revalidatePath("/", "layout");
+  redirect(`/admin/events/${eventId}?saved=1#tiers`);
+}
+export async function deleteTier(eventId: number, tierId: number) {
+  const me = await requireUser();
+  const used = await one<{ c: number }>("SELECT COUNT(*) c FROM order_items WHERE tier_id=?", [tierId]);
+  if (used && used.c > 0) await run("UPDATE ticket_tiers SET active=0 WHERE id=? AND event_id=?", [tierId, eventId]); // فيه حجوزات: نخفيها بس
+  else await run("DELETE FROM ticket_tiers WHERE id=? AND event_id=?", [tierId, eventId]);
+  await log(me, "delete", "tiers", tierId, "");
+  revalidatePath("/", "layout");
+  redirect(`/admin/events/${eventId}?saved=1#tiers`);
+}
+
+// ===== الحجوزات =====
+export async function orderAction(orderId: number, action: "paid" | "cancelled" | "refunded") {
+  const me = await requireUser();
+  if (action === "paid") {
+    const r = await markPaid(orderId, { note: `Marked paid by ${me.name}` });
+    if (!r.ok) redirect(`/admin/orders/${orderId}?err=${r.error}`);
+  } else await closeOrder(orderId, action);
+  await log(me, `status:${action}`, "orders", orderId, "");
+  revalidatePath("/admin/orders");
+  redirect(`/admin/orders/${orderId}?saved=1`);
+}
+
+export async function doCheckIn(_: unknown, fd: FormData): Promise<CheckInResult | null> {
+  await requireUser();
+  const code = String(fd.get("code") || "").trim();
+  if (!code) return null;
+  return checkIn(code, true);
 }

@@ -7,6 +7,6 @@ export function middleware(req: NextRequest) {
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
   const origin = host ? `${proto}://${host}` : req.nextUrl.origin;
-  return NextResponse.redirect(new URL(`/ar${pathname === "/" ? "" : pathname}${search}`, origin), 307);
+  return NextResponse.redirect(new URL(`/en${pathname === "/" ? "" : pathname}${search}`, origin), 307);
 }
-export const config = { matcher: ["/((?!_next|api|admin|go|.*\\..*).*)"] };
+export const config = { matcher: ["/((?!_next|api|admin|go|media|.*\\..*).*)"] };

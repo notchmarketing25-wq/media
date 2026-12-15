@@ -3,7 +3,8 @@ import type { Locale } from "./i18n";
 
 type L = Record<Locale, string>;
 type Color = "pink" | "lemon" | "turq";
-export type EventItem = { slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean };
+export type EventItem = { id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
+  gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number };
 export type NewsItem = { slug: string; title: L; excerpt: L; body: L; date: string; category: L; color: Color; image: string | null };
 export type Ad = { id: number; title: L; text: L; color: Color; image: string | null };
 
@@ -12,15 +13,19 @@ const pair = (r: R, k: string): L => ({ ar: r[`${k}_ar`] ?? r[`${k}_en`] ?? "", 
 const iso = (s: string) => s.replace(" ", "T");
 
 const mapEvent = (r: R): EventItem => ({
-  slug: r.slug, title: pair(r, "title"), desc: pair(r, "desc"), date: iso(r.starts_at), venue: pair(r, "venue"),
-  category: { ar: r.cat_ar ?? "", en: r.cat_en ?? "" }, color: r.color, image: r.image_url, ticketUrl: r.ticket_url, featured: !!r.featured,
+  id: r.id, slug: r.slug, title: pair(r, "title"), desc: pair(r, "desc"), date: iso(r.starts_at), venue: pair(r, "venue"),
+  category: { ar: r.cat_ar ?? r.cat_en ?? "", en: r.cat_en ?? r.cat_ar ?? "" }, color: r.color, image: r.image_url, ticketUrl: r.ticket_url, featured: !!r.featured,
+  gallery: (() => { try { const a = JSON.parse(r.gallery || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } })(),
+  bookingMode: r.booking_mode, methods: String(r.payment_methods || "").split(",").filter(Boolean), payInfo: pair(r, "payment_info"),
+  mapUrl: r.map_url, doorsAt: r.doors_at ? iso(r.doors_at) : null, fee: Number(r.fee_per_ticket || 0),
+  salesOpen: !!r.sales_open,
 });
 const mapNews = (r: R): NewsItem => ({
   slug: r.slug, title: pair(r, "title"), excerpt: pair(r, "excerpt"), body: pair(r, "body"), date: String(r.published_at).slice(0, 10),
-  category: { ar: r.cat_ar ?? "", en: r.cat_en ?? "" }, color: r.color, image: r.image_url,
+  category: { ar: r.cat_ar ?? r.cat_en ?? "", en: r.cat_en ?? r.cat_ar ?? "" }, color: r.color, image: r.image_url,
 });
 
-const EV = `SELECT e.*, c.name_ar cat_ar, c.name_en cat_en FROM events e LEFT JOIN categories c ON c.id=e.category_id WHERE e.status='published'`;
+const EV = `SELECT e.*, ((e.sales_start IS NULL OR e.sales_start<=NOW()) AND (e.sales_end IS NULL OR e.sales_end>=NOW())) sales_open, c.name_ar cat_ar, c.name_en cat_en FROM events e LEFT JOIN categories c ON c.id=e.category_id WHERE e.status='published'`;
 const NW = `SELECT n.*, c.name_ar cat_ar, c.name_en cat_en FROM news n LEFT JOIN categories c ON c.id=n.category_id WHERE n.status='published' AND n.published_at <= NOW()`;
 
 export async function getEvents(limit = 100, upcomingOnly = false): Promise<EventItem[]> {

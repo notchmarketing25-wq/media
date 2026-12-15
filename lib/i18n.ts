@@ -1,4 +1,5 @@
-export const locales = ["ar", "en"] as const;
+export const locales = ["en", "ar"] as const;
+export const DEFAULT_LOCALE: "en" | "ar" = "en";
 export type Locale = (typeof locales)[number];
 export const isLocale = (l: string): l is Locale => (locales as readonly string[]).includes(l);
 
@@ -42,6 +43,18 @@ export const dict = {
         "شعارنا مبني على حرف N مدمج مع كلاكيت وعدسة كاميرا — تعبير عن الإعلام والأخبار بشكل عصري وبسيط.",
       ],
     },
+    book: {
+      about: "عن الفعالية", gallery: "الصور", tickets: "التذاكر", venue: "المكان", openMaps: "افتح في الخريطة", doors: "فتح الأبواب",
+      left: "متبقي", soldOut: "نفدت", free: "مجاني", qty: "العدد", total: "الإجمالي", fee: "رسوم الخدمة", subtotal: "المجموع",
+      yourDetails: "بياناتك", name: "الاسم", email: "الإيميل", phone: "رقم الموبايل", payWith: "طريقة الدفع", reserve: "احجز الآن", working: "جاري الحجز…",
+      pickTickets: "اختار عدد التذاكر", notOpen: "الحجز غير متاح حالياً", comingSoon: "الحجز يفتح قريباً", external: "احجز تذكرتك",
+      errors: { INVALID: "راجع بياناتك (الاسم والإيميل ورقم الموبايل)", EMPTY: "اختار تذكرة واحدة على الأقل", TOO_MANY: "طلبات كتير معلّقة. جرّب بعد شوية.", CLOSED: "الحجز مقفول لهذه الفعالية", METHOD: "اختار طريقة دفع", LIMIT: "تجاوزت الحد الأقصى للفئة دي في الطلب", SOLD_OUT: "الكمية المطلوبة مش متاحة", PAYMENT: "تعذّر بدء الدفع الأونلاين. جرّب طريقة تانية أو كلمنا." },
+    },
+    order: {
+      title: "حجزك", code: "كود الحجز", status: { pending: "في انتظار الدفع", paid: "تم الدفع ✅", cancelled: "ملغي", expired: "انتهت مهلة الحجز", refunded: "تم الاسترداد" },
+      howToPay: "طريقة الدفع", holdUntil: "الحجز ساري حتى", afterPay: "بعد الدفع ابعتلنا إثبات التحويل على واتساب مع كود الحجز، وهنأكد التذاكر.", sendProof: "ابعت إثبات الدفع", yourTickets: "تذاكرك",
+      showAtDoor: "اعرض الـ QR على الباب", bookmark: "احتفظ بالرابط ده، منه هتلاقي تذاكرك.", payOnline: "أكمل الدفع أونلاين", checking: "بنتأكد من الدفع…", refresh: "تحديث الحالة", notFound: "الحجز غير موجود",
+    },
     footer: { rights: "جميع الحقوق محفوظة", contact: "تواصل معنا" },
     empty: { events: "مفيش فعاليات حالياً", news: "مفيش أخبار حالياً" },
     lang: "English",
@@ -84,6 +97,18 @@ export const dict = {
         "Notch Media is a media, advertising and events platform — news, events and ads in one place.",
         "Our mark merges the letter N with a clapperboard and a camera lens — a modern, minimal nod to media and news.",
       ],
+    },
+    book: {
+      about: "About the event", gallery: "Gallery", tickets: "Tickets", venue: "Venue", openMaps: "Open in Maps", doors: "Doors open",
+      left: "left", soldOut: "Sold out", free: "Free", qty: "Qty", total: "Total", fee: "Service fee", subtotal: "Subtotal",
+      yourDetails: "Your details", name: "Full name", email: "Email", phone: "Mobile number", payWith: "Payment method", reserve: "Book now", working: "Booking…",
+      pickTickets: "Choose your tickets", notOpen: "Booking is not available right now", comingSoon: "Booking opens soon", external: "Get tickets",
+      errors: { INVALID: "Please check your name, email and mobile number", EMPTY: "Select at least one ticket", TOO_MANY: "Too many pending orders. Try again later.", CLOSED: "Booking is closed for this event", METHOD: "Choose a payment method", LIMIT: "You exceeded the per-order limit for a ticket type", SOLD_OUT: "That quantity is no longer available", PAYMENT: "Couldn't start the online payment. Try another method or contact us." },
+    },
+    order: {
+      title: "Your booking", code: "Booking code", status: { pending: "Awaiting payment", paid: "Paid ✅", cancelled: "Cancelled", expired: "Reservation expired", refunded: "Refunded" },
+      howToPay: "How to pay", holdUntil: "Your reservation is held until", afterPay: "After paying, send us the proof on WhatsApp with your booking code and we'll confirm your tickets.", sendProof: "Send payment proof", yourTickets: "Your tickets",
+      showAtDoor: "Show this QR at the door", bookmark: "Keep this link — your tickets live here.", payOnline: "Complete payment online", checking: "Checking your payment…", refresh: "Refresh status", notFound: "Booking not found",
     },
     footer: { rights: "All rights reserved", contact: "Contact us" },
     empty: { events: "No events right now", news: "No news yet" },

@@ -1,0 +1,82 @@
+"use client";
+import { useActionState, useMemo, useState } from "react";
+import { createOrderAction } from "@/app/book-actions";
+
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string };
+type Labels = Record<string, string>;
+const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
+const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
+
+export function BookingForm({ slug, locale, tiers, methods, fee, t, errors }: {
+  slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels;
+}) {
+  const [qty, setQty] = useState<Record<number, number>>({});
+  const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
+  const sel = useMemo(() => tiers.filter((x) => (qty[x.id] ?? 0) > 0), [tiers, qty]);
+  const count = sel.reduce((n, x) => n + qty[x.id], 0);
+  const subtotal = sel.reduce((n, x) => n + x.price * qty[x.id], 0);
+  const feeTotal = fee * count;
+  const cap = (x: TierView) => Math.min(x.max, x.left ?? x.max);
+  const set = (x: TierView, d: number) => setQty((q) => ({ ...q, [x.id]: Math.max(0, Math.min(cap(x), (q[x.id] ?? 0) + d)) }));
+
+  return (
+    <form action={action} className="space-y-6">
+      <input type="hidden" name="items" value={JSON.stringify(sel.map((x) => ({ tierId: x.id, qty: qty[x.id] })))} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {tiers.map((x) => {
+          const out = x.left === 0;
+          return (
+            <div key={x.id} className={`rounded-2xl border border-white/10 bg-white/[0.03] p-5 ${out ? "opacity-50" : ""}`} style={{ borderTop: `4px solid ${x.color}` }}>
+              <div className="flex items-start justify-between gap-3">
+                <div><h3 className="font-display text-lg font-black">{x.name}</h3>{x.desc && <p className="mt-1 text-sm text-white/60">{x.desc}</p>}</div>
+                <p className="shrink-0 font-black">{x.price === 0 ? t.free : fmt(x.price, locale)}</p>
+              </div>
+              <div className="mt-4 flex items-center justify-between">
+                <span className="text-xs font-bold text-white/50">{out ? t.soldOut : x.left !== null && x.left <= 10 ? `${x.left} ${t.left}` : ""}</span>
+                {!out && (
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => set(x, -1)} className="h-9 w-9 rounded-full border border-white/25 text-xl font-black">−</button>
+                    <span className="w-6 text-center font-black">{qty[x.id] ?? 0}</span>
+                    <button type="button" onClick={() => set(x, 1)} className="h-9 w-9 rounded-full bg-lemon text-xl font-black text-ink">+</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {count > 0 && (
+        <div className="space-y-4 rounded-2xl border border-white/10 p-5">
+          <div className="space-y-1 text-sm">
+            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {qty[x.id]}</span><span>{fmt(x.price * qty[x.id], locale)}</span></p>)}
+            {feeTotal > 0 && <p className="flex justify-between text-white/60"><span>{t.fee}</span><span>{fmt(feeTotal, locale)}</span></p>}
+            <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{subtotal + feeTotal === 0 ? t.free : fmt(subtotal + feeTotal, locale)}</span></p>
+          </div>
+          <h3 className="font-black">{t.yourDetails}</h3>
+          <div className="grid gap-3 md:grid-cols-3">
+            <input name="name" placeholder={t.name} required className={field} autoComplete="name" />
+            <input name="email" type="email" placeholder={t.email} required className={field} autoComplete="email" dir="ltr" />
+            <input name="phone" type="tel" placeholder={t.phone} required className={field} autoComplete="tel" dir="ltr" />
+          </div>
+          <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+          {subtotal + feeTotal > 0 && (
+            <fieldset><legend className="mb-2 text-sm font-bold text-white/70">{t.payWith}</legend>
+              <div className="flex flex-wrap gap-3">
+                {methods.map((m, i) => (
+                  <label key={m.key} className="flex cursor-pointer items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm font-bold has-[:checked]:border-lemon has-[:checked]:bg-lemon/10">
+                    <input type="radio" name="method" value={m.key} defaultChecked={i === 0} className="accent-pink" />{m.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {subtotal + feeTotal === 0 && <input type="hidden" name="method" value={methods[0]?.key ?? ""} />}
+          {st?.error && <p className="rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
+          <button disabled={pending} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button>
+        </div>
+      )}
+      {count === 0 && <p className="text-sm text-white/50">{t.pickTickets}</p>}
+    </form>
+  );
+}

@@ -7,10 +7,14 @@ import { Logo } from "@/components/Logo";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const pendingOrders = (await one<{ c: number }>("SELECT COUNT(*) c FROM orders WHERE status='pending' AND hold_expires_at>NOW()"))?.c ?? 0;
   const newLeads = (await one<{ c: number }>("SELECT COUNT(*) c FROM leads WHERE status='new'"))?.c ?? 0;
   const items: [string, string, string, number?][] = [
     ["/admin", "الرئيسية", "📊"],
     ...Object.values(resources).map((r): [string, string, string] => [`/admin/${r.key}`, r.label, r.icon]),
+    ["/admin/orders", "الحجوزات", "🎟️", pendingOrders],
+    ["/admin/checkin", "تسجيل دخول الحضور", "✅"],
+    ["/admin/media", "مكتبة الصور", "🖼️"],
     ["/admin/leads", "طلبات المعلنين", "📩", newLeads],
     ["/admin/activity", "سجل النشاط", "🕘"],
     ...(user.role === "admin" ? ([["/admin/users", "المستخدمون", "👥"], ["/admin/settings", "الإعدادات", "⚙️"]] as [string, string, string][]) : []),

@@ -21,7 +21,10 @@ export function SectionTitle({ eyebrow, title, href, more }: { eyebrow: string; 
 export function EventCard({ e, l }: { e: EventItem; l: Locale }) {
   return (
     <Link href={`/${l}/events/${e.slug}`} className="group block overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-1 hover:border-white/30">
-      <div className={`${bg[e.color]} p-6 text-sm font-black uppercase tracking-widest`}>{e.category[l]}</div>
+      <div className={`${bg[e.color]} relative overflow-hidden p-6 text-sm font-black uppercase tracking-widest ${e.image ? "h-44" : ""}`}>
+        {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
+        <span className={e.image ? "relative rounded bg-black/60 px-2 py-1 text-white" : ""}>{e.category[l]}</span>
+      </div>
       <div className="space-y-2 p-6">
         <h3 className="font-display text-xl font-extrabold group-hover:text-pink">{e.title[l]}</h3>
         <p className="text-sm text-white/60">{fmt(e.date, l)}</p>
@@ -33,11 +36,14 @@ export function EventCard({ e, l }: { e: EventItem; l: Locale }) {
 
 export function NewsCard({ n, l }: { n: NewsItem; l: Locale }) {
   return (
-    <Link href={`/${l}/news/${n.slug}`} className="group block rounded-2xl border border-white/10 p-6 transition hover:border-white/30">
+    <Link href={`/${l}/news/${n.slug}`} className="group block overflow-hidden rounded-2xl border border-white/10 transition hover:border-white/30">
+      {n.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={n.image} alt="" className="h-40 w-full object-cover" loading="lazy" />}
+      <div className="p-6">
       <span className={`${bg[n.color]} inline-block rounded px-2 py-1 text-xs font-black uppercase`}>{n.category[l]}</span>
       <h3 className="mt-4 font-display text-xl font-extrabold group-hover:text-pink">{n.title[l]}</h3>
       <p className="mt-2 text-sm text-white/60">{n.excerpt[l]}</p>
       <p className="mt-4 text-xs text-white/40">{fmt(n.date, l)}</p>
+      </div>
     </Link>
   );
 }
