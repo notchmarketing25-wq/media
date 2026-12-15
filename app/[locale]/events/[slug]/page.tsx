@@ -74,7 +74,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
       <section id="tickets" className="mt-12">
         <h2 className="mb-4 font-display text-2xl font-black">{b.tickets}</h2>
         {e.bookingMode === "external" && e.ticketUrl && <a href={e.ticketUrl} className="inline-block rounded-full bg-lemon px-8 py-3 font-black text-ink">{b.external}</a>}
-        {booking && !e.salesOpen && <p className="text-white/60">{b.notOpen}</p>}
+        {booking && !e.salesOpen && <p className="text-white/60">{e.salesStart && new Date(e.salesStart) > new Date() ? `${x.opensOn} ${fmt(e.salesStart, l)}` : x.salesEnded}</p>}
         {booking && e.salesOpen && views.length === 0 && <p className="text-white/60">{b.comingSoon}</p>}
         {booking && e.salesOpen && views.length > 0 && (methods.length > 0 || me) && (
           <BookingForm slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} />

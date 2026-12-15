@@ -4,7 +4,22 @@ import { hashPassword } from "./password";
 
 declare global { var __pool: Pool | undefined; var __ready: Promise<void> | undefined }
 
+// توقيت الموقع (افتراضي القاهرة). التواريخ في اللوحة بتتكتب بتوقيت الموقع، فلازم MySQL يقارن بنفس التوقيت.
+function tzOffset(): string {
+  try {
+    const tz = process.env.APP_TZ || "Africa/Cairo";
+    const part = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "longOffset" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value || "GMT+02:00";
+    const m = part.match(/GMT([+-]\d{2}):?(\d{2})?/);
+    return m ? `${m[1]}:${m[2] || "00"}` : "+02:00";
+  } catch { return "+02:00"; }
+}
+
 function createPool(): Pool {
+  const pool = makePool();
+  pool.pool.on("connection", (c: { query: (q: string) => void }) => c.query(`SET time_zone='${tzOffset()}'`));
+  return pool;
+}
+function makePool(): Pool {
   const url = process.env.DATABASE_URL;
   const base = { charset: "utf8mb4", dateStrings: true, connectionLimit: 8, waitForConnections: true, timezone: "Z" } as const;
   if (url) return mysql.createPool({ uri: url, ...base });

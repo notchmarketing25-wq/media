@@ -1,29 +1,27 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
-import { getActiveSponsors, getAds, getEvents, getNews } from "@/lib/content";
+import { getActiveSponsors, getAds, getEvents, getNews, getSlides } from "@/lib/content";
 import { str } from "@/lib/strings";
 import { AdBanner, EventCard, NewsCard, SectionTitle } from "@/components/ui";
-import { Logo } from "@/components/Logo";
+import { HeroSlider } from "@/components/HeroSlider";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: l } = await params;
   if (!isLocale(l)) notFound();
   const d = t(l);
-  const [ads, events, news, sponsors] = await Promise.all([getAds("home"), getEvents(3, true), getNews(3), getActiveSponsors()]);
+  const [ads, events, news, sponsors, slides] = await Promise.all([getAds("home"), getEvents(3, true), getNews(3), getActiveSponsors(), getSlides()]);
   return (
     <>
-      <section className="flex flex-col items-center gap-10 py-16 md:flex-row md:py-24">
-        <div className="flex-1">
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.3em] text-lemon">{d.hero.eyebrow}</p>
-          <h1 className="font-display text-4xl font-black leading-tight md:text-6xl">{d.hero.title}</h1>
-          <p className="mt-5 max-w-xl text-lg text-white/70">{d.hero.sub}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={`/${l}/events`} className="rounded-full bg-pink px-6 py-3 font-black">{d.hero.cta1}</Link>
-            <Link href={`/${l}/advertise`} className="rounded-full border border-white/30 px-6 py-3 font-black hover:border-lemon hover:text-lemon">{d.hero.cta2}</Link>
-          </div>
+      <HeroSlider slides={slides} l={l} t={str(l).slide as unknown as Record<string, string>} />
+      <section className="py-10 text-center md:py-14">
+        <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-lemon">{d.hero.eyebrow}</p>
+        <h1 className="font-display text-3xl font-black leading-tight md:text-5xl">{d.hero.title}</h1>
+        <p className="mx-auto mt-4 max-w-xl text-white/70">{d.hero.sub}</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link href={`/${l}/events`} className="rounded-full bg-pink px-6 py-3 font-black">{d.hero.cta1}</Link>
+          <Link href={`/${l}/advertise`} className="rounded-full border border-white/30 px-6 py-3 font-black hover:border-lemon hover:text-lemon">{d.hero.cta2}</Link>
         </div>
-        <Logo className="h-48 md:h-72" label="#EE1F6F" />
       </section>
 
       {ads.length > 0 && (

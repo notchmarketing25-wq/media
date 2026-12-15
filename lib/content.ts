@@ -5,21 +5,22 @@ type L = Record<Locale, string>;
 type Color = "pink" | "lemon" | "turq";
 export type EventItem = { id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
   gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number;
-  priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[] };
+  salesStart: string | null; salesEnd: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[] };
 export type NewsItem = { slug: string; title: L; excerpt: L; body: L; date: string; category: L; color: Color; image: string | null };
 export type Ad = { id: number; title: L; text: L; color: Color; image: string | null };
 
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const pair = (r: R, k: string): L => ({ ar: r[`${k}_ar`] ?? r[`${k}_en`] ?? "", en: r[`${k}_en`] ?? r[`${k}_ar`] ?? "" });
+const firstOf = (g: string | null): string | null => { try { const a = JSON.parse(g || "[]"); return Array.isArray(a) && typeof a[0] === "string" ? a[0] : null; } catch { return null; } };
 const iso = (s: string) => s.replace(" ", "T");
 
 const mapEvent = (r: R): EventItem => ({
   id: r.id, slug: r.slug, title: pair(r, "title"), desc: pair(r, "desc"), date: iso(r.starts_at), venue: pair(r, "venue"),
-  category: { ar: r.cat_ar ?? r.cat_en ?? "", en: r.cat_en ?? r.cat_ar ?? "" }, color: r.color, image: r.image_url, ticketUrl: r.ticket_url, featured: !!r.featured,
+  category: { ar: r.cat_ar ?? r.cat_en ?? "", en: r.cat_en ?? r.cat_ar ?? "" }, color: r.color, image: r.image_url || firstOf(r.gallery), ticketUrl: r.ticket_url, featured: !!r.featured,
   gallery: (() => { try { const a = JSON.parse(r.gallery || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } })(),
   bookingMode: r.booking_mode, methods: String(r.payment_methods || "").split(",").filter(Boolean), payInfo: pair(r, "payment_info"),
   mapUrl: r.map_url, doorsAt: r.doors_at ? iso(r.doors_at) : null, fee: Number(r.fee_per_ticket || 0),
-  salesOpen: !!r.sales_open,
+  salesOpen: !!r.sales_open, salesStart: r.sales_start ? iso(r.sales_start) : null, salesEnd: r.sales_end ? iso(r.sales_end) : null,
   priceMin: r.pmin === null || r.pmin === undefined ? null : Number(r.pmin), priceMax: r.pmax === null || r.pmax === undefined ? null : Number(r.pmax),
   entryRules: pair(r, "entry_rules"), facilities: String(r.facilities || "").split(",").filter(Boolean),
 });
@@ -74,4 +75,16 @@ export async function getPackages(): Promise<Pkg[]> {
 }
 export async function getActiveSponsors(): Promise<{ company: string; logo: string }[]> {
   return q<{ company: string; logo: string }>("SELECT company, logo_url logo FROM sponsors WHERE status='active' AND logo_url IS NOT NULL AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>=NOW()) ORDER BY id LIMIT 24");
+}
+
+export type Slide = { kind: "event" | "news"; href: string; title: L; image: string | null; color: Color; tag: L; date: string; place: L; price: { min: number; max: number } | null; bookable: boolean };
+export async function getSlides(max = 6): Promise<Slide[]> {
+  const ev = (await getEvents(20, true)).filter((e) => e.featured).slice(0, 4);
+  const events = ev.length ? ev : (await getEvents(3, true));
+  const nw = (await q<R>(`${NW} AND n.featured=1 ORDER BY n.published_at DESC LIMIT 3`)).map(mapNews);
+  const news = nw.length ? nw : (await getNews(1));
+  const s: Slide[] = events.map((e) => ({ kind: "event", href: `events/${e.slug}`, title: e.title, image: e.image, color: e.color, tag: e.category, date: e.date, place: e.venue,
+    price: e.priceMin !== null ? { min: e.priceMin, max: e.priceMax ?? e.priceMin } : null, bookable: e.bookingMode !== "none" }));
+  news.forEach((n) => s.push({ kind: "news", href: `news/${n.slug}`, title: n.title, image: n.image, color: n.color, tag: n.category, date: n.date, place: n.excerpt, price: null, bookable: false }));
+  return s.slice(0, max);
 }

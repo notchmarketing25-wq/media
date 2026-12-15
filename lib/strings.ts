@@ -1,8 +1,9 @@
 // نصوص المزايا الجديدة (ثنائية اللغة)
 export const S = {
   en: {
+    slide: { event: "Featured event", news: "News", book: "Book now", details: "Details", read: "Read more", price: "Price range", prev: "Previous", next: "Next", egp: "EGP" },
     nav: { past: "Past work", sponsors: "Sponsors", login: "Log in", account: "My account" },
-    ev: { addCal: "Add to calendar", google: "Google Calendar", ics: "Apple / Outlook (.ics)", share: "Share", copied: "Link copied", entry: "Entry requirements", facilities: "Facilities", from: "From", pastTitle: "Our past work", pastSub: "A look back at the events we've delivered.", pastEmpty: "Nothing here yet." },
+    ev: { addCal: "Add to calendar", google: "Google Calendar", ics: "Apple / Outlook (.ics)", share: "Share", copied: "Link copied", entry: "Entry requirements", facilities: "Facilities", from: "From", pastTitle: "Our past work", pastSub: "A look back at the events we've delivered.", pastEmpty: "Nothing here yet.", opensOn: "Booking opens on", salesEnded: "Booking has closed for this event." },
     acc: {
       login: "Log in", register: "Create account", logout: "Log out", email: "Email", password: "Password", name: "Full name", phone: "Mobile number", next: "Continue",
       noAcc: "No account?", haveAcc: "Already have an account?", hello: "Hello", wallet: "Wallet", points: "Points", pointsHint: "1 point = EGP 1 off (up to 50% of tickets)",
@@ -21,8 +22,9 @@ export const S = {
     },
   },
   ar: {
+    slide: { event: "فعالية مميزة", news: "خبر", book: "احجز الآن", details: "التفاصيل", read: "اقرأ المزيد", price: "نطاق السعر", prev: "السابق", next: "التالي", egp: "ج.م" },
     nav: { past: "أعمالنا السابقة", sponsors: "الرعاة", login: "دخول", account: "حسابي" },
-    ev: { addCal: "أضف للتقويم", google: "Google Calendar", ics: "Apple / Outlook (.ics)", share: "مشاركة", copied: "تم نسخ الرابط", entry: "شروط الدخول", facilities: "المرافق", from: "من", pastTitle: "أعمالنا السابقة", pastSub: "نظرة على الفعاليات اللي نفّذناها.", pastEmpty: "لسه مفيش أعمال." },
+    ev: { addCal: "أضف للتقويم", google: "Google Calendar", ics: "Apple / Outlook (.ics)", share: "مشاركة", copied: "تم نسخ الرابط", entry: "شروط الدخول", facilities: "المرافق", from: "من", pastTitle: "أعمالنا السابقة", pastSub: "نظرة على الفعاليات اللي نفّذناها.", pastEmpty: "لسه مفيش أعمال.", opensOn: "الحجز يفتح يوم", salesEnded: "الحجز اتقفل للفعالية دي." },
     acc: {
       login: "دخول", register: "إنشاء حساب", logout: "خروج", email: "الإيميل", password: "كلمة السر", name: "الاسم", phone: "رقم الموبايل", next: "متابعة",
       noAcc: "معندكش حساب؟", haveAcc: "عندك حساب؟", hello: "أهلاً", wallet: "المحفظة", points: "النقاط", pointsHint: "النقطة = 1 ج.م خصم (لحد 50% من سعر التذاكر)",

@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-html { background: #0D0F0E; color: #fff; scroll-behavior: smooth; }
+html { color-scheme: dark; background: #0D0F0E; color: #fff; scroll-behavior: smooth; }
 
 body {
   background:
@@ -10,4 +10,10 @@ body {
     radial-gradient(40% 500px at 5% 40%, rgba(110,201,196,.12), transparent 70%),
     #0D0F0E;
   background-repeat: no-repeat;
+}
+
+/* منع لون الـ autofill الأبيض في الحقول */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: #fff; caret-color: #fff; transition: background-color 9999s ease-in-out 0s;
+  box-shadow: 0 0 0 1000px #17191a inset;
 }
