@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
-import type { Ad, EventItem, NewsItem } from "@/lib/data";
+import type { Ad, EventItem, NewsItem } from "@/lib/content";
 
 export const bg = { pink: "bg-pink text-white", lemon: "bg-lemon text-ink", turq: "bg-turq text-ink" } as const;
 export const fmt = (iso: string, l: Locale) =>
@@ -44,10 +44,13 @@ export function NewsCard({ n, l }: { n: NewsItem; l: Locale }) {
 
 export function AdBanner({ a, l, tag }: { a: Ad; l: Locale; tag: string }) {
   return (
-    <Link href={`/${l}/${a.href}`} className={`${bg[a.color]} relative block rounded-2xl p-8 transition hover:scale-[1.01]`}>
+    <a href={`/go/${a.id}`} rel="sponsored" className={`${bg[a.color]} relative block overflow-hidden rounded-2xl p-8 transition hover:scale-[1.01]`}>
+      {a.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={a.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />}
       <span className="absolute end-4 top-4 rounded bg-black/20 px-2 py-0.5 text-[10px] font-black uppercase">{tag}</span>
-      <h3 className="font-display text-2xl font-black">{a.title[l]}</h3>
-      <p className="mt-1 font-medium opacity-80">{a.text[l]}</p>
-    </Link>
+      <div className="relative">
+        <h3 className="font-display text-2xl font-black">{a.title[l]}</h3>
+        <p className="mt-1 font-medium opacity-80">{a.text[l]}</p>
+      </div>
+    </a>
   );
 }

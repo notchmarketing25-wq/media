@@ -21,7 +21,7 @@ export const dict = {
       all: "عرض الكل",
       sponsored: "إعلان",
     },
-    detail: { when: "الموعد", where: "المكان", category: "التصنيف", back: "رجوع", book: "تواصل للحجز", share: "شارك" },
+    detail: { when: "الموعد", where: "المكان", category: "التصنيف", back: "رجوع", book: "تواصل للحجز", tickets: "احجز تذكرتك", share: "شارك" },
     advertise: {
       title: "أعلن مع نوتش ميديا",
       sub: "اوصل لجمهورك عبر بانرات الموقع، الأخبار، والفعاليات.",
@@ -31,6 +31,8 @@ export const dict = {
         { name: "رعاية فعالية", desc: "لوجو واسم علامتك على فعالية كاملة", color: "turq" },
       ],
       cta: "اطلب عرض سعر على واتساب",
+      form: { title: "أو سيب بياناتك ونكلمك", name: "الاسم", phone: "رقم الموبايل", message: "تفاصيل الإعلان (اختياري)", send: "إرسال", thanks: "وصلنا طلبك. هنتواصل معاك قريب ✅", err: "من فضلك اكتب الاسم ورقم الموبايل" },
+      empty: "",
       msg: "أهلاً نوتش ميديا، عايز أعرف تفاصيل الإعلانات.",
     },
     about: {
@@ -41,6 +43,7 @@ export const dict = {
       ],
     },
     footer: { rights: "جميع الحقوق محفوظة", contact: "تواصل معنا" },
+    empty: { events: "مفيش فعاليات حالياً", news: "مفيش أخبار حالياً" },
     lang: "English",
   },
   en: {
@@ -61,7 +64,7 @@ export const dict = {
       all: "View all",
       sponsored: "Ad",
     },
-    detail: { when: "When", where: "Where", category: "Category", back: "Back", book: "Contact to book", share: "Share" },
+    detail: { when: "When", where: "Where", category: "Category", back: "Back", book: "Contact to book", tickets: "Get tickets", share: "Share" },
     advertise: {
       title: "Advertise with Notch Media",
       sub: "Reach your audience through site banners, news and events.",
@@ -71,6 +74,8 @@ export const dict = {
         { name: "Event sponsorship", desc: "Your logo and name on a full event", color: "turq" },
       ],
       cta: "Request a quote on WhatsApp",
+      form: { title: "Or leave your details and we'll call you", name: "Name", phone: "Phone", message: "Ad details (optional)", send: "Send", thanks: "Got it. We'll contact you soon ✅", err: "Please enter your name and phone" },
+      empty: "",
       msg: "Hi Notch Media, I'd like details about advertising.",
     },
     about: {
@@ -81,6 +86,7 @@ export const dict = {
       ],
     },
     footer: { rights: "All rights reserved", contact: "Contact us" },
+    empty: { events: "No events right now", news: "No news yet" },
     lang: "عربي",
   },
 };

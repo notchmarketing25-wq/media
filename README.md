@@ -10,23 +10,35 @@ cp .env.example .env.local   # عدّل رقم الواتساب
 npm run dev
 ```
 
-## النشر على Hostinger (أسهل طريقة — من GitHub)
-> يحتاج خطة **Business Web Hosting** أو **Cloud** (فيها Node.js Web Apps).
+## النشر على Hostinger (من GitHub)
+> يحتاج خطة **Business Web Hosting** أو **Cloud** (فيها Node.js + MySQL).
 
-1. ارفع المشروع على GitHub (الريبو ده نفسه).
-2. hPanel ← **Websites** ← **Add Website** ← **Node.js Apps** ← **Import Git Repository** واربط حساب GitHub واختار الريبو والـ branch.
-3. هوستنجر هيكتشف Next.js تلقائياً. تأكد من الإعدادات:
-   - Build command: `npm run build`
-   - Start command: `npm start`
-   - Node version: `20` أو `22`
-4. من **Environment variables** ضيف:
-   - `NEXT_PUBLIC_WHATSAPP` = رقمك بالصيغة الدولية بدون + (مثال `201000000000`)
-   - `NEXT_PUBLIC_EMAIL` = إيميل التواصل
-   - `NEXT_PUBLIC_SITE_URL` = دومينك (مثال `https://notchmedia.com`)
-5. اضغط **Deploy**. أي `git push` بعد كده بيعمل نشر تلقائي.
-6. اربط الدومين من hPanel ← Domains، والـ SSL بيتفعّل تلقائياً.
+**1) أنشئ قاعدة البيانات**
+hPanel ← **Databases** ← **Management** ← اعمل MySQL database + user. سجّل: اسم القاعدة، اليوزر، كلمة السر. (الـ Host هو `localhost`).
+> مش محتاج تستورد أي ملف SQL — الجداول بتتعمل لوحدها أول تشغيل.
 
-> ملاحظة: متغيرات `NEXT_PUBLIC_*` بتتدمج وقت الـ build، فلو غيّرتها اعمل **Redeploy**.
+**2) اربط المشروع**
+hPanel ← **Add Website** ← **Node.js Apps** ← **Import Git Repository** ← اختار الريبو.
+Build: `npm run build` · Start: `npm start` · Node: `20` أو `22`.
 
-## تعديل المحتوى
-كل الإعلانات والفعاليات والأخبار في `lib/data.ts`، والنصوص في `lib/i18n.ts`. عدّل واعمل push وهينشر لوحده.
+**3) Environment variables** (انسخهم من `.env.example`):
+`DB_HOST` `DB_NAME` `DB_USER` `DB_PASSWORD` · `ADMIN_EMAIL` `ADMIN_PASSWORD` · `SESSION_SECRET` (نص عشوائي طويل).
+
+**4) Deploy** ← افتح `https://دومينك/admin` وادخل بالإيميل وكلمة السر اللي حطيتهم. غيّر كلمة السر من **حسابي**.
+بعد أول دخول تقدر تمسح `ADMIN_PASSWORD` من المتغيرات.
+
+**5) من لوحة التحكم ← الإعدادات** حط رقم الواتساب والسوشيال. (أي `git push` بعد كده بينشر تلقائياً، والبيانات في MySQL ما بتتأثرش.)
+
+## لوحة التحكم `/admin`
+| القسم | وظيفته |
+|---|---|
+| الرئيسية | إحصائيات، أكتر إعلانات/أخبار، إعلانات قربت تنتهي، آخر نشاط |
+| الفعاليات / الأخبار | مسودة · منشور · مؤرشف، تمييز، بحث وتصفية، صورة، ثنائي اللغة |
+| الإعلانات | معلن، مكان الظهور (رئيسية/فعاليات/أخبار)، جدولة بداية ونهاية، ترتيب، عدّاد نقرات |
+| التصنيفات | تصنيفات الفعاليات والأخبار بألوان البراند |
+| طلبات المعلنين | بتجيلك من فورم صفحة "أعلن معنا" (جديد / تم التواصل / مغلق) |
+| المستخدمون *(مدير فقط)* | مدير = كل الصلاحيات، محرر = المحتوى فقط |
+| الإعدادات *(مدير فقط)* | اسم الموقع، واتساب، إيميل، سوشيال |
+| سجل النشاط | مين عمل إيه ومتى |
+
+لإضافة حقل جديد لأي قسم عدّل `lib/resources.ts` + عمود في `lib/db.ts`.

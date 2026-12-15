@@ -1,0 +1,168 @@
+"use server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { one, run } from "@/lib/db";
+import { endSession, log, requireUser, startSession } from "@/lib/auth";
+import { hashPassword, verifyPassword } from "@/lib/password";
+import { resources } from "@/lib/resources";
+
+type St = { error?: string; ok?: string } | null;
+const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+const attempts = new Map<string, { n: number; t: number }>();
+const SETTING_KEYS = ["site_name", "whatsapp", "email", "instagram", "facebook", "tiktok", "x", "youtube"];
+
+export async function login(_: unknown, fd: FormData): Promise<St> {
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  const pass = String(fd.get("password") || "");
+  const rec = attempts.get(email);
+  if (rec && rec.n >= 5 && Date.now() - rec.t < 15 * 60_000) return { error: "محاولات كتير. جرّب بعد 15 دقيقة." };
+  const u = await one<{ id: number; password_hash: string }>("SELECT id,password_hash FROM users WHERE email=? AND active=1", [email]);
+  if (!u || !(await verifyPassword(pass, u.password_hash))) {
+    attempts.set(email, { n: (rec?.n ?? 0) + 1, t: Date.now() });
+    return { error: "الإيميل أو كلمة السر غلط" };
+  }
+  attempts.delete(email);
+  await startSession(u.id);
+  redirect("/admin");
+}
+export async function logout() { await endSession(); redirect("/admin/login"); }
+
+export async function saveRecord(key: string, id: number | null, _prev: unknown, fd: FormData): Promise<St> {
+  const user = await requireUser();
+  const r = resources[key];
+  if (!r) throw new Error("unknown resource");
+  const cols: string[] = [], vals: unknown[] = [];
+  for (const f of r.fields) {
+    let v: unknown;
+    const raw = fd.get(f.name);
+    if (f.type === "checkbox") v = raw ? 1 : 0;
+    else if (f.type === "number") v = raw === null || raw === "" ? 0 : Number(raw);
+    else if (f.type === "datetime") { const s = String(raw ?? ""); v = s ? s.replace("T", " ") + (s.length === 16 ? ":00" : "") : null; }
+    else if (f.type === "select" && f.optionsFrom) v = raw ? Number(raw) : null;
+    else v = String(raw ?? "").trim() || null;
+    if (f.name === "published_at" && !v) v = new Date().toISOString().slice(0, 19).replace("T", " ");
+    if (f.required && (v === null || v === "")) return { error: `الحقل مطلوب: ${f.label}` };
+    if (f.type === "select" && f.options && v && !f.options.some((o) => o.value === v)) return { error: `قيمة غير صحيحة: ${f.label}` };
+    cols.push(f.name); vals.push(v);
+  }
+  if (r.slugFrom) {
+    let slug: string;
+    const cur = id ? await one<{ slug: string }>(`SELECT slug FROM ${r.table} WHERE id=?`, [id]) : undefined;
+    if (cur) slug = cur.slug;
+    else {
+      const base = slugify(String(vals[cols.indexOf(r.slugFrom)] ?? "")) || `item-${Date.now().toString(36)}`;
+      slug = base; let i = 2;
+      while (await one(`SELECT id FROM ${r.table} WHERE slug=?`, [slug])) slug = `${base}-${i++}`;
+    }
+    cols.push("slug"); vals.push(slug);
+  }
+  const title = String(vals[cols.indexOf(r.titleField)] ?? "");
+  if (id) {
+    await run(`UPDATE ${r.table} SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`, [...vals, id]);
+    await log(user, "update", key, id, title);
+  } else {
+    const res = await run(`INSERT INTO ${r.table} (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`, vals);
+    await log(user, "create", key, res.insertId, title);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/admin/${key}?saved=1`);
+}
+
+export async function deleteRecord(key: string, id: number) {
+  const user = await requireUser();
+  const r = resources[key];
+  if (!r) return;
+  const row = await one<{ t: string }>(`SELECT ${r.titleField} t FROM ${r.table} WHERE id=?`, [id]);
+  if (key === "categories") {
+    await run("UPDATE events SET category_id=NULL WHERE category_id=?", [id]);
+    await run("UPDATE news SET category_id=NULL WHERE category_id=?", [id]);
+  }
+  await run(`DELETE FROM ${r.table} WHERE id=?`, [id]);
+  await log(user, "delete", key, id, row?.t ?? "");
+  revalidatePath("/", "layout");
+  redirect(`/admin/${key}?deleted=1`);
+}
+
+export async function setStatus(key: string, id: number, status: string) {
+  const user = await requireUser();
+  const r = resources[key];
+  if (!r?.statusField) return;
+  const f = r.fields.find((x) => x.name === r.statusField);
+  if (!f?.options?.some((o) => o.value === status)) return;
+  await run(`UPDATE ${r.table} SET ${r.statusField}=? WHERE id=?`, [status, id]);
+  await log(user, "status:" + status, key, id, "");
+  revalidatePath("/", "layout");
+}
+
+export async function saveSettings(fd: FormData) {
+  const user = await requireUser("admin");
+  for (const k of SETTING_KEYS) await run("INSERT INTO settings (k,v) VALUES (?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)", [k, String(fd.get(k) ?? "").trim()]);
+  await log(user, "update", "settings", null, "settings");
+  revalidatePath("/", "layout");
+  redirect("/admin/settings?saved=1");
+}
+
+export async function saveUser(id: number | null, _prev: unknown, fd: FormData): Promise<St> {
+  const me = await requireUser("admin");
+  const name = String(fd.get("name") || "").trim();
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  const role = fd.get("role") === "admin" ? "admin" : "editor";
+  const active = fd.get("active") ? 1 : 0;
+  const pass = String(fd.get("password") || "");
+  if (!name || !email) return { error: "الاسم والإيميل مطلوبين" };
+  if ((!id || pass) && pass.length < 8) return { error: "كلمة السر لازم 8 حروف على الأقل" };
+  if (id === me.id && (role !== "admin" || !active)) return { error: "ما تقدرش تلغي صلاحيتك أو تعطّل حسابك" };
+  if (await one("SELECT id FROM users WHERE email=? AND id<>?", [email, id ?? 0])) return { error: "الإيميل مستخدم قبل كده" };
+  let uid = id;
+  if (id) {
+    await run("UPDATE users SET name=?,email=?,role=?,active=? WHERE id=?", [name, email, role, active, id]);
+    if (pass) await run("UPDATE users SET password_hash=? WHERE id=?", [await hashPassword(pass), id]);
+  } else {
+    uid = (await run("INSERT INTO users (name,email,password_hash,role,active) VALUES (?,?,?,?,?)", [name, email, await hashPassword(pass), role, active])).insertId;
+  }
+  await log(me, id ? "update" : "create", "users", uid, email);
+  redirect("/admin/users?saved=1");
+}
+
+export async function deleteUser(id: number) {
+  const me = await requireUser("admin");
+  if (id === me.id) return;
+  const u = await one<{ email: string }>("SELECT email FROM users WHERE id=?", [id]);
+  await run("DELETE FROM users WHERE id=?", [id]);
+  await log(me, "delete", "users", id, u?.email ?? "");
+  redirect("/admin/users?deleted=1");
+}
+
+export async function changeMyPassword(_: unknown, fd: FormData): Promise<St> {
+  const me = await requireUser();
+  const cur = String(fd.get("current") || ""), next = String(fd.get("next") || "");
+  const u = await one<{ password_hash: string }>("SELECT password_hash FROM users WHERE id=?", [me.id]);
+  if (!u || !(await verifyPassword(cur, u.password_hash))) return { error: "كلمة السر الحالية غلط" };
+  if (next.length < 8) return { error: "كلمة السر الجديدة لازم 8 حروف على الأقل" };
+  await run("UPDATE users SET password_hash=? WHERE id=?", [await hashPassword(next), me.id]);
+  return { ok: "تم تغيير كلمة السر" };
+}
+
+export async function setLeadStatus(id: number, status: string) {
+  const me = await requireUser();
+  if (!["new", "contacted", "closed"].includes(status)) return;
+  await run("UPDATE leads SET status=? WHERE id=?", [status, id]);
+  await log(me, "status:" + status, "leads", id, "");
+  revalidatePath("/admin/leads");
+}
+export async function deleteLead(id: number) {
+  const me = await requireUser();
+  await run("DELETE FROM leads WHERE id=?", [id]);
+  await log(me, "delete", "leads", id, "");
+  revalidatePath("/admin/leads");
+}
+
+export async function submitLead(_: unknown, fd: FormData): Promise<{ ok?: boolean; error?: boolean }> {
+  if (String(fd.get("website") || "")) return { ok: true }; // honeypot
+  const name = String(fd.get("name") || "").trim().slice(0, 160);
+  const phone = String(fd.get("phone") || "").trim().slice(0, 60);
+  const message = String(fd.get("message") || "").trim().slice(0, 2000);
+  if (!name || !phone) return { error: true };
+  await run("INSERT INTO leads (name,phone,message) VALUES (?,?,?)", [name, phone, message]);
+  return { ok: true };
+}

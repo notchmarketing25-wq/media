@@ -4,7 +4,8 @@ import { Montserrat, Cairo } from "next/font/google";
 import "../globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { isLocale, locales } from "@/lib/i18n";
+import { isLocale } from "@/lib/i18n";
+import { getSettings } from "@/lib/content";
 
 const latin = Montserrat({ subsets: ["latin"], weight: ["400", "500", "700", "800", "900"], variable: "--font-display" });
 const arabic = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "700", "900"], variable: "--font-ar" });
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
 };
 
-export const generateStaticParams = () => locales.map((locale) => ({ locale }));
+export const dynamic = "force-dynamic";
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -25,7 +26,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       <body className="font-display antialiased">
         <Header l={locale} />
         <main className="mx-auto max-w-6xl px-5">{children}</main>
-        <Footer l={locale} />
+        <Footer l={locale} s={await getSettings()} />
       </body>
     </html>
   );
