@@ -1,15 +1,16 @@
-import { NextResponse } from "next/server";
 import { one, run } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const ad = await one<{ link_url: string | null }>("SELECT link_url FROM ads WHERE id=?", [Number(id)]);
-  const origin = new URL(req.url).origin;
-  if (!ad) return NextResponse.redirect(origin);
-  await run("UPDATE ads SET clicks=clicks+1 WHERE id=?", [Number(id)]);
-  const target = ad.link_url || "/advertise";
-  const url = /^https?:\/\//i.test(target) ? target : new URL(target.startsWith("/") ? target : `/${target}`, origin).toString();
-  return NextResponse.redirect(url);
+// Location نسبي عشان ما نعتمدش على عنوان السيرفر الداخلي خلف البروكسي
+const redirect = (to: string) => new Response(null, { status: 302, headers: { Location: to } });
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
+  const ad = Number.isInteger(id) ? await one<{ link_url: string | null }>("SELECT link_url FROM ads WHERE id=?", [id]) : undefined;
+  if (!ad) return redirect("/");
+  await run("UPDATE ads SET clicks=clicks+1 WHERE id=?", [id]);
+  const target = (ad.link_url || "/advertise").trim();
+  if (/^https?:\/\//i.test(target)) return redirect(target);
+  return redirect(target.startsWith("/") ? target : `/${target}`);
 }
