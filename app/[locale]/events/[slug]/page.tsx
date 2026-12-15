@@ -10,6 +10,7 @@ import { BookingForm, type TierView } from "@/components/BookingForm";
 import { ShareButton } from "@/components/ShareButton";
 import { FACILITIES } from "@/lib/facilities";
 import { str } from "@/lib/strings";
+import { getCustomer } from "@/lib/customer";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: l, slug } = await params;
@@ -30,6 +31,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const methods = e.methods.filter((m) => m !== "fawaterk" || fawaterkEnabled()).map((k) => ({ key: k, label: payLabel(k, l) }));
   const photos = [...(e.image ? [e.image] : []), ...e.gallery.filter((g) => g !== e.image)];
   const x = str(l).ev;
+  const me = await getCustomer();
   const pad = (n: number) => String(n).padStart(2, "0");
   const toG = (iso: string, plusH = 0) => { const dt = new Date(iso + "Z"); dt.setUTCHours(dt.getUTCHours() + plusH); return `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}${pad(dt.getUTCMinutes())}00`; };
   const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title.en)}&dates=${toG(e.date)}/${toG(e.date, 3)}&location=${encodeURIComponent(e.venue.en)}`;
@@ -74,8 +76,8 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
         {e.bookingMode === "external" && e.ticketUrl && <a href={e.ticketUrl} className="inline-block rounded-full bg-lemon px-8 py-3 font-black text-ink">{b.external}</a>}
         {booking && !e.salesOpen && <p className="text-white/60">{b.notOpen}</p>}
         {booking && e.salesOpen && views.length === 0 && <p className="text-white/60">{b.comingSoon}</p>}
-        {booking && e.salesOpen && views.length > 0 && methods.length > 0 && (
-          <BookingForm slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} />
+        {booking && e.salesOpen && views.length > 0 && (methods.length > 0 || me) && (
+          <BookingForm slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} />
         )}
         {e.bookingMode === "none" && wa && <a href={`https://wa.me/${wa}?text=${msg}`} className="inline-block rounded-full bg-pink px-6 py-3 font-black">{d.detail.book}</a>}
       </section>

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { t, type Locale } from "@/lib/i18n";
 import { str } from "@/lib/strings";
+import { getCustomer } from "@/lib/customer";
 
-export function Header({ l }: { l: Locale }) {
+export async function Header({ l }: { l: Locale }) {
+  const me = await getCustomer();
   const d = t(l);
   const other = l === "ar" ? "en" : "ar";
   const x = str(l).nav;
@@ -16,6 +18,7 @@ export function Header({ l }: { l: Locale }) {
           {links.map(([p, name]) => <Link key={p} href={`/${l}/${p}`} className="hover:text-lemon">{name}</Link>)}
         </nav>
         <Link href={`/${l}/advertise`} className="ms-auto rounded-full bg-pink px-4 py-2 text-sm font-black md:ms-0">{d.nav.advertise}</Link>
+        <Link href={`/${l}/${me ? "account" : "login"}`} className="text-sm font-bold">{me ? x.account : x.login}</Link>
         <Link href={`/${other}`} className="text-sm font-bold text-turq">{d.lang}</Link>
       </div>
       <nav className="flex justify-center gap-6 border-t border-white/10 py-2 text-xs font-bold md:hidden">

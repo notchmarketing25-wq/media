@@ -6,12 +6,13 @@ import { endSession, log, requireUser, startSession } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { resources } from "@/lib/resources";
 import { genCode } from "@/lib/tickets";
-import { checkIn, closeOrder, createBoxOffice, markPaid, type CheckInResult } from "@/lib/tickets";
+import { lockCustomer, pointsTx, walletTx, withTx } from "@/lib/account";
+import { checkIn, closeOrder, createBoxOffice, markPaid, refundToWallet, type CheckInResult } from "@/lib/tickets";
 
 type St = { error?: string; ok?: string } | null;
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 const attempts = new Map<string, { n: number; t: number }>();
-const SETTING_KEYS = ["hold_hours", "site_name", "whatsapp", "email", "instagram", "facebook", "tiktok", "x", "youtube"];
+const SETTING_KEYS = ["loyalty_earn_pct", "hold_hours", "site_name", "whatsapp", "email", "instagram", "facebook", "tiktok", "x", "youtube"];
 
 export async function login(_: unknown, fd: FormData): Promise<St> {
   const email = String(fd.get("email") || "").trim().toLowerCase();
@@ -207,10 +208,13 @@ export async function deleteTier(eventId: number, tierId: number) {
 }
 
 // ===== الحجوزات =====
-export async function orderAction(orderId: number, action: "paid" | "cancelled" | "refunded") {
+export async function orderAction(orderId: number, action: "paid" | "cancelled" | "refunded" | "wallet_full" | "wallet_net") {
   const me = await requireUser();
   if (action === "paid") {
     const r = await markPaid(orderId, { note: `Marked paid by ${me.name}` });
+    if (!r.ok) redirect(`/admin/orders/${orderId}?err=${r.error}`);
+  } else if (action === "wallet_full" || action === "wallet_net") {
+    const r = await refundToWallet(orderId, action === "wallet_full");
     if (!r.ok) redirect(`/admin/orders/${orderId}?err=${r.error}`);
   } else await closeOrder(orderId, action);
   await log(me, `status:${action}`, "orders", orderId, "");
@@ -233,4 +237,45 @@ export async function boxOfficeSale(eventId: number, fd: FormData) {
   await log(me, "create", "orders", r.id, `Box office ${r.code}`);
   revalidatePath("/admin/orders");
   redirect(`/admin/orders/${r.id}?saved=1`);
+}
+
+// ===== العملاء =====
+export async function adminWallet(customerId: number, fd: FormData) {
+  const me = await requireUser();
+  const amount = Number(fd.get("amount")), note = String(fd.get("note") || "").trim();
+  if (!Number.isFinite(amount) || amount === 0) redirect(`/admin/customers/${customerId}?err=amount`);
+  const type = fd.get("type") === "adjust" ? "adjust" : "topup";
+  const ok = await withTx(async (c) => {
+    const cu = await lockCustomer(c, customerId);
+    if (!cu) return false;
+    if (Number(cu.balance) + amount < 0) return false;
+    await walletTx(c, customerId, type, amount, null, note || (type === "topup" ? "Top-up by admin" : "Adjustment by admin"));
+    return true;
+  });
+  if (!ok) redirect(`/admin/customers/${customerId}?err=balance`);
+  await log(me, type === "topup" ? "wallet:topup" : "wallet:adjust", "customers", customerId, `${amount}`);
+  redirect(`/admin/customers/${customerId}?saved=1`);
+}
+export async function adminPoints(customerId: number, fd: FormData) {
+  const me = await requireUser();
+  const pts = Math.trunc(Number(fd.get("points")));
+  if (!pts) redirect(`/admin/customers/${customerId}?err=amount`);
+  const ok = await withTx(async (c) => {
+    const cu = await lockCustomer(c, customerId);
+    if (!cu || Number(cu.points) + pts < 0) return false;
+    await pointsTx(c, customerId, pts, "adjust", null);
+    return true;
+  });
+  if (!ok) redirect(`/admin/customers/${customerId}?err=balance`);
+  await log(me, "points:adjust", "customers", customerId, `${pts}`);
+  redirect(`/admin/customers/${customerId}?saved=1`);
+}
+export async function adminCustomerSave(customerId: number, fd: FormData) {
+  const me = await requireUser();
+  const pass = String(fd.get("password") || "");
+  if (pass && pass.length < 8) redirect(`/admin/customers/${customerId}?err=pass`);
+  await run("UPDATE customers SET active=? WHERE id=?", [fd.get("active") ? 1 : 0, customerId]);
+  if (pass) await run("UPDATE customers SET password_hash=? WHERE id=?", [await hashPassword(pass), customerId]);
+  await log(me, "update", "customers", customerId, "");
+  redirect(`/admin/customers/${customerId}?saved=1`);
 }

@@ -5,6 +5,7 @@ import { inputCls } from "@/components/AdminForms";
 import { saveSettings } from "../../actions";
 
 const fields: [string, string, string?][] = [
+  ["loyalty_earn_pct", "نسبة نقاط الولاء (%)", "العميل بيكسب نقاط بنسبة من قيمة تذاكره (النقطة = 1 ج.م). الافتراضي 2. اكتب 0 لإيقافها"],
   ["hold_hours", "مدة حجز التذاكر المعلّقة (ساعات)", "الحجز اليدوي (InstaPay/تحويل…) بيحجز التذاكر المدة دي لحد ما تأكد الدفع. الافتراضي 24"],
   ["site_name", "اسم الموقع"], ["whatsapp", "رقم واتساب", "بالصيغة الدولية بدون + (مثال 201000000000)"], ["email", "إيميل التواصل"],
   ["instagram", "Instagram (رابط)"], ["facebook", "Facebook (رابط)"], ["tiktok", "TikTok (رابط)"], ["x", "X (رابط)"], ["youtube", "YouTube (رابط)"],

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { q, run } from "@/lib/db";
+import { q } from "@/lib/db";
+import { sweepExpired } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
 import { Badge, PageHead, td, th, when } from "@/components/admin";
 import { orderStatusLabels } from "@/lib/resources";
@@ -9,7 +10,7 @@ type Row = { id: number; code: string; title: string; name: string; phone: strin
 
 export default async function Orders({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser();
-  await run("UPDATE orders SET status='expired' WHERE status='pending' AND hold_expires_at < NOW()");
+  await sweepExpired();
   const sp = await searchParams;
   const where: string[] = [], vals: unknown[] = [];
   if (sp.status) { where.push("o.status=?"); vals.push(sp.status); }

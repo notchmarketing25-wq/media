@@ -7,15 +7,21 @@ type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
-export function BookingForm({ slug, locale, tiers, methods, fee, t, errors }: {
-  slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels;
+export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
+export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, acc }: {
+  slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels;
 }) {
+  const [usePts, setUsePts] = useState(false);
+  const [method, setMethod] = useState(methods[0]?.key ?? "");
   const [qty, setQty] = useState<Record<number, number>>({});
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const sel = useMemo(() => tiers.filter((x) => (qty[x.id] ?? 0) > 0), [tiers, qty]);
   const count = sel.reduce((n, x) => n + qty[x.id], 0);
   const subtotal = sel.reduce((n, x) => n + x.price * qty[x.id], 0);
   const feeTotal = fee * count;
+  const pts = me && usePts ? Math.min(me.points, Math.floor(subtotal * 0.5)) : 0;
+  const grand = subtotal + feeTotal - pts;
+  const allMethods = me ? [...methods, { key: "balance", label: `${acc.payBalance} (${fmt(me.balance, locale)})` }] : methods;
   const cap = (x: TierView) => Math.min(x.max, x.left ?? x.max);
   const set = (x: TierView, d: number) => setQty((q) => ({ ...q, [x.id]: Math.max(0, Math.min(cap(x), (q[x.id] ?? 0) + d)) }));
 
@@ -50,28 +56,31 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors }: {
         <div className="space-y-4 rounded-2xl border border-white/10 p-5">
           <div className="space-y-1 text-sm">
             {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {qty[x.id]}</span><span>{fmt(x.price * qty[x.id], locale)}</span></p>)}
+            {pts > 0 && <p className="flex justify-between text-turq"><span>{acc.points}</span><span>− {fmt(pts, locale)}</span></p>}
             {feeTotal > 0 && <p className="flex justify-between text-white/60"><span>{t.fee}</span><span>{fmt(feeTotal, locale)}</span></p>}
-            <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{subtotal + feeTotal === 0 ? t.free : fmt(subtotal + feeTotal, locale)}</span></p>
+            <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{grand === 0 ? t.free : fmt(grand, locale)}</span></p>
           </div>
           <h3 className="font-black">{t.yourDetails}</h3>
           <div className="grid gap-3 md:grid-cols-3">
-            <input name="name" placeholder={t.name} required className={field} autoComplete="name" />
-            <input name="email" type="email" placeholder={t.email} required className={field} autoComplete="email" dir="ltr" />
-            <input name="phone" type="tel" placeholder={t.phone} required className={field} autoComplete="tel" dir="ltr" />
+            <input name="name" placeholder={t.name} required defaultValue={me?.name} className={field} autoComplete="name" />
+            <input name="email" type="email" placeholder={t.email} required defaultValue={me?.email} className={field} autoComplete="email" dir="ltr" />
+            <input name="phone" type="tel" placeholder={t.phone} required defaultValue={me?.phone} className={field} autoComplete="tel" dir="ltr" />
           </div>
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-          {subtotal + feeTotal > 0 && (
+          {me && me.points > 0 && subtotal > 0 && <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="use_points" checked={usePts} onChange={(e) => setUsePts(e.target.checked)} className="h-5 w-5 accent-pink" />{acc.usePoints} ({me.points})</label>}
+          {!me && <p className="text-xs text-white/50">{acc.loginHint}</p>}
+          {grand > 0 && (
             <fieldset><legend className="mb-2 text-sm font-bold text-white/70">{t.payWith}</legend>
               <div className="flex flex-wrap gap-3">
-                {methods.map((m, i) => (
+                {allMethods.map((m) => (
                   <label key={m.key} className="flex cursor-pointer items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm font-bold has-[:checked]:border-lemon has-[:checked]:bg-lemon/10">
-                    <input type="radio" name="method" value={m.key} defaultChecked={i === 0} className="accent-pink" />{m.label}
+                    <input type="radio" name="method" value={m.key} checked={method === m.key} onChange={() => setMethod(m.key)} className="accent-pink" />{m.label}
                   </label>
                 ))}
               </div>
             </fieldset>
           )}
-          {subtotal + feeTotal === 0 && <input type="hidden" name="method" value={methods[0]?.key ?? ""} />}
+          {grand === 0 && <input type="hidden" name="method" value={methods[0]?.key ?? "cash"} />}
           {st?.error && <p className="rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
           <button disabled={pending} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button>
         </div>

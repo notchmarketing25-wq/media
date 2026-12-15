@@ -48,7 +48,7 @@ export const dict = {
       left: "متبقي", soldOut: "نفدت", free: "مجاني", qty: "العدد", total: "الإجمالي", fee: "رسوم الخدمة", subtotal: "المجموع",
       yourDetails: "بياناتك", name: "الاسم", email: "الإيميل", phone: "رقم الموبايل", payWith: "طريقة الدفع", reserve: "احجز الآن", working: "جاري الحجز…",
       pickTickets: "اختار عدد التذاكر", notOpen: "الحجز غير متاح حالياً", comingSoon: "الحجز يفتح قريباً", external: "احجز تذكرتك",
-      errors: { INVALID: "راجع بياناتك (الاسم والإيميل ورقم الموبايل)", EMPTY: "اختار تذكرة واحدة على الأقل", TOO_MANY: "طلبات كتير معلّقة. جرّب بعد شوية.", CLOSED: "الحجز مقفول لهذه الفعالية", METHOD: "اختار طريقة دفع", LIMIT: "تجاوزت الحد الأقصى للفئة دي في الطلب", SOLD_OUT: "الكمية المطلوبة مش متاحة", PAYMENT: "تعذّر بدء الدفع الأونلاين. جرّب طريقة تانية أو كلمنا." },
+      errors: { INVALID: "راجع بياناتك (الاسم والإيميل ورقم الموبايل)", EMPTY: "اختار تذكرة واحدة على الأقل", TOO_MANY: "طلبات كتير معلّقة. جرّب بعد شوية.", CLOSED: "الحجز مقفول لهذه الفعالية", METHOD: "اختار طريقة دفع", LIMIT: "تجاوزت الحد الأقصى للفئة دي في الطلب", SOLD_OUT: "الكمية المطلوبة مش متاحة", PAYMENT: "تعذّر بدء الدفع الأونلاين. جرّب طريقة تانية أو كلمنا.", BALANCE: "رصيد المحفظة مش كفاية", LOGIN: "سجّل دخول الأول" },
     },
     order: {
       title: "حجزك", code: "كود الحجز", status: { pending: "في انتظار الدفع", paid: "تم الدفع ✅", cancelled: "ملغي", expired: "انتهت مهلة الحجز", refunded: "تم الاسترداد" },
@@ -103,7 +103,7 @@ export const dict = {
       left: "left", soldOut: "Sold out", free: "Free", qty: "Qty", total: "Total", fee: "Service fee", subtotal: "Subtotal",
       yourDetails: "Your details", name: "Full name", email: "Email", phone: "Mobile number", payWith: "Payment method", reserve: "Book now", working: "Booking…",
       pickTickets: "Choose your tickets", notOpen: "Booking is not available right now", comingSoon: "Booking opens soon", external: "Get tickets",
-      errors: { INVALID: "Please check your name, email and mobile number", EMPTY: "Select at least one ticket", TOO_MANY: "Too many pending orders. Try again later.", CLOSED: "Booking is closed for this event", METHOD: "Choose a payment method", LIMIT: "You exceeded the per-order limit for a ticket type", SOLD_OUT: "That quantity is no longer available", PAYMENT: "Couldn't start the online payment. Try another method or contact us." },
+      errors: { INVALID: "Please check your name, email and mobile number", EMPTY: "Select at least one ticket", TOO_MANY: "Too many pending orders. Try again later.", CLOSED: "Booking is closed for this event", METHOD: "Choose a payment method", LIMIT: "You exceeded the per-order limit for a ticket type", SOLD_OUT: "That quantity is no longer available", PAYMENT: "Couldn't start the online payment. Try another method or contact us.", BALANCE: "Not enough wallet balance", LOGIN: "Please log in first" },
     },
     order: {
       title: "Your booking", code: "Booking code", status: { pending: "Awaiting payment", paid: "Paid ✅", cancelled: "Cancelled", expired: "Reservation expired", refunded: "Refunded" },

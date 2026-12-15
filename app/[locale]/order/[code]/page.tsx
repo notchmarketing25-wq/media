@@ -4,12 +4,13 @@ import { one, q } from "@/lib/db";
 import { getSettings } from "@/lib/content";
 import { money, payLabel } from "@/lib/pay";
 import { fmt } from "@/components/ui";
+import { str } from "@/lib/strings";
 import { Qr } from "@/components/Qr";
 import { AutoRefresh } from "@/components/AutoRefresh";
 
 export const metadata = { robots: { index: false, follow: false } };
 
-type O = { id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; payment_info_en: string | null; payment_info_ar: string | null };
+type O = { discount: number; id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; payment_info_en: string | null; payment_info_ar: string | null };
 
 export default async function OrderPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: l, code } = await params;
@@ -38,6 +39,7 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
 
       <div className="mt-6 rounded-2xl border border-white/10 p-5 text-sm">
         {items.map((i, k) => <p key={k} className="flex justify-between py-0.5"><span>{i.tier_name} × {i.qty}</span><span>{money(i.unit_price * i.qty, l)}</span></p>)}
+        {Number(o.discount) > 0 && <p className="flex justify-between py-0.5 text-turq"><span>{str(l).acc.points}</span><span>− {money(o.discount, l)}</span></p>}
         {Number(o.fee) > 0 && <p className="flex justify-between py-0.5 text-white/60"><span>{d.book.fee}</span><span>{money(o.fee, l)}</span></p>}
         <p className="mt-2 flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{d.book.total}</span><span>{money(o.total, l)}</span></p>
       </div>

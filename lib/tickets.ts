@@ -1,10 +1,11 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import { db, one, q, run } from "./db";
 import { secret } from "./auth";
+import { genCode } from "./code";
+import { awardForOrder, closeOrderTx, lockCustomer, pointsTx, sweepExpired, walletTx, withTx } from "./account";
+export { genCode };
 
-const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-export const genCode = (n: number) => Array.from(randomBytes(n), (b) => ALPHA[b % ALPHA.length]).join("");
 const sig = (code: string) => createHmac("sha256", secret()).update(code).digest("hex").slice(0, 8).toUpperCase();
 export const qrPayload = (code: string) => `${code}.${sig(code)}`;
 export function parseTicket(input: string): { code: string; signed: boolean; valid: boolean } {
@@ -39,12 +40,13 @@ export async function issueTickets(ex: Ex, orderId: number, holder: string) {
   const [[has]] = (await ex.query<R[]>("SELECT COUNT(*) c FROM tickets WHERE order_id=?", [orderId])) as unknown as [R[]];
   if (has.c > 0) return;
   const [items] = await ex.query<R[]>("SELECT tier_id,tier_name,qty FROM order_items WHERE order_id=?", [orderId]);
+  const [[ord]] = (await ex.query<R[]>("SELECT customer_id FROM orders WHERE id=?", [orderId])) as unknown as [R[]];
   for (const it of items) for (let i = 0; i < it.qty; i++) {
-    await ex.query("INSERT INTO tickets (order_id,tier_id,code,tier_name,holder_name) VALUES (?,?,?,?,?)", [orderId, it.tier_id, genCode(10), it.tier_name, holder]);
+    await ex.query("INSERT INTO tickets (order_id,tier_id,code,tier_name,holder_name,customer_id) VALUES (?,?,?,?,?,?)", [orderId, it.tier_id, genCode(10), it.tier_name, holder, ord?.customer_id ?? null]);
   }
 }
 
-export type OrderInput = { slug: string; locale: "ar" | "en"; items: { tierId: number; qty: number }[]; name: string; email: string; phone: string; method: string; honeypot?: string };
+export type OrderInput = { slug: string; locale: "ar" | "en"; items: { tierId: number; qty: number }[]; name: string; email: string; phone: string; method: string; honeypot?: string; customerId?: number | null; usePoints?: boolean };
 export type OrderResult = { error: string } | { code: string; online: boolean; status: string };
 
 export async function createOrder(inp: OrderInput): Promise<OrderResult> {
@@ -54,52 +56,54 @@ export async function createOrder(inp: OrderInput): Promise<OrderResult> {
   const items = inp.items.filter((i) => Number.isInteger(i.tierId) && Number.isInteger(i.qty) && i.qty > 0);
   if (!items.length) return { error: "EMPTY" };
 
-  await run("UPDATE orders SET status='expired' WHERE status='pending' AND hold_expires_at < NOW()");
+  await sweepExpired();
   const recent = await one<{ c: number }>("SELECT COUNT(*) c FROM orders WHERE email=? AND status='pending' AND created_at > NOW() - INTERVAL 1 HOUR", [email]);
   if ((recent?.c ?? 0) >= 3) return { error: "TOO_MANY" };
 
   const ev = await one<R>("SELECT * FROM events WHERE slug=? AND status='published'", [inp.slug]);
   if (!ev || !["manual", "online"].includes(ev.booking_mode)) return { error: "CLOSED" };
-  const now = Date.now();
-  const t = (s: string | null) => (s ? new Date(s.replace(" ", "T") + "Z").getTime() : null);
-  void t; // التواريخ بتتقارن في SQL تحت
   const win = await one<{ ok: number }>("SELECT (? IS NULL OR ?<=NOW()) AND (? IS NULL OR ?>=NOW()) ok", [ev.sales_start, ev.sales_start, ev.sales_end, ev.sales_end]);
-  void now;
   if (!win?.ok) return { error: "CLOSED" };
   const methods = String(ev.payment_methods || "").split(",").filter(Boolean);
-  if (!methods.includes(inp.method)) return { error: "METHOD" };
+  const useBalance = inp.method === "balance";
+  if (useBalance ? !inp.customerId : !methods.includes(inp.method)) return { error: useBalance ? "LOGIN" : "METHOD" };
 
   const hours = inp.method === "fawaterk" ? 1 : await holdHours();
-  const pool = await db();
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
+  return withTx(async (conn): Promise<OrderResult> => {
     const ids = items.map((i) => i.tierId);
     const [tiers] = await conn.query<R[]>(`SELECT t.*, ${TAKEN_SQL} taken FROM ticket_tiers t WHERE t.id IN (?) AND t.event_id=? AND t.active=1 FOR UPDATE`, [ids, ev.id]);
-    if (tiers.length !== new Set(ids).size) { await conn.rollback(); return { error: "INVALID" }; }
+    if (tiers.length !== new Set(ids).size) return { error: "INVALID" };
     let subtotal = 0, qty = 0;
     for (const it of items) {
       const tier = tiers.find((x) => x.id === it.tierId)!;
-      if (it.qty > tier.max_per_order) { await conn.rollback(); return { error: "LIMIT" }; }
-      if (tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) { await conn.rollback(); return { error: "SOLD_OUT" }; }
+      if (it.qty > tier.max_per_order) return { error: "LIMIT" };
+      if (tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) return { error: "SOLD_OUT" };
       subtotal += Number(tier.price) * it.qty; qty += it.qty;
     }
-    const fee = Number(ev.fee_per_ticket) * qty, total = subtotal + fee;
+    const fee = Number(ev.fee_per_ticket) * qty;
+    let cust: R | undefined, discount = 0, pointsUsed = 0;
+    if (inp.customerId) {
+      cust = await lockCustomer(conn, inp.customerId);
+      if (!cust || !cust.active) return { error: "LOGIN" };
+      if (inp.usePoints) { pointsUsed = Math.min(Number(cust.points), Math.floor(subtotal * 0.5)); discount = pointsUsed; }
+    }
+    const total = subtotal + fee - discount;
+    if (useBalance && Number(cust!.balance) < total) return { error: "BALANCE" };
+    const paidNow = total === 0 || useBalance;
     const code = genCode(12);
     const [res] = await conn.query<ResultSetHeader>(
-      `INSERT INTO orders (code,event_id,name,email,phone,payment_method,status,qty,subtotal,fee,total,locale,hold_expires_at,paid_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?, NOW() + INTERVAL ? HOUR, ?)`,
-      [code, ev.id, name, email, phone, inp.method, total === 0 ? "paid" : "pending", qty, subtotal, fee, total, inp.locale, hours, total === 0 ? new Date() : null]);
+      `INSERT INTO orders (code,event_id,name,email,phone,payment_method,status,qty,subtotal,fee,total,locale,hold_expires_at,paid_at,customer_id,discount,points_used)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?, NOW() + INTERVAL ? HOUR, ?, ?,?,?)`,
+      [code, ev.id, name, email, phone, inp.method, paidNow ? "paid" : "pending", qty, subtotal, fee, total, inp.locale, hours, paidNow ? new Date() : null, cust?.id ?? null, discount, pointsUsed]);
     for (const it of items) {
       const tier = tiers.find((x) => x.id === it.tierId)!;
       await conn.query("INSERT INTO order_items (order_id,tier_id,tier_name,qty,unit_price) VALUES (?,?,?,?,?)", [res.insertId, tier.id, tier.name_en, it.qty, tier.price]);
     }
-    if (total === 0) await issueTickets(conn, res.insertId, name);
-    await conn.commit();
-    return { code, online: inp.method === "fawaterk" && total > 0, status: total === 0 ? "paid" : "pending" };
-  } catch (e) {
-    await conn.rollback(); throw e;
-  } finally { conn.release(); }
+    if (cust && pointsUsed > 0) await pointsTx(conn, cust.id, -pointsUsed, "redeem", res.insertId);
+    if (useBalance && total > 0) await walletTx(conn, cust!.id, "purchase", -total, res.insertId, `Tickets: ${ev.title_en}`);
+    if (paidNow) { await issueTickets(conn, res.insertId, name); await awardForOrder(conn, res.insertId); }
+    return { code, online: inp.method === "fawaterk" && !paidNow, status: paidNow ? "paid" : "pending" };
+  });
 }
 
 // تأكيد الدفع (من الأدمن أو من webhook). force=true لو الفلوس اتدفعت فعلاً.
@@ -123,15 +127,26 @@ export async function markPaid(orderId: number, opts: { force?: boolean; note?: 
     }
     await conn.query("UPDATE orders SET status='paid', paid_at=NOW(), note=CONCAT(COALESCE(note,''), ?) WHERE id=?", [opts.note ? `\n${opts.note}` : "", orderId]);
     await issueTickets(conn, orderId, o.name);
-    await conn.query("UPDATE tickets SET voided=0 WHERE order_id=?", [orderId]);
+    await conn.query("UPDATE tickets SET voided=0 WHERE order_id=? AND id NOT IN (SELECT ticket_id FROM ticket_transfers)", [orderId]);
+    await awardForOrder(conn, orderId);
     await conn.commit();
     return { ok: true };
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 }
 
 export async function closeOrder(orderId: number, status: "cancelled" | "refunded") {
-  await run("UPDATE orders SET status=? WHERE id=?", [status, orderId]);
-  await run("UPDATE tickets SET voided=1 WHERE order_id=?", [orderId]);
+  await withTx((c) => closeOrderTx(c, orderId, status, 0, ""));
+}
+// استرداد لمحفظة العميل (الأدمن): full=true يرجّع كل المبلغ شامل الرسوم (مثلاً الفعالية اتلغت)
+export async function refundToWallet(orderId: number, full: boolean): Promise<{ ok: boolean; error?: string; amount?: number }> {
+  return withTx(async (c) => {
+    const [[o]] = (await c.query<R[]>("SELECT * FROM orders WHERE id=? FOR UPDATE", [orderId])) as unknown as [R[]];
+    if (!o || o.status !== "paid") return { ok: false, error: "NOT_PAID" };
+    if (!o.customer_id) return { ok: false, error: "NO_CUSTOMER" };
+    const amount = full ? Number(o.total) : Math.max(0, Number(o.total) - Number(o.fee));
+    await closeOrderTx(c, orderId, "refunded", amount, full ? "Full refund to wallet (admin)" : "Refund to wallet excl. fee (admin)");
+    return { ok: true, amount };
+  });
 }
 
 export type CheckInResult = { state: "ok" | "used" | "void" | "invalid"; ticket?: { code: string; tier_name: string; holder_name: string; event: string; checked_in_at?: string } };

@@ -4,14 +4,17 @@ import { redirect } from "next/navigation";
 import { one, run } from "@/lib/db";
 import { closeOrder, createOrder } from "@/lib/tickets";
 import { createInvoice } from "@/lib/fawaterk";
+import { getCustomer } from "@/lib/customer";
 
 export async function createOrderAction(slug: string, locale: string, _prev: unknown, fd: FormData): Promise<{ error: string } | null> {
   const loc = locale === "ar" ? "ar" : "en";
   let items: { tierId: number; qty: number }[] = [];
   try { items = JSON.parse(String(fd.get("items") || "[]")); } catch { /* empty */ }
+  const me = await getCustomer();
   const res = await createOrder({
     slug, locale: loc, items, name: String(fd.get("name") || ""), email: String(fd.get("email") || ""),
     phone: String(fd.get("phone") || ""), method: String(fd.get("method") || ""), honeypot: String(fd.get("website") || ""),
+    customerId: me?.id ?? null, usePoints: !!fd.get("use_points"),
   });
   if ("error" in res) return { error: res.error };
 

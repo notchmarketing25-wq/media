@@ -3,6 +3,16 @@ export const S = {
   en: {
     nav: { past: "Past work", sponsors: "Sponsors", login: "Log in", account: "My account" },
     ev: { addCal: "Add to calendar", google: "Google Calendar", ics: "Apple / Outlook (.ics)", share: "Share", copied: "Link copied", entry: "Entry requirements", facilities: "Facilities", from: "From", pastTitle: "Our past work", pastSub: "A look back at the events we've delivered.", pastEmpty: "Nothing here yet." },
+    acc: {
+      login: "Log in", register: "Create account", logout: "Log out", email: "Email", password: "Password", name: "Full name", phone: "Mobile number", next: "Continue",
+      noAcc: "No account?", haveAcc: "Already have an account?", hello: "Hello", wallet: "Wallet", points: "Points", pointsHint: "1 point = EGP 1 off (up to 50% of tickets)",
+      upcoming: "Upcoming tickets", past: "Past tickets", orders: "My bookings", noTickets: "No tickets yet.", noOrders: "No bookings yet.", walletTx: "Wallet activity", pointsTx: "Points activity", none: "Nothing yet.",
+      transfer: "Transfer", transferTo: "Recipient's email or mobile (must have an account)", send: "Send ticket", cancel: "Cancel booking & refund to wallet", cancelConfirm: "Cancel this booking? The refund goes to your wallet (the service fee isn't refundable).",
+      msgCancelled: "Booking cancelled. The refund was added to your wallet.", msgTransferred: "Ticket transferred to", viewOrder: "Open booking",
+      tx: { topup: "Top-up", purchase: "Purchase", refund: "Refund", adjust: "Adjustment" }, pt: { earn: "Earned", redeem: "Used", release: "Returned", reverse: "Withdrawn", adjust: "Adjustment" },
+      errors: { INVALID: "Please check your details", WEAK: "Password must be at least 8 characters", EXISTS: "An account with this email already exists", BAD: "Wrong email or password", LOCKED: "Too many attempts. Try again in 15 minutes.", TOO_LATE: "It's too late for this action on this event", NOT_ELIGIBLE: "This action isn't available for this booking/ticket", RECIPIENT: "No account found for that email/mobile", SELF: "You can't transfer a ticket to yourself" },
+      payBalance: "Pay from wallet", usePoints: "Use my points", saved: "off", loginHint: "Log in to pay from your wallet and earn points",
+    },
     sp: {
       title: "Become a sponsor", sub: "Put your brand in front of our audience across events, news and the website.", monthly: "/ month", yearly: "/ year", request: "Request this package",
       form: { company: "Company", contact: "Contact name", phone: "Phone", email: "Email", send: "Send request", thanks: "Thanks! We'll contact you shortly.", err: "Please fill in company, name and phone." },
@@ -13,6 +23,16 @@ export const S = {
   ar: {
     nav: { past: "أعمالنا السابقة", sponsors: "الرعاة", login: "دخول", account: "حسابي" },
     ev: { addCal: "أضف للتقويم", google: "Google Calendar", ics: "Apple / Outlook (.ics)", share: "مشاركة", copied: "تم نسخ الرابط", entry: "شروط الدخول", facilities: "المرافق", from: "من", pastTitle: "أعمالنا السابقة", pastSub: "نظرة على الفعاليات اللي نفّذناها.", pastEmpty: "لسه مفيش أعمال." },
+    acc: {
+      login: "دخول", register: "إنشاء حساب", logout: "خروج", email: "الإيميل", password: "كلمة السر", name: "الاسم", phone: "رقم الموبايل", next: "متابعة",
+      noAcc: "معندكش حساب؟", haveAcc: "عندك حساب؟", hello: "أهلاً", wallet: "المحفظة", points: "النقاط", pointsHint: "النقطة = 1 ج.م خصم (لحد 50% من سعر التذاكر)",
+      upcoming: "تذاكري القادمة", past: "تذاكر سابقة", orders: "حجوزاتي", noTickets: "مفيش تذاكر لسه.", noOrders: "مفيش حجوزات لسه.", walletTx: "حركة المحفظة", pointsTx: "حركة النقاط", none: "مفيش حاجة لسه.",
+      transfer: "تحويل", transferTo: "إيميل أو موبايل المستلم (لازم يكون عنده حساب)", send: "حوّل التذكرة", cancel: "إلغاء الحجز وإرجاع الفلوس للمحفظة", cancelConfirm: "إلغاء الحجز؟ الفلوس هترجع لمحفظتك (رسوم الخدمة مش بترجع).",
+      msgCancelled: "تم إلغاء الحجز ورجّعنا الفلوس لمحفظتك.", msgTransferred: "تم تحويل التذكرة إلى", viewOrder: "فتح الحجز",
+      tx: { topup: "شحن", purchase: "شراء", refund: "استرداد", adjust: "تعديل" }, pt: { earn: "مكتسبة", redeem: "مستخدمة", release: "مرتجعة", reverse: "مسحوبة", adjust: "تعديل" },
+      errors: { INVALID: "راجع بياناتك", WEAK: "كلمة السر لازم 8 حروف على الأقل", EXISTS: "فيه حساب بنفس الإيميل", BAD: "الإيميل أو كلمة السر غلط", LOCKED: "محاولات كتير. جرّب بعد 15 دقيقة.", TOO_LATE: "فات الوقت المسموح لده في الفعالية دي", NOT_ELIGIBLE: "الإجراء ده مش متاح للحجز/التذكرة دي", RECIPIENT: "مفيش حساب بالإيميل/الموبايل ده", SELF: "مينفعش تحوّل تذكرة لنفسك" },
+      payBalance: "الدفع من المحفظة", usePoints: "استخدم نقاطي", saved: "خصم", loginHint: "سجّل دخول عشان تدفع من محفظتك وتكسب نقاط",
+    },
     sp: {
       title: "كن راعياً", sub: "وصّل علامتك لجمهورنا عبر الفعاليات والأخبار والموقع.", monthly: "/ شهر", yearly: "/ سنة", request: "اطلب الباقة دي",
       form: { company: "الشركة", contact: "اسم المسؤول", phone: "الموبايل", email: "الإيميل", send: "إرسال الطلب", thanks: "شكراً! هنتواصل معاك قريب.", err: "من فضلك اكتب الشركة والاسم والموبايل." },

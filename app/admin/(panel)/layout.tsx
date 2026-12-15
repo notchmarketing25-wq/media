@@ -13,6 +13,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     ["/admin", "الرئيسية", "📊"],
     ...Object.values(resources).map((r): [string, string, string] => [`/admin/${r.key}`, r.label, r.icon]),
     ["/admin/orders", "الحجوزات", "🎟️", pendingOrders],
+    ["/admin/customers", "العملاء", "👤"],
     ["/admin/boxoffice", "شباك البيع (Box Office)", "💵"],
     ["/admin/checkin", "تسجيل دخول الحضور", "✅"],
     ["/admin/media", "مكتبة الصور", "🖼️"],
