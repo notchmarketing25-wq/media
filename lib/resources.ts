@@ -45,6 +45,8 @@ export const resources: Record<string, Resource> = {
       { name: "ticket_url", label: "رابط الحجز الخارجي", type: "url", group: "الحجز والدفع", help: "لو اخترت «حجز عبر رابط خارجي»" },
       { name: "payment_methods", label: "طرق الدفع المتاحة", type: "multicheck", options: PAY_METHODS.filter((m) => m.key !== "balance").map((m) => ({ value: m.key, label: m.ar })), group: "الحجز والدفع", wide: true },
       { name: "payment_info_en", label: "Payment instructions (English)", type: "textarea", group: "الحجز والدفع", wide: true, help: "مثال: InstaPay: name@instapay — ابعت صورة التحويل واتساب" },
+      { name: "booking_notice_en", label: "Booking notice (English)", type: "textarea", group: "الحجز والدفع", wide: true, help: "تنويه بيظهر للعميل قبل تأكيد الحجز وفي صفحة الحجز (مثال: التذكرة غير قابلة للاسترداد، لازم إثبات هوية…)" },
+      { name: "booking_notice_ar", label: "تنويه الحجز (عربي)", type: "textarea", rtl: true, group: "الحجز والدفع", wide: true },
       { name: "payment_info_ar", label: "تعليمات الدفع (عربي)", type: "textarea", rtl: true, group: "الحجز والدفع", wide: true },
       { name: "fee_per_ticket", label: "رسوم خدمة لكل تذكرة (ج.م)", type: "number", group: "الحجز والدفع" },
       { name: "sales_start", label: "بداية البيع", type: "datetime", group: "الحجز والدفع", help: "فاضي = من دلوقتي" },

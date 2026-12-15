@@ -5,18 +5,19 @@ import { getSettings } from "@/lib/content";
 import { money, payLabel } from "@/lib/pay";
 import { fmt } from "@/components/ui";
 import { str } from "@/lib/strings";
+import { Icon } from "@/components/Icon";
 import { TicketCard } from "@/components/TicketCard";
 import { AutoRefresh } from "@/components/AutoRefresh";
 
 export const metadata = { robots: { index: false, follow: false } };
 
-type O = { discount: number; id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; doors_at: string | null; payment_info_en: string | null; payment_info_ar: string | null };
+type O = { discount: number; id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; doors_at: string | null; booking_notice_en: string | null; booking_notice_ar: string | null; payment_info_en: string | null; payment_info_ar: string | null };
 
 export default async function OrderPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: l, code } = await params;
   if (!isLocale(l)) notFound();
   const d = t(l), o8 = d.order;
-  const o = await one<O>("SELECT o.*, e.doors_at, e.title_en,e.title_ar,e.starts_at,e.venue_en,e.venue_ar,e.payment_info_en,e.payment_info_ar FROM orders o JOIN events e ON e.id=o.event_id WHERE o.code=?", [code.toUpperCase()]);
+  const o = await one<O>("SELECT o.*, e.doors_at, e.booking_notice_en, e.booking_notice_ar, e.title_en,e.title_ar,e.starts_at,e.venue_en,e.venue_ar,e.payment_info_en,e.payment_info_ar FROM orders o JOIN events e ON e.id=o.event_id WHERE o.code=?", [code.toUpperCase()]);
   if (!o) return <p className="py-24 text-center text-white/60">{o8.notFound}</p>;
   const expired = o.status === "pending" && new Date(o.hold_expires_at.replace(" ", "T") + "Z") < new Date();
   const status = expired ? "expired" : o.status;
@@ -44,6 +45,7 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
         <p className="mt-2 flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{d.book.total}</span><span>{money(o.total, l)}</span></p>
       </div>
 
+      {(() => { const nt = (l === "ar" ? o.booking_notice_ar : o.booking_notice_en) || o.booking_notice_en || o.booking_notice_ar; return nt ? <div className="mt-6 rounded-2xl border border-lemon/40 bg-lemon/5 p-5"><p className="flex items-center gap-2 font-black text-lemon"><Icon n="info" className="h-5 w-5" />{d.book.noticeTitle}</p><p className="mt-2 whitespace-pre-line text-sm text-white/80">{nt}</p></div> : null; })()}
       {status === "pending" && !online && (
         <div className="mt-6 rounded-2xl border border-lemon/40 bg-lemon/5 p-5">
           <h2 className="font-black text-lemon">{o8.howToPay}: {payLabel(o.payment_method, l)}</h2>

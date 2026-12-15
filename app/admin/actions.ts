@@ -201,14 +201,16 @@ export async function saveTier(eventId: number, tierId: number | null, fd: FormD
   const color = /^#[0-9a-f]{6}$/i.test(String(fd.get("color"))) ? String(fd.get("color")) : "#EE1F6F";
   const seated = fd.get("seated") ? 1 : 0, rows = Math.min(60, Math.floor(num("seat_rows"))), cols = Math.min(80, Math.floor(num("seat_cols")));
   if (seated && (rows < 1 || cols < 1)) redirect(`/admin/events/${eventId}?err=seat_dims#tiers`);
+  const stageKind = (["stage", "screen", "pitch", "runway", "custom", "none"].includes(String(fd.get("stage_kind"))) ? String(fd.get("stage_kind")) : "stage");
+  const stageLabel = String(fd.get("stage_label") || "").trim().slice(0, 50) || null;
   const vals = [name.slice(0, 160), String(fd.get("name_ar") || "").trim() || null, String(fd.get("desc_en") || "").trim() || null, String(fd.get("desc_ar") || "").trim() || null,
     num("price"), seated ? rows * cols : Math.floor(num("quantity")), Math.max(1, Math.floor(num("max_per_order", 10))), color, Math.floor(num("sort_order")), fd.get("active") ? 1 : 0];
   let tid = tierId;
   if (tierId) {
     if (seated) { const old = await one<{ seat_rows: number; seat_cols: number }>("SELECT seat_rows,seat_cols FROM ticket_tiers WHERE id=? AND event_id=?", [tierId, eventId]); if (old && (old.seat_rows !== rows || old.seat_cols !== cols) && !(await syncSeats(await db(), eventId, tierId, rows, cols))) redirect(`/admin/events/${eventId}?err=seat_booked#tiers`); }
-    await run("UPDATE ticket_tiers SET name_en=?,name_ar=?,desc_en=?,desc_ar=?,price=?,quantity=?,max_per_order=?,color=?,sort_order=?,active=?,seated=?,seat_rows=?,seat_cols=? WHERE id=? AND event_id=?", [...vals, seated, seated ? rows : 0, seated ? cols : 0, tierId, eventId]);
+    await run("UPDATE ticket_tiers SET name_en=?,name_ar=?,desc_en=?,desc_ar=?,price=?,quantity=?,max_per_order=?,color=?,sort_order=?,active=?,seated=?,seat_rows=?,seat_cols=?,stage_kind=?,stage_label=? WHERE id=? AND event_id=?", [...vals, seated, seated ? rows : 0, seated ? cols : 0, stageKind, stageLabel, tierId, eventId]);
   } else {
-    const r = await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,seated,seat_rows,seat_cols,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [...vals, seated, seated ? rows : 0, seated ? cols : 0, eventId]);
+    const r = await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,seated,seat_rows,seat_cols,stage_kind,stage_label,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [...vals, seated, seated ? rows : 0, seated ? cols : 0, stageKind, stageLabel, eventId]);
     tid = r.insertId;
   }
   if (seated && tid) { await syncSeats(await db(), eventId, tid, rows, cols); await run("UPDATE ticket_tiers SET quantity=(SELECT COUNT(*) FROM seats WHERE tier_id=? AND blocked=0) WHERE id=?", [tid, tid]); }

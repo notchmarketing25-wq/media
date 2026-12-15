@@ -157,7 +157,7 @@ async function migrate(pool: Pool) {
   const evCols: [string, string][] = [
     ["gallery", "TEXT NULL"], ["doors_at", "DATETIME NULL"], ["map_url", "VARCHAR(500) NULL"],
     ["booking_mode", "ENUM('none','external','manual','online') NOT NULL DEFAULT 'none'"],
-    ["payment_methods", "VARCHAR(255) NULL"], ["payment_info_en", "TEXT NULL"], ["payment_info_ar", "TEXT NULL"],
+    ["booking_notice_en", "TEXT NULL"], ["booking_notice_ar", "TEXT NULL"], ["payment_methods", "VARCHAR(255) NULL"], ["payment_info_en", "TEXT NULL"], ["payment_info_ar", "TEXT NULL"],
     ["sales_start", "DATETIME NULL"], ["sales_end", "DATETIME NULL"], ["fee_per_ticket", "DECIMAL(10,2) NOT NULL DEFAULT 0"],
   ];
   for (const [c, d] of evCols) await addCol(pool, "events", c, d);
@@ -174,7 +174,7 @@ async function migrate(pool: Pool) {
   await addUnique(pool, "customers", "uq_google", "google_id"); await addUnique(pool, "customers", "uq_nfc", "nfc_uid");
   await addCol(pool, "orders", "delivered_at", "DATETIME NULL");
   await addCol(pool, "events", "organizer", "VARCHAR(190) NULL");
-  for (const [c, d] of [["seated", "TINYINT(1) NOT NULL DEFAULT 0"], ["seat_rows", "INT NOT NULL DEFAULT 0"], ["seat_cols", "INT NOT NULL DEFAULT 0"]] as [string, string][]) await addCol(pool, "ticket_tiers", c, d);
+  for (const [c, d] of [["stage_kind", "VARCHAR(20) NOT NULL DEFAULT 'stage'"], ["stage_label", "VARCHAR(60) NULL"], ["seated", "TINYINT(1) NOT NULL DEFAULT 0"], ["seat_rows", "INT NOT NULL DEFAULT 0"], ["seat_cols", "INT NOT NULL DEFAULT 0"]] as [string, string][]) await addCol(pool, "ticket_tiers", c, d);
   await addCol(pool, "tickets", "seat_label", "VARCHAR(12) NULL");
   await addCol(pool, "sponsor_packages", "popular", "TINYINT(1) NOT NULL DEFAULT 0");
   for (const [c, d] of [["entry_rules_en", "TEXT NULL"], ["entry_rules_ar", "TEXT NULL"], ["facilities", "VARCHAR(255) NULL"]] as [string, string][]) await addCol(pool, "events", c, d);

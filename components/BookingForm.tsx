@@ -4,17 +4,19 @@ import { createOrderAction } from "@/app/book-actions";
 import { AuthModal, type AuthProps } from "./AuthModal";
 import { SeatPicker } from "./SeatPicker";
 import type { Seat } from "@/lib/seats";
+import { Icon } from "./Icon";
 
-export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[] };
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null };
 type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
-export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, acc, auth }: {
-  slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels; auth: AuthProps;
+export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth }: {
+  notice?: string | null; slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels; auth: AuthProps;
 }) {
   const [authOpen, setAuthOpen] = useState(false);
+  const [openTier, setOpenTier] = useState<number | null>(null);
   const [usePts, setUsePts] = useState(false);
   const [method, setMethod] = useState(methods[0]?.key ?? "");
   const [qty, setQty] = useState<Record<number, number>>({});
@@ -54,7 +56,22 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
                   </div>
                 )}
               </div>
-              {x.seats && !out && <SeatPicker seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} onToggle={(id) => toggleSeat(x, id)} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit }} />}
+              {x.seats && !out && (
+                <div className="mt-4">
+                  <button type="button" onClick={() => setOpenTier(openTier === x.id ? null : x.id)} aria-expanded={openTier === x.id}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-start font-black transition hover:border-lemon">
+                    <span className="flex items-center gap-2"><Icon n="seat" className="h-5 w-5 text-lemon" />{openTier === x.id ? t.hideSeats : t.pickSeats}
+                      {(seatPick[x.id]?.length ?? 0) > 0 && <span className="rounded-full bg-pink px-2 py-0.5 text-xs">{seatPick[x.id]!.length}</span>}</span>
+                    <Icon n="chevron" className={`h-5 w-5 transition-transform duration-300 ${openTier === x.id ? "-rotate-90" : "rotate-90"}`} />
+                  </button>
+                  {(seatPick[x.id]?.length ?? 0) > 0 && <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs"><span className="font-bold text-white/50">{t.seatsSelected}:</span>{x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={z.id} className="rounded-full px-2.5 py-0.5 font-black text-ink" style={{ background: x.color }}>{z.label}</span>)}</p>}
+                  <div className={`grid transition-all duration-500 ease-out ${openTier === x.id ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                    <div className="min-h-0 overflow-hidden">
+                      <SeatPicker kind={x.stageKind} seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} onToggle={(id) => toggleSeat(x, id)} labels={{ stage: x.stageLabel || t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit }} />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -95,6 +112,13 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
             </fieldset>
           )}
           {grand === 0 && <input type="hidden" name="method" value={methods[0]?.key ?? "cash"} />}
+          {notice && (
+            <div className="rounded-2xl border border-lemon/40 bg-lemon/5 p-4">
+              <p className="flex items-center gap-2 font-black text-lemon"><Icon n="info" className="h-5 w-5" />{t.noticeTitle}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-white/80">{notice}</p>
+              <label className="mt-3 flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="ack" required className="h-5 w-5 accent-pink" />{t.noticeAgree}</label>
+            </div>
+          )}
           {st?.error && <p className="pop rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
           <button disabled={pending} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button></>}
         </div>
