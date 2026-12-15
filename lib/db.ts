@@ -95,7 +95,7 @@ export async function db(): Promise<Pool> {
   if (!globalThis.__pool) globalThis.__pool = createPool();
   if (!globalThis.__ready) {
     const p = globalThis.__pool;
-    globalThis.__ready = init(p).catch((e) => { globalThis.__ready = undefined; throw e; });
+    globalThis.__ready = init(p).catch((e) => { console.error('[db] init failed:', e?.code, e?.message); globalThis.__ready = undefined; throw e; });
   }
   await globalThis.__ready;
   return globalThis.__pool;
