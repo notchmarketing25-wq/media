@@ -2,7 +2,7 @@ import { q } from "./db";
 
 // إعدادات التكاملات: بتتخزن في جدول settings (من لوحة التحكم) ولو فاضية بنقرأ من متغيرات البيئة.
 export const SECRET_KEYS = ["google_client_secret", "recaptcha_secret", "anthropic_key", "resend_key", "resend_webhook_secret", "wa_token"] as const;
-export const FLAG_KEYS = ["google_enabled", "recaptcha_enabled", "ai_enabled", "require_verify", "email_tickets", "wa_tickets"] as const;
+export const FLAG_KEYS = ["google_enabled", "recaptcha_enabled", "ai_enabled", "require_verify", "email_tickets", "wa_tickets", "banners_enabled", "banners_placeholder"] as const;
 export const TEXT_KEYS = ["google_client_id", "recaptcha_site_key", "recaptcha_version", "ai_model", "mail_from", "wa_phone_id", "wa_template", "wa_template_lang"] as const;
 const ENV: Record<string, string> = {
   google_client_id: "GOOGLE_CLIENT_ID", google_client_secret: "GOOGLE_CLIENT_SECRET", recaptcha_site_key: "RECAPTCHA_SITE_KEY", recaptcha_secret: "RECAPTCHA_SECRET",

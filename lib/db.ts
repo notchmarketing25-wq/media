@@ -168,7 +168,10 @@ async function migrate(pool: Pool) {
   ];
   for (const [c, d] of evCols) await addCol(pool, "events", c, d);
   await addCol(pool, "orders", "gateway_ref", "VARCHAR(120) NULL");
+  const [pl] = await pool.query<RowDataPacket[]>("SELECT DATA_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ads' AND COLUMN_NAME='placement'");
+  if (pl[0]?.t === "enum") await pool.query("ALTER TABLE ads MODIFY placement VARCHAR(30) NOT NULL DEFAULT 'home'");
   await addCol(pool, "events", "organizer_id", "INT NULL");
+  await addCol(pool, "events", "partner_logos", "TEXT NULL");
   await addCol(pool, "mail_log", "customer_id", "INT NULL");
   await addCol(pool, "mail_log", "kind", "VARCHAR(30) NULL");
   await addCol(pool, "mail_log", "resend_id", "VARCHAR(64) NULL");

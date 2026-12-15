@@ -11,6 +11,7 @@ import { BookingForm, type TierView } from "@/components/BookingForm";
 import { ShareButton } from "@/components/ShareButton";
 import { FACILITIES } from "@/lib/facilities";
 import { str } from "@/lib/strings";
+import { WideBanner } from "@/components/WideBanner";
 import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
 import { cfg, captchaKey, googleOn, mailOn } from "@/lib/cfg";
@@ -46,7 +47,15 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const msg = encodeURIComponent(`${e.title[l]} — ${fmt(e.date, l)}`);
   return (
     <article className="py-10">
-      <Link href={`/${l}/events`} className="inline-flex items-center gap-1 text-sm font-bold text-turq"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Link href={`/${l}/events`} className="inline-flex items-center gap-1 text-sm font-bold text-turq"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
+        {e.partnerLogos.length > 0 && (
+          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-white/40">{l === "ar" ? "بالتعاون مع" : "In collaboration with"}</span>
+            {e.partnerLogos.map((u) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={u} src={u} alt="" className="h-9 max-w-[7rem] rounded-lg bg-white/90 object-contain p-1 md:h-11" />)}
+          </div>
+        )}
+      </div>
       <div className={`${bg[e.color]} relative mt-6 overflow-hidden rounded-3xl p-8 md:p-14 ${e.image ? "min-h-[320px] md:min-h-[420px]" : ""} flex flex-col justify-end`}>
         {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
         {e.image && <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />}
@@ -68,6 +77,8 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
         <a href={`/api/ics/${e.slug}`} className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm font-bold hover:border-lemon"><Icon n="download" className="h-4 w-4" />{x.ics}</a>
         {e.priceMin !== null && <span className="ms-auto text-sm font-black text-lemon">{x.from} {Number(e.priceMin).toLocaleString("en-US")} EGP</span>}
       </div>
+
+      <WideBanner slot="inline" l={l} />
 
       {(e.organizer || e.desc[l]) && (
         <Reveal as="section" className="mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">

@@ -6,6 +6,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { isLocale } from "@/lib/i18n";
 import { getSettings } from "@/lib/content";
+import { WideBanner } from "@/components/WideBanner";
 
 const latin = Montserrat({ subsets: ["latin"], weight: ["400", "500", "700", "800", "900"], variable: "--font-display" });
 const arabic = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "700", "900"], variable: "--font-ar" });
@@ -26,7 +27,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       <body className="font-display antialiased">
         <noscript><style>{".rv{opacity:1;transform:none}"}</style></noscript>
         <Header l={locale} />
-        <main className="mx-auto max-w-6xl px-5">{children}</main>
+        <main className="mx-auto max-w-6xl px-5"><WideBanner slot="top" l={locale} />{children}<WideBanner slot="bottom" l={locale} /></main>
         <Footer l={locale} s={await getSettings()} />
       </body>
     </html>

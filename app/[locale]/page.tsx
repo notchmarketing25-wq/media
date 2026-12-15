@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
+import { WideBanner } from "@/components/WideBanner";
 import { getActiveSponsors, getAds, getEvents, getNews, getSlides } from "@/lib/content";
 import { str } from "@/lib/strings";
 import { AdBanner, EventCard, NewsCard, SectionTitle } from "@/components/ui";
@@ -35,6 +36,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <SectionTitle eyebrow="EVENTS" title={d.sections.events} href={`/${l}/events`} more={d.sections.all} />
         <div className="grid gap-5 md:grid-cols-3">{events.map((e, i) => <Reveal key={e.slug} delay={i * 100}><EventCard e={e} l={l} /></Reveal>)}</div>
       </section>
+
+      <WideBanner slot="inline" l={l} />
 
       <section className="py-12">
         <SectionTitle eyebrow="NEWS" title={d.sections.news} href={`/${l}/news`} more={d.sections.all} />

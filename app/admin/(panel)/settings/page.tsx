@@ -12,10 +12,12 @@ import { MailLog } from "@/components/MailLog";
 import { Pager } from "@/components/Pager";
 import { pageOf } from "@/lib/paging";
 
-type F = { k: string; label: string; help?: string; secret?: boolean; flag?: boolean; ltr?: boolean; opts?: string[][] };
+type F = { defOn?: boolean; k: string; label: string; help?: string; secret?: boolean; flag?: boolean; ltr?: boolean; opts?: string[][] };
 const general: F[] = [
   { k: "loyalty_earn_pct", label: "نسبة نقاط الولاء (%)", help: "العميل بيكسب نقاط بنسبة من قيمة تذاكره (النقطة = 1 ج.م). الافتراضي 2. اكتب 0 لإيقافها" },
   { k: "hold_hours", label: "مدة حجز التذاكر المعلّقة (ساعات)", help: "الحجز اليدوي (InstaPay/تحويل…) بيحجز التذاكر المدة دي لحد ما تأكد الدفع. الافتراضي 24" },
+  { k: "banners_enabled", label: "تشغيل البانرات الإعلانية العريضة في الموقع", flag: true, defOn: true },
+  { k: "banners_placeholder", label: "عرض مساحة «أعلن معانا هنا» لما مفيش إعلان في البانر", flag: true, defOn: true },
   { k: "site_name", label: "اسم الموقع" }, { k: "whatsapp", label: "رقم واتساب (للتواصل)", help: "بالصيغة الدولية بدون + (مثال 201000000000)" }, { k: "email", label: "إيميل التواصل" },
   { k: "instagram", label: "Instagram (رابط)" }, { k: "facebook", label: "Facebook (رابط)" }, { k: "tiktok", label: "TikTok (رابط)" }, { k: "x", label: "X (رابط)" }, { k: "youtube", label: "YouTube (رابط)" },
 ];
@@ -26,9 +28,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const logTotal = (await one<{ c: number }>("SELECT COUNT(*) c FROM mail_log"))?.c ?? 0;
   const logs = await q<{ channel: string; recipient: string; subject: string; ok: number; error: string; created_at: string; status: string | null; customer_id: number | null }>("SELECT channel,recipient,subject,ok,error,created_at,status,customer_id FROM mail_log ORDER BY id DESC LIMIT 25 OFFSET " + pg.offset);
   const sp = await searchParams;
-  const field = ({ k, label, help, secret, flag, opts }: F) => flag ? (
+  const field = ({ k, label, help, secret, flag, opts, defOn }: F) => flag ? (
     <label key={k} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm font-bold">
-      <input type="hidden" name={`f_${k}`} value="1" /><input type="checkbox" name={k} defaultChecked={c[k] === "1"} className="h-5 w-5 accent-pink" />{label}
+      <input type="hidden" name={`f_${k}`} value="1" /><input type="checkbox" name={k} defaultChecked={defOn ? c[k] !== "0" : c[k] === "1"} className="h-5 w-5 accent-pink" />{label}
     </label>
   ) : (
     <label key={k} className="block"><span className="mb-1 block text-sm font-bold text-white/70">{label}</span>

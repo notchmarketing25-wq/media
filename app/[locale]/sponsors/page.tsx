@@ -35,13 +35,13 @@ export default async function Sponsors({ params, searchParams }: { params: Promi
                 ); })}
               </ul>
               <Link href={`/${l}/sponsors/${p.id}`} className="mb-2 flex items-center justify-center gap-2 rounded-full border border-white/20 py-2.5 text-sm font-black hover:border-lemon"><Icon n="file" className="h-4 w-4" />{x.details}</Link>
-              <Link href={`/${l}/sponsors?package=${p.id}#request`} className="rounded-full bg-gradient-to-r from-turq to-pink py-2.5 text-center text-sm font-black text-white">{x.subscribe}</Link>
+              <Link href={`/${l}/sponsors?package=${p.id}#request`} className="rounded-full bg-pink py-2.5 text-center text-sm font-black text-white shadow-lg shadow-pink/20 transition hover:-translate-y-0.5">{x.subscribe}</Link>
             </div>
           </div></Reveal>
         ))}
       </div>
       <p className="mt-10 text-center text-white/60">{x.custom} <a href="#request" className="font-black text-turq">{x.customLink}</a></p>
-      {pk.length > 0 && <div className="mt-8"><SponsorForm packages={pk.map((p) => ({ id: p.id, name: p.name[l] }))} f={x.form} preselect={Number(sp.package) || undefined} billing={sp.billing} captcha={captchaKey(await cfg())} /></div>}
+      {pk.length > 0 && <div className="mt-10"><SponsorForm packages={pk.map((p) => ({ id: p.id, name: p.name[l] }))} f={x.form} preselect={Number(sp.package) || undefined} billing={sp.billing} captcha={captchaKey(await cfg())} /></div>}
     </section>
   );
 }

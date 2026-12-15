@@ -5,7 +5,7 @@ type L = Record<Locale, string>;
 type Color = "pink" | "lemon" | "turq";
 export type EventItem = { id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
   gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; notice: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number;
-  salesStart: string | null; salesEnd: string | null; organizer: L | null; organizerLogo: string | null; organizerUrl: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[] };
+  salesStart: string | null; salesEnd: string | null; organizer: L | null; organizerLogo: string | null; organizerUrl: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[]; partnerLogos: string[] };
 export type NewsItem = { slug: string; title: L; excerpt: L; body: L; date: string; category: L; color: Color; image: string | null };
 export type Ad = { id: number; title: L; text: L; color: Color; image: string | null };
 
@@ -23,6 +23,7 @@ const mapEvent = (r: R): EventItem => ({
   salesOpen: !!r.sales_open, salesStart: r.sales_start ? iso(r.sales_start) : null, salesEnd: r.sales_end ? iso(r.sales_end) : null,
   priceMin: r.pmin === null || r.pmin === undefined ? null : Number(r.pmin), priceMax: r.pmax === null || r.pmax === undefined ? null : Number(r.pmax),
   organizer: r.org_en || r.org_ar ? { en: r.org_en ?? r.org_ar, ar: r.org_ar ?? r.org_en } : r.organizer ? { en: r.organizer, ar: r.organizer } : null, organizerLogo: r.org_logo || null, organizerUrl: r.org_url || null, entryRules: pair(r, "entry_rules"), facilities: String(r.facilities || "").split(",").filter(Boolean),
+  partnerLogos: (() => { try { const a = JSON.parse(r.partner_logos || "[]"); return Array.isArray(a) ? a.filter((x: unknown) => typeof x === "string") : []; } catch { return []; } })(),
 });
 const mapNews = (r: R): NewsItem => ({
   slug: r.slug, title: pair(r, "title"), excerpt: pair(r, "excerpt"), body: pair(r, "body"), date: String(r.published_at).slice(0, 10),
@@ -52,7 +53,7 @@ export async function getNewsItem(slug: string) {
   return mapNews(r);
 }
 
-export async function getAds(placement: "home" | "events" | "news"): Promise<Ad[]> {
+export async function getAds(placement: "home" | "events" | "news" | "banner_top" | "banner_inline" | "banner_bottom"): Promise<Ad[]> {
   const rows = await q<R>(
     `SELECT * FROM ads WHERE status='active' AND placement=? AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>=NOW()) ORDER BY sort_order ASC, id DESC LIMIT 6`, [placement]);
   return rows.map((r) => ({ id: r.id, title: pair(r, "title"), text: pair(r, "text"), color: r.color, image: r.image_url }));

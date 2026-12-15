@@ -24,7 +24,7 @@ export const S = {
     },
     sp: {
       title: "Become a sponsor", sub: "Put your brand in front of our audience across events, news and the website.", monthly: "/ month", yearly: "/ year", request: "Request this package", details: "Package details", popular: "Most popular", includes: "The package includes", perks: "Perk details", monthlySub: "Monthly", yearlySub: "Yearly", save: "Save", back: "All packages", subscribe: "Subscribe to this package", custom: "Need a custom package?", customLink: "Talk to us and we'll tailor one for your company.", forYear: "Sponsor packages",
-      form: { monthly: "Monthly billing", yearly: "Yearly billing", company: "Company", contact: "Contact name", phone: "Phone", email: "Email", send: "Send request", thanks: "Thanks! We'll contact you shortly.", err: "Please fill in company, name and phone." },
+      form: { reqTitle: "Request a sponsorship package", reqSub: "Tell us about your company and we will get back to you with the details.", pkgLabel: "Package", billLabel: "Billing", p1: "We reply within 24 hours", p2: "Custom packages available", p3: "Your logo live within days", monthly: "Monthly billing", yearly: "Yearly billing", company: "Company", contact: "Contact name", phone: "Phone", email: "Email", send: "Send request", thanks: "Thanks! We'll contact you shortly.", err: "Please fill in company, name and phone." },
       our: "Our sponsors", portal: "Sponsor portal", welcome: "Welcome", pkg: "Your package", status: { lead: "Request received", active: "Active", ended: "Ended" },
       logo: "Brand logo", uploadLogo: "Upload logo", assets: "Campaign materials", uploadAsset: "Upload material", uploaded: "Uploaded ✓", valid: "Valid", notFound: "Portal link is not valid.",
     },
@@ -53,7 +53,7 @@ export const S = {
     },
     sp: {
       title: "كن راعياً", sub: "وصّل علامتك لجمهورنا عبر الفعاليات والأخبار والموقع.", monthly: "/ شهر", yearly: "/ سنة", request: "اطلب الباقة دي", details: "تفاصيل الباقة", popular: "الأكثر طلباً", includes: "الباقة بتشمل", perks: "تفاصيل كل ميزة", monthlySub: "اشتراك شهري", yearlySub: "اشتراك سنوي", save: "وفّر", back: "كل الباقات", subscribe: "اشترك في هذه الباقة", custom: "محتاج باقة مخصوصة لشركتك؟", customLink: "كلمنا ونفصّلها ليك.", forYear: "باقات الرعاية",
-      form: { monthly: "دفع شهري", yearly: "دفع سنوي", company: "الشركة", contact: "اسم المسؤول", phone: "الموبايل", email: "الإيميل", send: "إرسال الطلب", thanks: "شكراً! هنتواصل معاك قريب.", err: "من فضلك اكتب الشركة والاسم والموبايل." },
+      form: { reqTitle: "اطلب باقة رعاية", reqSub: "عرّفنا بشركتك وهنرد عليك بالتفاصيل والعرض المناسب.", pkgLabel: "الباقة", billLabel: "دورة الدفع", p1: "بنرد عليك خلال 24 ساعة", p2: "ممكن نعمل باقة مخصصة ليك", p3: "لوجو شركتك يظهر خلال أيام", monthly: "دفع شهري", yearly: "دفع سنوي", company: "الشركة", contact: "اسم المسؤول", phone: "الموبايل", email: "الإيميل", send: "إرسال الطلب", thanks: "شكراً! هنتواصل معاك قريب.", err: "من فضلك اكتب الشركة والاسم والموبايل." },
       our: "رعاتنا", portal: "بوابة الراعي", welcome: "أهلاً", pkg: "باقتك", status: { lead: "تم استلام الطلب", active: "فعّالة", ended: "منتهية" },
       logo: "لوجو الشركة", uploadLogo: "ارفع اللوجو", assets: "مواد الحملة", uploadAsset: "ارفع مادة", uploaded: "تم الرفع ✓", valid: "ساري", notFound: "رابط البوابة غير صحيح.",
     },

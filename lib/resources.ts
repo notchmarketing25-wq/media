@@ -35,6 +35,7 @@ export const resources: Record<string, Resource> = {
       { name: "desc_ar", label: "الوصف (عربي)", type: "textarea", rtl: true, group: "المحتوى", wide: true },
       { name: "image_url", label: "صورة الغلاف", type: "image", group: "الصور" },
       { name: "gallery", label: "معرض الصور", type: "gallery", group: "الصور", wide: true },
+      { name: "partner_logos", label: "لوجوهات المكان / «بالتعاون مع»", type: "gallery", group: "الصور", wide: true, help: "بتظهر في شريط فوق صفحة الفعالية. ارفع لوجو الـ Venue أو الشركاء (يفضل خلفية شفافة)" },
       { name: "starts_at", label: "موعد البداية", type: "datetime", required: true, group: "الموعد والمكان" },
       { name: "doors_at", label: "فتح الأبواب", type: "datetime", group: "الموعد والمكان" },
       { name: "venue_en", label: "Venue (English)", type: "text", group: "الموعد والمكان" },
@@ -95,7 +96,7 @@ export const resources: Record<string, Resource> = {
       { name: "link_url", label: "رابط الإعلان", type: "url", group: "المحتوى", help: "رابط خارجي أو مسار داخلي زي /advertise" },
       { name: "image_url", label: "صورة الإعلان", type: "image", group: "المحتوى" },
       { name: "color", label: "اللون", type: "select", options: colors, group: "المحتوى" },
-      { name: "placement", label: "مكان الظهور", type: "select", options: [{ value: "home", label: "الرئيسية" }, { value: "events", label: "صفحة الفعاليات" }, { value: "news", label: "صفحة الأخبار" }], group: "الجدولة" },
+      { name: "placement", label: "مكان الظهور", type: "select", options: [{ value: "home", label: "الرئيسية" }, { value: "events", label: "صفحة الفعاليات" }, { value: "news", label: "صفحة الأخبار" }, { value: "banner_top", label: "بانر عريض — أعلى كل الصفحات" }, { value: "banner_inline", label: "بانر عريض — وسط الصفحة الرئيسية وصفحة الفعالية" }, { value: "banner_bottom", label: "بانر عريض — أسفل كل الصفحات" }], group: "الجدولة", help: "البانرات العريضة بتظهر في أماكن ثابتة وبتتحكم في تشغيلها من الإعدادات" },
       { name: "sort_order", label: "الترتيب", type: "number", group: "الجدولة", help: "الأصغر يظهر الأول" },
       { name: "starts_at", label: "يبدأ", type: "datetime", group: "الجدولة", help: "فاضي = من دلوقتي" },
       { name: "ends_at", label: "ينتهي", type: "datetime", group: "الجدولة", help: "فاضي = بدون نهاية" },
@@ -158,7 +159,7 @@ resources.sponsors = {
 };
 
 export const statusLabels: Record<string, string> = { lead: "طلب جديد", ended: "منتهي", pending: "معلّق", paid: "مدفوع", cancelled: "ملغي", expired: "منتهي", refunded: "مسترد", draft: "مسودة", published: "منشور", archived: "مؤرشف", active: "شغال", paused: "موقوف", new: "جديد", contacted: "تم التواصل", closed: "مغلق" };
-export const placementLabels: Record<string, string> = { home: "الرئيسية", events: "الفعاليات", news: "الأخبار" };
+export const placementLabels: Record<string, string> = { home: "الرئيسية", events: "الفعاليات", news: "الأخبار", banner_top: "بانر أعلى", banner_inline: "بانر وسط", banner_bottom: "بانر أسفل" };
 
 export const bookingLabels: Record<string, string> = { none: "عرض فقط", external: "رابط خارجي", manual: "من الموقع", online: "من الموقع" };
 export const orderStatusLabels: Record<string, string> = { pending: "معلّق", paid: "مدفوع", cancelled: "ملغي", expired: "منتهي", refunded: "مسترد" };
