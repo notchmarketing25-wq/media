@@ -7,7 +7,7 @@ import { inputCls } from "@/components/AdminForms";
 import { adminCustomerSave, adminPoints, adminWallet } from "../../../actions";
 import { money } from "@/lib/pay";
 
-type C = { id: number; name: string; email: string; phone: string; balance: number; points: number; active: number; created_at: string };
+type C = { id: number; name: string; email: string; phone: string; balance: number; points: number; active: number; created_at: string; nfc_uid: string | null; email_verified: number; google_id: string | null };
 const box = "rounded-2xl border border-white/10 p-5";
 
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -17,7 +17,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   if (!c) notFound();
   const orders = await q<{ id: number; code: string; status: string; total: number; title_en: string; created_at: string }>("SELECT o.id,o.code,o.status,o.total,e.title_en,o.created_at FROM orders o JOIN events e ON e.id=o.event_id WHERE o.customer_id=? ORDER BY o.id DESC LIMIT 50", [id]);
   const wtx = await q<{ type: string; amount: number; note: string; created_at: string }>("SELECT type,amount,note,created_at FROM wallet_transactions WHERE customer_id=? ORDER BY id DESC LIMIT 30", [id]);
-  const err = { amount: "اكتب رقم صحيح", balance: "العملية هتخلي الرصيد بالسالب", pass: "كلمة السر 8 حروف على الأقل" }[sp.err ?? ""];
+  const err = { amount: "اكتب رقم صحيح", balance: "العملية هتخلي الرصيد بالسالب", pass: "كلمة السر 8 حروف على الأقل", nfc: "UID الكارت لازم 8-20 حرف/رقم Hex", nfc_dup: "الكارت ده مربوط بعميل تاني" }[sp.err ?? ""];
   return (
     <>
       <PageHead title={c.name}><Link href="/admin/customers" className="text-sm font-bold text-white/60">← رجوع</Link></PageHead>
@@ -43,6 +43,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         <form action={adminCustomerSave.bind(null, id)} className={`${box} space-y-3`}>
           <h2 className="font-black">🔑 الحساب</h2>
           <input name="password" type="password" placeholder="كلمة سر جديدة (اختياري)" className={inputCls} dir="ltr" />
+          <input name="nfc_uid" defaultValue={c.nfc_uid ?? ""} placeholder="UID كارت NFC (مثال 04A1B2C3D4E5F6)" className={inputCls} dir="ltr" autoComplete="off" />
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="email_verified" defaultChecked={!!c.email_verified} className="h-5 w-5 accent-pink" />الإيميل مؤكَّد{c.google_id ? " (جوجل)" : ""}</label>
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="active" defaultChecked={!!c.active} className="h-5 w-5 accent-pink" />الحساب مفعّل</label>
           <button className="rounded-full bg-pink px-5 py-2 text-sm font-black">حفظ</button>
         </form>

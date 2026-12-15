@@ -13,6 +13,6 @@ export async function submitSponsorLead(_: unknown, fd: FormData): Promise<{ ok?
   const pkg = Number(fd.get("package_id")) || null;
   if (!company || !contact || !phone) return { error: true };
   if (pkg && !(await one("SELECT id FROM sponsor_packages WHERE id=? AND active=1", [pkg]))) return { error: true };
-  await run("INSERT INTO sponsors (company,contact_name,phone,email,package_id,status,access_token) VALUES (?,?,?,?,?,'lead',?)", [company, contact, phone, email || null, pkg, genCode(24)]);
+  await run("INSERT INTO sponsors (company,contact_name,phone,email,package_id,billing,status,access_token) VALUES (?,?,?,?,?,?,'lead',?)", [company, contact, phone, email || null, pkg, fd.get("billing") === "yearly" ? "yearly" : "monthly", genCode(24)]);
   return { ok: true };
 }

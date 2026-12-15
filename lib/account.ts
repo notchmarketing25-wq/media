@@ -113,7 +113,7 @@ export async function transferTicket(customerId: number, ticketId: number, ident
     const to = rows[0];
     if (!to) return { ok: false, error: "RECIPIENT" };
     if (to.id === customerId) return { ok: false, error: "SELF" };
-    const [ins] = await c.query<ResultSetHeader>("INSERT INTO tickets (order_id,tier_id,code,tier_name,holder_name,customer_id) VALUES (?,?,?,?,?,?)", [t.order_id, t.tier_id, genCode(10), t.tier_name, to.name, to.id]);
+    const [ins] = await c.query<ResultSetHeader>("INSERT INTO tickets (order_id,tier_id,code,tier_name,holder_name,customer_id,seat_label) VALUES (?,?,?,?,?,?,?)", [t.order_id, t.tier_id, genCode(10), t.tier_name, to.name, to.id, t.seat_label ?? null]);
     await c.query("UPDATE tickets SET voided=1 WHERE id=?", [t.id]);
     await c.query("INSERT INTO ticket_transfers (ticket_id,new_ticket_id,from_customer,to_customer) VALUES (?,?,?,?)", [t.id, ins.insertId, customerId, to.id]);
     return { ok: true, to: to.name };

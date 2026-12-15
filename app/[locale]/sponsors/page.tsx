@@ -1,35 +1,46 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { str } from "@/lib/strings";
 import { getPackages } from "@/lib/content";
 import { money } from "@/lib/pay";
+import { cfg, captchaKey } from "@/lib/cfg";
 import { SponsorForm } from "@/components/SponsorForm";
+import { Icon } from "@/components/Icon";
+import { benefitParts } from "@/lib/content";
 
-const tone = ["bg-white/10", "bg-turq text-ink", "bg-lemon text-ink", "bg-pink"];
+const tone = ["from-white/10 to-white/5", "from-turq/60 to-turq/20", "from-lemon/60 to-lemon/20", "from-pink/70 to-pink/20"];
 
-export default async function Sponsors({ params }: { params: Promise<{ locale: string }> }) {
+export default async function Sponsors({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ package?: string; billing?: string }> }) {
   const { locale: l } = await params;
   if (!isLocale(l)) notFound();
-  const x = str(l).sp;
+  const sp = await searchParams, x = str(l).sp;
   const pk = await getPackages();
   return (
     <section className="py-12">
       <h1 className="font-display text-4xl font-black md:text-5xl">{x.title}</h1>
       <p className="mt-3 max-w-xl text-white/70">{x.sub}</p>
-      <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-12 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-4">
         {pk.map((p, i) => (
-          <div key={p.id} className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03]">
-            <div className={`${tone[i % tone.length]} rounded-t-2xl p-5`}><h2 className="font-display text-2xl font-black">{p.name[l]}</h2></div>
-            <div className="flex flex-1 flex-col p-5">
-              <p className="text-2xl font-black">{money(p.priceMonthly, l)} <span className="text-sm font-bold text-white/50">{x.monthly}</span></p>
+          <div key={p.id} className={`relative flex flex-col rounded-3xl border bg-gradient-to-b ${tone[i % tone.length]} p-px ${p.popular ? "border-lemon shadow-[0_0_40px_-10px] shadow-lemon/40 lg:-mt-3 lg:mb-3" : "border-white/10"}`}>
+            {p.popular && <span className="absolute -top-3 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-lemon px-4 py-1 text-xs font-black text-ink rtl:translate-x-1/2">{x.popular}</span>}
+            <div className="flex flex-1 flex-col rounded-[calc(1.5rem-1px)] bg-ink/90 p-6">
+              <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-3 py-1 text-sm font-black"><Icon n="crown" className="h-4 w-4 text-lemon" />{p.name[l]}</span>
+              <p className="mt-5 text-4xl font-black">{Number(p.priceMonthly).toLocaleString("en-US")}</p><p className="whitespace-nowrap text-sm font-bold text-white/50">{l === "ar" ? "ج.م" : "EGP"} {x.monthly}</p>
               <p className="text-sm text-white/50">{money(p.priceYearly, l)} {x.yearly}</p>
-              <ul className="my-5 flex-1 list-disc space-y-1.5 ps-5 text-sm text-white/80">{p.benefits[l].map((b) => <li key={b}>{b}</li>)}</ul>
-              <a href="#request" className="rounded-full border border-white/25 py-2 text-center text-sm font-black hover:border-lemon">{x.request}</a>
+              <ul className="my-5 flex-1 space-y-3">
+                {p.benefits[l].map((b) => { const [t, d] = benefitParts(b); return (
+                  <li key={b} className="flex items-start gap-3 text-sm"><Icon n="check-circle" className="mt-0.5 h-5 w-5 shrink-0 text-turq" /><span><b>{t}</b>{d && <span className="block text-xs text-white/50">{d}</span>}</span></li>
+                ); })}
+              </ul>
+              <Link href={`/${l}/sponsors/${p.id}`} className="mb-2 flex items-center justify-center gap-2 rounded-full border border-white/20 py-2.5 text-sm font-black hover:border-lemon"><Icon n="file" className="h-4 w-4" />{x.details}</Link>
+              <Link href={`/${l}/sponsors?package=${p.id}#request`} className="rounded-full bg-gradient-to-r from-turq to-pink py-2.5 text-center text-sm font-black text-white">{x.subscribe}</Link>
             </div>
           </div>
         ))}
       </div>
-      {pk.length > 0 && <div className="mt-12"><SponsorForm packages={pk.map((p) => ({ id: p.id, name: p.name[l] }))} f={x.form} /></div>}
+      <p className="mt-10 text-center text-white/60">{x.custom} <a href="#request" className="font-black text-turq">{x.customLink}</a></p>
+      {pk.length > 0 && <div className="mt-8"><SponsorForm packages={pk.map((p) => ({ id: p.id, name: p.name[l] }))} f={x.form} preselect={Number(sp.package) || undefined} billing={sp.billing} captcha={captchaKey(await cfg())} /></div>}
     </section>
   );
 }

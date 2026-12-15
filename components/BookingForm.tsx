@@ -1,8 +1,10 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { createOrderAction } from "@/app/book-actions";
+import { SeatPicker } from "./SeatPicker";
+import type { Seat } from "@/lib/seats";
 
-export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string };
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[] };
 type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
@@ -14,10 +16,13 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
   const [usePts, setUsePts] = useState(false);
   const [method, setMethod] = useState(methods[0]?.key ?? "");
   const [qty, setQty] = useState<Record<number, number>>({});
+  const [seatPick, setSeatPick] = useState<Record<number, number[]>>({});
+  const nq = (x: TierView) => (x.seats ? (seatPick[x.id]?.length ?? 0) : (qty[x.id] ?? 0));
+  const toggleSeat = (x: TierView, id: number) => setSeatPick((p) => { const cur = p[x.id] ?? []; return { ...p, [x.id]: cur.includes(id) ? cur.filter((v) => v !== id) : cur.length < x.max ? [...cur, id] : cur }; });
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
-  const sel = useMemo(() => tiers.filter((x) => (qty[x.id] ?? 0) > 0), [tiers, qty]);
-  const count = sel.reduce((n, x) => n + qty[x.id], 0);
-  const subtotal = sel.reduce((n, x) => n + x.price * qty[x.id], 0);
+  const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const count = sel.reduce((n, x) => n + nq(x), 0);
+  const subtotal = sel.reduce((n, x) => n + x.price * nq(x), 0);
   const feeTotal = fee * count;
   const pts = me && usePts ? Math.min(me.points, Math.floor(subtotal * 0.5)) : 0;
   const grand = subtotal + feeTotal - pts;
@@ -27,19 +32,19 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
 
   return (
     <form action={action} className="space-y-6">
-      <input type="hidden" name="items" value={JSON.stringify(sel.map((x) => ({ tierId: x.id, qty: qty[x.id] })))} />
+      <input type="hidden" name="items" value={JSON.stringify(sel.map((x) => ({ tierId: x.id, qty: nq(x), ...(x.seats ? { seatIds: seatPick[x.id] } : {}) })))} />
       <div className="grid gap-4 md:grid-cols-2">
         {tiers.map((x) => {
           const out = x.left === 0;
           return (
-            <div key={x.id} className={`rounded-2xl border border-white/10 bg-white/[0.03] p-5 ${out ? "opacity-50" : ""}`} style={{ borderTop: `4px solid ${x.color}` }}>
+            <div key={x.id} className={`rounded-2xl border border-white/10 bg-white/[0.03] p-5 ${out ? "opacity-50" : ""} ${x.seats ? "md:col-span-2" : ""}`} style={{ borderTop: `4px solid ${x.color}` }}>
               <div className="flex items-start justify-between gap-3">
                 <div><h3 className="font-display text-lg font-black">{x.name}</h3>{x.desc && <p className="mt-1 text-sm text-white/60">{x.desc}</p>}</div>
                 <p className="shrink-0 font-black">{x.price === 0 ? t.free : fmt(x.price, locale)}</p>
               </div>
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-xs font-bold text-white/50">{out ? t.soldOut : x.left !== null && x.left <= 10 ? `${x.left} ${t.left}` : ""}</span>
-                {!out && (
+                {!out && !x.seats && (
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => set(x, -1)} className="h-9 w-9 rounded-full border border-white/25 text-xl font-black">−</button>
                     <span className="w-6 text-center font-black">{qty[x.id] ?? 0}</span>
@@ -47,6 +52,7 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
                   </div>
                 )}
               </div>
+              {x.seats && !out && <SeatPicker seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} onToggle={(id) => toggleSeat(x, id)} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit }} />}
             </div>
           );
         })}
@@ -55,7 +61,7 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
       {count > 0 && (
         <div className="space-y-4 rounded-2xl border border-white/10 p-5">
           <div className="space-y-1 text-sm">
-            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {qty[x.id]}</span><span>{fmt(x.price * qty[x.id], locale)}</span></p>)}
+            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {nq(x)}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}</span><span>{fmt(x.price * nq(x), locale)}</span></p>)}
             {pts > 0 && <p className="flex justify-between text-turq"><span>{acc.points}</span><span>− {fmt(pts, locale)}</span></p>}
             {feeTotal > 0 && <p className="flex justify-between text-white/60"><span>{t.fee}</span><span>{fmt(feeTotal, locale)}</span></p>}
             <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{grand === 0 ? t.free : fmt(grand, locale)}</span></p>

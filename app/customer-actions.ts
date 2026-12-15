@@ -103,3 +103,13 @@ export async function resendVerification(locale: string, _: unknown, fd: FormDat
   }
   return { ok: "SENT" };
 }
+
+export async function updateProfile(locale: string, _: unknown, fd: FormData): Promise<St> {
+  const me = await getCustomer();
+  if (!me) redirect(`/${L(locale)}/login`);
+  const name = String(fd.get("name") || "").trim().slice(0, 160), phone = String(fd.get("phone") || "").replace(/[^\d+]/g, "").slice(0, 30);
+  if (!name || (phone && phone.length < 8)) return { error: "INVALID" };
+  await run("UPDATE customers SET name=?, phone=? WHERE id=?", [name, phone, me.id]);
+  revalidatePath("/", "layout");
+  return { ok: "SAVED" };
+}

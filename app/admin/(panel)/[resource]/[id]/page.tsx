@@ -46,6 +46,8 @@ export default async function EditPage({ params, searchParams }: { params: Promi
         <Link href={`/admin/${r.key}`} className="text-sm font-bold text-white/60">← رجوع</Link>
       </PageHead>
       <Flash sp={sp} />
+      {sp.err === "seat_dims" && <p className="mb-4 font-bold text-pink">حدد عدد الصفوف والمقاعد للفئة ذات المقاعد</p>}
+      {sp.err === "seat_booked" && <p className="mb-4 font-bold text-pink">فيه مقاعد محجوزة خارج الأبعاد الجديدة — مش هينفع تصغّر الخريطة</p>}
       {sp.err === "tier_name" && <p className="mb-4 font-bold text-pink">اسم الفئة مطلوب</p>}
       <ResourceForm resKey={r.key} id={isNew ? null : nid} fields={fields} values={values} lookups={lookups} ai={aiOn(await cfg())} />
       {r.key === "sponsors" && !isNew && <SponsorExtras token={String(values.access_token ?? "")} assets={String(values.assets ?? "")} />}

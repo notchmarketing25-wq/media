@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
 import { getEvent, getSettings } from "@/lib/content";
 import { getTiers, remaining } from "@/lib/tickets";
+import { getSeats } from "@/lib/seats";
 import { PAY_METHODS, payLabel } from "@/lib/pay";
 import { fawaterkEnabled } from "@/lib/fawaterk";
 import { bg, fmt } from "@/components/ui";
@@ -10,6 +11,7 @@ import { BookingForm, type TierView } from "@/components/BookingForm";
 import { ShareButton } from "@/components/ShareButton";
 import { FACILITIES } from "@/lib/facilities";
 import { str } from "@/lib/strings";
+import { Icon } from "@/components/Icon";
 import { getCustomer } from "@/lib/customer";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
@@ -27,7 +29,8 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const wa = (await getSettings()).whatsapp;
   const booking = e.bookingMode === "manual" || e.bookingMode === "online";
   const tiers = booking ? await getTiers(e.id) : [];
-  const views: TierView[] = tiers.map((x) => ({ id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: remaining(x), max: x.max_per_order, color: x.color }));
+  const seatMaps = new Map(await Promise.all(tiers.filter((x) => x.seated).map(async (x) => [x.id, await getSeats(x.id)] as const)));
+  const views: TierView[] = tiers.map((x) => ({ seats: seatMaps.get(x.id), id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: remaining(x), max: x.max_per_order, color: x.color }));
   const methods = e.methods.filter((m) => m !== "fawaterk" || fawaterkEnabled()).map((k) => ({ key: k, label: payLabel(k, l) }));
   const photos = [...(e.image ? [e.image] : []), ...e.gallery.filter((g) => g !== e.image)];
   const x = str(l).ev;
@@ -39,7 +42,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const msg = encodeURIComponent(`${e.title[l]} — ${fmt(e.date, l)}`);
   return (
     <article className="py-10">
-      <Link href={`/${l}/events`} className="text-sm font-bold text-turq">← {d.detail.back}</Link>
+      <Link href={`/${l}/events`} className="inline-flex items-center gap-1 text-sm font-bold text-turq"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
       <div className={`${bg[e.color]} relative mt-6 overflow-hidden rounded-3xl p-8 md:p-14 ${e.image ? "min-h-[320px] md:min-h-[420px]" : ""} flex flex-col justify-end`}>
         {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
         {e.image && <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />}
@@ -51,18 +54,23 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
 
       <dl className="mt-8 grid gap-4 md:grid-cols-3">
         {([[d.detail.when, fmt(e.date, l)], [d.detail.where, e.venue[l]], e.doorsAt ? [b.doors, fmt(e.doorsAt, l)] : [d.detail.category, e.category[l]]] as const).map(([k, v]) => (
-          <div key={k} className="rounded-2xl border border-white/10 p-5"><dt className="text-xs font-bold uppercase tracking-widest text-lemon">{k}</dt><dd className="mt-1 font-bold">{v || "—"}</dd></div>
+          <div key={k} className="rounded-2xl border border-white/10 p-5"><dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-lemon"><Icon n={k === d.detail.when ? "calendar" : k === d.detail.where ? "pin" : "clock"} className="h-4 w-4" />{k}</dt><dd className="mt-1 font-bold">{v || "—"}</dd></div>
         ))}
       </dl>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <ShareButton title={e.title[l]} label={x.share} done={x.copied} />
-        <a href={gcal} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/25 px-4 py-2 text-sm font-bold hover:border-lemon">📅 {x.google}</a>
-        <a href={`/api/ics/${e.slug}`} className="rounded-full border border-white/25 px-4 py-2 text-sm font-bold hover:border-lemon">📅 {x.ics}</a>
+        <a href={gcal} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm font-bold hover:border-lemon"><Icon n="calendar" className="h-4 w-4" />{x.google}</a>
+        <a href={`/api/ics/${e.slug}`} className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm font-bold hover:border-lemon"><Icon n="download" className="h-4 w-4" />{x.ics}</a>
         {e.priceMin !== null && <span className="ms-auto text-sm font-black text-lemon">{x.from} {Number(e.priceMin).toLocaleString("en-US")} EGP</span>}
       </div>
 
-      {e.desc[l] && <section className="mt-10"><h2 className="mb-3 font-display text-2xl font-black">{b.about}</h2><p className="max-w-3xl whitespace-pre-line text-lg leading-relaxed text-white/80">{e.desc[l]}</p></section>}
+      {(e.organizer || e.desc[l]) && (
+        <section className="mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+          {e.organizer && <div className="mb-6 border-b border-white/10 pb-6"><p className="mb-2 flex items-center gap-2 text-sm font-bold text-white/50"><Icon n="building" className="h-4 w-4" />{x.organizer}</p><span className="inline-block rounded-2xl bg-white/10 px-4 py-2 font-black">{e.organizer}</span></div>}
+          {e.desc[l] && <><h2 className="mb-3 font-display text-2xl font-black">{b.about}</h2><p className="max-w-3xl whitespace-pre-line text-lg leading-relaxed text-white/80">{e.desc[l]}</p></>}
+        </section>
+      )}
 
       {photos.length > 1 && (
         <section className="mt-10"><h2 className="mb-3 font-display text-2xl font-black">{b.gallery}</h2>
@@ -72,27 +80,30 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
       )}
 
       <section id="tickets" className="mt-12">
-        <h2 className="mb-4 font-display text-2xl font-black">{b.tickets}</h2>
+        <h2 className="mb-4 flex items-center gap-3 font-display text-2xl font-black"><Icon n="ticket" className="h-7 w-7 text-pink" />{b.tickets}</h2>
         {e.bookingMode === "external" && e.ticketUrl && <a href={e.ticketUrl} className="inline-block rounded-full bg-lemon px-8 py-3 font-black text-ink">{b.external}</a>}
         {booking && !e.salesOpen && <p className="text-white/60">{e.salesStart && new Date(e.salesStart) > new Date() ? `${x.opensOn} ${fmt(e.salesStart, l)}` : x.salesEnded}</p>}
         {booking && e.salesOpen && views.length === 0 && <p className="text-white/60">{b.comingSoon}</p>}
         {booking && e.salesOpen && views.length > 0 && (methods.length > 0 || me) && (
           <BookingForm slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} />
         )}
-        {e.bookingMode === "none" && wa && <a href={`https://wa.me/${wa}?text=${msg}`} className="inline-block rounded-full bg-pink px-6 py-3 font-black">{d.detail.book}</a>}
+        {e.bookingMode === "none" && wa && <a href={`https://wa.me/${wa}?text=${msg}`} className="inline-flex items-center gap-2 rounded-full bg-pink px-6 py-3 font-black"><Icon n="send" className="h-5 w-5" />{d.detail.book}</a>}
       </section>
 
-      {rules.length > 0 && (
-        <section className="mt-12"><h2 className="mb-3 font-display text-2xl font-black">{x.entry}</h2>
-          <ul className="list-disc space-y-1 ps-6 text-white/80">{rules.map((r) => <li key={r}>{r}</li>)}</ul></section>
+      {(e.venue[l] || e.mapUrl || e.facilities.length > 0) && (
+        <section className="mt-12 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div><p className="text-sm font-bold text-turq">{x.venueFacilities}</p><h2 className="mt-1 font-display text-2xl font-black">{e.venue[l]}</h2></div>
+            {e.mapUrl && <a href={e.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 font-bold text-turq hover:bg-white/15"><Icon n="send" className="h-5 w-5" />{b.openMaps}</a>}
+          </div>
+          {e.facilities.length > 0 && <div className="mt-6 grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-2 lg:grid-cols-4">{e.facilities.map((k) => { const f = FACILITIES.find((z) => z.key === k); return f ? <span key={k} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 font-bold"><Icon n={f.icon} className="h-5 w-5 text-turq" />{f[l]}</span> : null; })}</div>}
+        </section>
       )}
 
-      {(e.venue[l] || e.mapUrl || e.facilities.length > 0) && (
-        <section className="mt-12 rounded-3xl border border-white/10 p-6">
-          <h2 className="font-display text-2xl font-black">{b.venue}</h2>
-          <p className="mt-2 text-lg font-bold">{e.venue[l]}</p>
-          {e.facilities.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{e.facilities.map((k) => { const f = FACILITIES.find((z) => z.key === k); return f ? <span key={k} className="rounded-full border border-white/15 px-3 py-1 text-sm">{f.icon} {f[l]}</span> : null; })}</div>}
-          {e.mapUrl && <a href={e.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-bold text-turq underline underline-offset-4">{b.openMaps} ↗</a>}
+      {rules.length > 0 && (
+        <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+          <h2 className="mb-4 flex items-center gap-3 font-display text-2xl font-black"><Icon n="shield" className="h-7 w-7 text-turq" />{x.entry}</h2>
+          <ul className="space-y-3">{rules.map((r) => <li key={r} className="flex items-start gap-3 text-white/80"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-turq" />{r}</li>)}</ul>
         </section>
       )}
       <span className="hidden">{PAY_METHODS.length}</span>

@@ -3,6 +3,7 @@ import type { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from "mysql
 import { db, one, q, run } from "./db";
 import { secret } from "./auth";
 import { genCode } from "./code";
+import { SEAT_TAKEN } from "./seats";
 import { awardForOrder, closeOrderTx, lockCustomer, pointsTx, sweepExpired, walletTx, withTx } from "./account";
 export { genCode };
 
@@ -28,7 +29,7 @@ export async function holdHours(): Promise<number> {
 export const TAKEN_SQL = `COALESCE((SELECT SUM(oi.qty) FROM order_items oi JOIN orders o ON o.id=oi.order_id
   WHERE oi.tier_id=t.id AND (o.status='paid' OR (o.status='pending' AND o.hold_expires_at>NOW()))),0)`;
 
-export type Tier = { id: number; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; price: number; quantity: number; max_per_order: number; color: string; active: number; taken: number };
+export type Tier = { seated: number; seat_rows: number; seat_cols: number; id: number; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; price: number; quantity: number; max_per_order: number; color: string; active: number; taken: number };
 
 export async function getTiers(eventId: number, onlyActive = true): Promise<Tier[]> {
   const rows = await q<R>(`SELECT t.*, ${TAKEN_SQL} taken FROM ticket_tiers t WHERE t.event_id=? ${onlyActive ? "AND t.active=1" : ""} ORDER BY t.sort_order, t.id`, [eventId]);
@@ -41,19 +42,22 @@ export async function issueTickets(ex: Ex, orderId: number, holder: string) {
   if (has.c > 0) return;
   const [items] = await ex.query<R[]>("SELECT tier_id,tier_name,qty FROM order_items WHERE order_id=?", [orderId]);
   const [[ord]] = (await ex.query<R[]>("SELECT customer_id FROM orders WHERE id=?", [orderId])) as unknown as [R[]];
-  for (const it of items) for (let i = 0; i < it.qty; i++) {
-    await ex.query("INSERT INTO tickets (order_id,tier_id,code,tier_name,holder_name,customer_id) VALUES (?,?,?,?,?,?)", [orderId, it.tier_id, genCode(10), it.tier_name, holder, ord?.customer_id ?? null]);
+  for (const it of items) {
+    const [seats] = await ex.query<R[]>("SELECT s.label FROM order_seats os JOIN seats s ON s.id=os.seat_id WHERE os.order_id=? AND s.tier_id=? ORDER BY s.row_no,s.col_no", [orderId, it.tier_id]);
+    for (let i = 0; i < it.qty; i++) {
+      await ex.query("INSERT INTO tickets (order_id,tier_id,code,tier_name,holder_name,customer_id,seat_label) VALUES (?,?,?,?,?,?,?)", [orderId, it.tier_id, genCode(10), it.tier_name, holder, ord?.customer_id ?? null, seats[i]?.label ?? null]);
+    }
   }
 }
 
-export type OrderInput = { slug: string; locale: "ar" | "en"; items: { tierId: number; qty: number }[]; name: string; email: string; phone: string; method: string; honeypot?: string; customerId?: number | null; usePoints?: boolean };
+export type OrderInput = { slug: string; locale: "ar" | "en"; items: { tierId: number; qty: number; seatIds?: number[] }[]; name: string; email: string; phone: string; method: string; honeypot?: string; customerId?: number | null; usePoints?: boolean };
 export type OrderResult = { error: string } | { code: string; online: boolean; status: string };
 
 export async function createOrder(inp: OrderInput): Promise<OrderResult> {
   if (inp.honeypot) return { error: "INVALID" };
   const name = inp.name.trim().slice(0, 160), email = inp.email.trim().toLowerCase().slice(0, 190), phone = inp.phone.replace(/[^\d+]/g, "").slice(0, 30);
   if (!name || !/^\S+@\S+\.\S+$/.test(email) || phone.length < 8) return { error: "INVALID" };
-  const items = inp.items.filter((i) => Number.isInteger(i.tierId) && Number.isInteger(i.qty) && i.qty > 0);
+  const items = inp.items.map((i) => ({ ...i, seatIds: Array.isArray(i.seatIds) ? [...new Set(i.seatIds.map(Number).filter(Number.isInteger))] : undefined })).filter((i) => Number.isInteger(i.tierId) && Number.isInteger(i.qty) && (i.qty > 0 || (i.seatIds?.length ?? 0) > 0));
   if (!items.length) return { error: "EMPTY" };
 
   await sweepExpired();
@@ -74,8 +78,17 @@ export async function createOrder(inp: OrderInput): Promise<OrderResult> {
     const [tiers] = await conn.query<R[]>(`SELECT t.*, ${TAKEN_SQL} taken FROM ticket_tiers t WHERE t.id IN (?) AND t.event_id=? AND t.active=1 FOR UPDATE`, [ids, ev.id]);
     if (tiers.length !== new Set(ids).size) return { error: "INVALID" };
     let subtotal = 0, qty = 0;
+    const seatPicks: { seatId: number }[] = [];
     for (const it of items) {
       const tier = tiers.find((x) => x.id === it.tierId)!;
+      if (tier.seated) {
+        const ids = it.seatIds ?? [];
+        if (!ids.length) return { error: "SEATS" };
+        it.qty = ids.length;
+        const [ok] = await conn.query<R[]>(`SELECT s.id FROM seats s WHERE s.id IN (?) AND s.tier_id=? AND s.blocked=0 AND NOT ${SEAT_TAKEN}`, [ids, tier.id]);
+        if (ok.length !== ids.length) return { error: "SEAT_TAKEN" };
+        ids.forEach((seatId) => seatPicks.push({ seatId }));
+      }
       if (it.qty > tier.max_per_order) return { error: "LIMIT" };
       if (tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) return { error: "SOLD_OUT" };
       subtotal += Number(tier.price) * it.qty; qty += it.qty;
@@ -99,6 +112,7 @@ export async function createOrder(inp: OrderInput): Promise<OrderResult> {
       const tier = tiers.find((x) => x.id === it.tierId)!;
       await conn.query("INSERT INTO order_items (order_id,tier_id,tier_name,qty,unit_price) VALUES (?,?,?,?,?)", [res.insertId, tier.id, tier.name_en, it.qty, tier.price]);
     }
+    for (const sp of seatPicks) await conn.query("INSERT INTO order_seats (order_id,seat_id) VALUES (?,?)", [res.insertId, sp.seatId]);
     if (cust && pointsUsed > 0) await pointsTx(conn, cust.id, -pointsUsed, "redeem", res.insertId);
     if (useBalance && total > 0) await walletTx(conn, cust!.id, "purchase", -total, res.insertId, `Tickets: ${ev.title_en}`);
     if (paidNow) { await issueTickets(conn, res.insertId, name); await awardForOrder(conn, res.insertId); }
@@ -149,13 +163,13 @@ export async function refundToWallet(orderId: number, full: boolean): Promise<{ 
   });
 }
 
-export type CheckInResult = { state: "ok" | "used" | "void" | "invalid"; ticket?: { code: string; tier_name: string; holder_name: string; event: string; checked_in_at?: string } };
+export type CheckInResult = { state: "ok" | "used" | "void" | "invalid"; ticket?: { code: string; tier_name: string; holder_name: string; event: string; checked_in_at?: string; seat?: string | null }; card?: { name: string; remaining: number } | { unknown: true } };
 export async function checkIn(input: string, markUsed = true): Promise<CheckInResult> {
   const p = parseTicket(input);
   if (!p.valid || !p.code) return { state: "invalid" };
   const t = await one<R>("SELECT t.*, e.title_en event FROM tickets t JOIN orders o ON o.id=t.order_id JOIN events e ON e.id=o.event_id WHERE t.code=?", [p.code]);
   if (!t) return { state: "invalid" };
-  const info = { code: t.code, tier_name: t.tier_name, holder_name: t.holder_name, event: t.event, checked_in_at: t.checked_in_at ?? undefined };
+  const info = { code: t.code, tier_name: t.tier_name, holder_name: t.holder_name, event: t.event, checked_in_at: t.checked_in_at ?? undefined, seat: t.seat_label ?? null };
   if (t.voided) return { state: "void", ticket: info };
   if (t.checked_in_at) return { state: "used", ticket: info };
   if (markUsed) await run("UPDATE tickets SET checked_in_at=NOW() WHERE id=? AND checked_in_at IS NULL", [t.id]);
@@ -175,6 +189,7 @@ export async function createBoxOffice(inp: { eventId: number; items: { tierId: n
     let subtotal = 0, qty = 0;
     for (const it of items) {
       const tier = tiers.find((x) => x.id === it.tierId)!;
+      if (tier.seated) { await conn.rollback(); return { error: "SEATED" }; }
       if (tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) { await conn.rollback(); return { error: "SOLD_OUT" }; }
       subtotal += Number(tier.price) * it.qty; qty += it.qty;
     }
@@ -190,4 +205,23 @@ export async function createBoxOffice(inp: { eventId: number; items: { tierId: n
     await conn.commit();
     return { id: res.insertId, code };
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+}
+
+export const normUid = (v: string) => v.replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+// دخول بكارت NFC: بنلاقي أقرب تذكرة صالحة لصاحب الكارت (فعالية خلال ±يوم) وندخّلها. كل لمسة = تذكرة واحدة.
+export async function checkInByCard(rawUid: string): Promise<CheckInResult> {
+  const uid = normUid(rawUid);
+  if (uid.length < 8 || uid.length > 20) return { state: "invalid" };
+  const cust = await one<R>("SELECT id,name FROM customers WHERE nfc_uid=? AND active=1", [uid]);
+  if (!cust) return { state: "invalid", card: { unknown: true } };
+  const base = `FROM tickets t JOIN orders o ON o.id=t.order_id JOIN events e ON e.id=o.event_id WHERE t.customer_id=? AND t.voided=0 AND o.status='paid' AND e.starts_at BETWEEN NOW() - INTERVAL 1 DAY AND NOW() + INTERVAL 1 DAY`;
+  const tk = await one<R>(`SELECT t.code ${base} AND t.checked_in_at IS NULL ORDER BY e.starts_at, t.id LIMIT 1`, [cust.id]);
+  if (!tk) {
+    const used = await one<R>(`SELECT t.code ${base} AND t.checked_in_at IS NOT NULL ORDER BY t.checked_in_at DESC LIMIT 1`, [cust.id]);
+    if (!used) return { state: "invalid", card: { name: cust.name, remaining: 0 } };
+    return { ...(await checkIn(qrPayload(used.code), false)), card: { name: cust.name, remaining: 0 } };
+  }
+  const res = await checkIn(qrPayload(tk.code), true);
+  const left = await one<R>(`SELECT COUNT(*) c ${base} AND t.checked_in_at IS NULL`, [cust.id]);
+  return { ...res, card: { name: cust.name, remaining: Number(left?.c ?? 0) } };
 }

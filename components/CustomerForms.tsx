@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import Link from "next/link";
-import { forgotPassword, loginCustomer, registerCustomer, resendVerification, resetPassword, transferMyTicket } from "@/app/customer-actions";
+import { updateProfile, forgotPassword, loginCustomer, registerCustomer, resendVerification, resetPassword, transferMyTicket } from "@/app/customer-actions";
 import { Captcha } from "./Captcha";
 import { Icon } from "./Icon";
 
@@ -81,5 +81,19 @@ export function TransferForm({ locale, ticketId, t, errors }: { locale: string; 
         <button disabled={pending} className="rounded-full bg-lemon px-4 py-1.5 text-xs font-black text-ink disabled:opacity-50">{t.send}</button>
       </form>
     </details>
+  );
+}
+
+export function ProfileForm({ locale, me, t, errors }: { locale: string; me: { name: string; phone: string; email: string }; t: L; errors: L }) {
+  const [st, action, pending] = useActionState(updateProfile.bind(null, locale), null as St);
+  return (
+    <form action={action} className="space-y-3">
+      <label className="block text-sm font-bold text-white/70">{t.fullName}<span className="relative mt-1 block"><Icon n="user" className="pointer-events-none absolute end-3 top-3.5 h-5 w-5 text-white/40" /><input name="name" defaultValue={me.name} required className={`${c} pe-11`} autoComplete="name" /></span></label>
+      <label className="block text-sm font-bold text-white/70">{t.phone}<span className="relative mt-1 block"><Icon n="phone" className="pointer-events-none absolute end-3 top-3.5 h-5 w-5 text-white/40" /><input name="phone" defaultValue={me.phone} placeholder="01xxxxxxxxx" className={`${c} pe-11`} dir="ltr" autoComplete="tel" /></span></label>
+      <label className="block text-sm font-bold text-white/70">{t.email}<span className="relative mt-1 block"><Icon n="mail" className="pointer-events-none absolute end-3 top-3.5 h-5 w-5 text-white/40" /><input value={me.email} readOnly className={`${c} pe-11 opacity-60`} dir="ltr" /></span><span className="text-xs font-normal text-white/40">{t.emailLocked}</span></label>
+      {st?.error && <p className="text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
+      {st?.ok && <p className="text-sm font-bold text-turq">{t.profileSaved}</p>}
+      <button disabled={pending} className="rounded-full bg-pink px-8 py-3 font-black disabled:opacity-50">{t.saveChanges}</button>
+    </form>
   );
 }

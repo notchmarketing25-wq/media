@@ -1,19 +1,20 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { one, run } from "@/lib/db";
+import { db, one, run } from "@/lib/db";
 import { endSession, log, requireUser, startSession } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { resources } from "@/lib/resources";
 import { genCode } from "@/lib/tickets";
 import { lockCustomer, pointsTx, walletTx, withTx } from "@/lib/account";
-import { checkIn, closeOrder, createBoxOffice, markPaid, refundToWallet, type CheckInResult } from "@/lib/tickets";
+import { checkIn, checkInByCard, normUid, closeOrder, createBoxOffice, markPaid, refundToWallet, type CheckInResult } from "@/lib/tickets";
 
 type St = { error?: string; ok?: string } | null;
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 const attempts = new Map<string, { n: number; t: number }>();
 import { deliverOrder, scheduleDelivery } from "@/lib/deliver";
 import { siteOrigin } from "@/lib/origin";
+import { syncSeats } from "@/lib/seats";
 import { captchaOk } from "@/lib/captcha";
 import { FLAG_KEYS, SECRET_KEYS, TEXT_KEYS } from "@/lib/cfg";
 const SETTING_KEYS = ["loyalty_earn_pct", "hold_hours", "site_name", "whatsapp", "email", "instagram", "facebook", "tiktok", "x", "youtube"];
@@ -198,10 +199,19 @@ export async function saveTier(eventId: number, tierId: number | null, fd: FormD
   if (!name) redirect(`/admin/events/${eventId}?err=tier_name#tiers`);
   const num = (k: string, d = 0) => { const n = Number(fd.get(k)); return Number.isFinite(n) && n >= 0 ? n : d; };
   const color = /^#[0-9a-f]{6}$/i.test(String(fd.get("color"))) ? String(fd.get("color")) : "#EE1F6F";
+  const seated = fd.get("seated") ? 1 : 0, rows = Math.min(60, Math.floor(num("seat_rows"))), cols = Math.min(80, Math.floor(num("seat_cols")));
+  if (seated && (rows < 1 || cols < 1)) redirect(`/admin/events/${eventId}?err=seat_dims#tiers`);
   const vals = [name.slice(0, 160), String(fd.get("name_ar") || "").trim() || null, String(fd.get("desc_en") || "").trim() || null, String(fd.get("desc_ar") || "").trim() || null,
-    num("price"), Math.floor(num("quantity")), Math.max(1, Math.floor(num("max_per_order", 10))), color, Math.floor(num("sort_order")), fd.get("active") ? 1 : 0];
-  if (tierId) await run("UPDATE ticket_tiers SET name_en=?,name_ar=?,desc_en=?,desc_ar=?,price=?,quantity=?,max_per_order=?,color=?,sort_order=?,active=? WHERE id=? AND event_id=?", [...vals, tierId, eventId]);
-  else await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [...vals, eventId]);
+    num("price"), seated ? rows * cols : Math.floor(num("quantity")), Math.max(1, Math.floor(num("max_per_order", 10))), color, Math.floor(num("sort_order")), fd.get("active") ? 1 : 0];
+  let tid = tierId;
+  if (tierId) {
+    if (seated) { const old = await one<{ seat_rows: number; seat_cols: number }>("SELECT seat_rows,seat_cols FROM ticket_tiers WHERE id=? AND event_id=?", [tierId, eventId]); if (old && (old.seat_rows !== rows || old.seat_cols !== cols) && !(await syncSeats(await db(), eventId, tierId, rows, cols))) redirect(`/admin/events/${eventId}?err=seat_booked#tiers`); }
+    await run("UPDATE ticket_tiers SET name_en=?,name_ar=?,desc_en=?,desc_ar=?,price=?,quantity=?,max_per_order=?,color=?,sort_order=?,active=?,seated=?,seat_rows=?,seat_cols=? WHERE id=? AND event_id=?", [...vals, seated, seated ? rows : 0, seated ? cols : 0, tierId, eventId]);
+  } else {
+    const r = await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,seated,seat_rows,seat_cols,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [...vals, seated, seated ? rows : 0, seated ? cols : 0, eventId]);
+    tid = r.insertId;
+  }
+  if (seated && tid) await syncSeats(await db(), eventId, tid, rows, cols);
   await log(me, tierId ? "update" : "create", "tiers", tierId, name);
   revalidatePath("/", "layout");
   redirect(`/admin/events/${eventId}?saved=1#tiers`);
@@ -236,7 +246,10 @@ export async function doCheckIn(_: unknown, fd: FormData): Promise<CheckInResult
   await requireUser();
   const code = String(fd.get("code") || "").trim();
   if (!code) return null;
-  return checkIn(code, true);
+  const r = await checkIn(code, true);
+  if (r.state !== "invalid") return r;
+  const byCard = await checkInByCard(code); // مش كود تذكرة؟ جرّبه كـ UID كارت NFC
+  return byCard.card ? byCard : r;
 }
 
 export async function boxOfficeSale(eventId: number, fd: FormData) {
@@ -284,7 +297,10 @@ export async function adminCustomerSave(customerId: number, fd: FormData) {
   const me = await requireUser();
   const pass = String(fd.get("password") || "");
   if (pass && pass.length < 8) redirect(`/admin/customers/${customerId}?err=pass`);
-  await run("UPDATE customers SET active=? WHERE id=?", [fd.get("active") ? 1 : 0, customerId]);
+  const uid = normUid(String(fd.get("nfc_uid") || ""));
+  if (uid && (uid.length < 8 || uid.length > 20)) redirect(`/admin/customers/${customerId}?err=nfc`);
+  if (uid && (await one("SELECT id FROM customers WHERE nfc_uid=? AND id<>?", [uid, customerId]))) redirect(`/admin/customers/${customerId}?err=nfc_dup`);
+  await run("UPDATE customers SET active=?, email_verified=?, nfc_uid=? WHERE id=?", [fd.get("active") ? 1 : 0, fd.get("email_verified") ? 1 : 0, uid || null, customerId]);
   if (pass) await run("UPDATE customers SET password_hash=? WHERE id=?", [await hashPassword(pass), customerId]);
   await log(me, "update", "customers", customerId, "");
   redirect(`/admin/customers/${customerId}?saved=1`);

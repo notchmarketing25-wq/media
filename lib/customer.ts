@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { one, run } from "./db";
 import { secret } from "./auth";
 
-export type Customer = { id: number; name: string; email: string; phone: string; balance: number; points: number };
+export type Customer = { id: number; name: string; email: string; phone: string; balance: number; points: number; nfc_uid?: string | null; verified?: boolean };
 const COOKIE = "nm_customer", TTL = 60 * 60 * 24 * 30;
 const sign = (d: string) => createHmac("sha256", secret()).update("customer:" + d).digest("base64url");
 
@@ -24,7 +24,7 @@ export async function getCustomer(): Promise<Customer | null> {
   try {
     const { cid, exp } = JSON.parse(Buffer.from(data, "base64url").toString());
     if (!cid || exp < Date.now()) return null;
-    const c = await one<Customer>("SELECT id,name,email,phone,balance,points FROM customers WHERE id=? AND active=1", [cid]);
-    return c ? { ...c, balance: Number(c.balance), points: Number(c.points) } : null;
+    const c = await one<Customer>("SELECT id,name,email,phone,balance,points,nfc_uid,email_verified verified FROM customers WHERE id=? AND active=1", [cid]);
+    return c ? { ...c, balance: Number(c.balance), points: Number(c.points), verified: !!c.verified } : null;
   } catch { return null; }
 }

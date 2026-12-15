@@ -1,6 +1,9 @@
 import { getTiers, remaining } from "@/lib/tickets";
 import { saveTier, deleteTier } from "@/app/admin/actions";
 import { Confirm, inputCls } from "./AdminForms";
+import { AiTiers } from "./AiTools";
+import { aiOn, cfg } from "@/lib/cfg";
+import { one } from "@/lib/db";
 
 const sm = `${inputCls} !py-1.5 text-sm`;
 function F({ label, cls = "", children }: { label: string; cls?: string; children: React.ReactNode }) {
@@ -18,6 +21,9 @@ function Fields({ t }: { t?: Awaited<ReturnType<typeof getTiers>>[number] }) {
       <F label="الوصف (عربي)" cls="md:col-span-3"><input {...off} name="desc_ar" defaultValue={t?.desc_ar ?? ""} placeholder="إيه اللي بتشمله" dir="rtl" className={sm} /></F>
       <F label="أقصى عدد في الطلب"><input {...off} name="max_per_order" type="number" min="1" defaultValue={t?.max_per_order ?? 10} className={sm} /></F>
       <F label="الترتيب"><input {...off} name="sort_order" type="number" defaultValue={0} className={sm} /></F>
+      <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold md:col-span-2"><input type="checkbox" name="seated" defaultChecked={!!t?.seated} className="h-5 w-5 accent-pink" />مقاعد محددة (خريطة مقاعد)</label>
+      <F label="عدد الصفوف"><input {...off} name="seat_rows" type="number" min="0" max="60" defaultValue={t?.seat_rows || ""} placeholder="مثال 10" className={sm} /></F>
+      <F label="مقاعد كل صف"><input {...off} name="seat_cols" type="number" min="0" max="80" defaultValue={t?.seat_cols || ""} placeholder="مثال 20" className={sm} /></F>
       <F label="اللون"><input name="color" type="color" defaultValue={t?.color ?? "#EE1F6F"} className="h-9 w-full rounded-lg bg-transparent" /></F>
       <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold"><input type="checkbox" name="active" defaultChecked={t ? !!t.active : true} className="h-5 w-5 accent-pink" />ظاهرة</label>
     </div>
@@ -26,10 +32,13 @@ function Fields({ t }: { t?: Awaited<ReturnType<typeof getTiers>>[number] }) {
 
 export async function TiersManager({ eventId }: { eventId: number }) {
   const tiers = await getTiers(eventId, false);
+  const ev = await one<{ title_en: string; venue_en: string | null; starts_at: string }>("SELECT title_en,venue_en,starts_at FROM events WHERE id=?", [eventId]);
+  const ai = aiOn(await cfg());
   return (
     <section id="tiers" className="mt-12 rounded-2xl border border-white/10 p-5">
       <h2 className="mb-1 text-xl font-black">🎟️ فئات التذاكر</h2>
-      <p className="mb-5 text-sm text-white/50">كل فئة ليها سعر وكمية. الكمية 0 تعني بدون حد. الحجوزات اللي اتعملت بتفضل محفوظة حتى لو اتخفت الفئة.</p>
+      <p className="mb-5 text-sm text-white/50">كل فئة ليها سعر وكمية. الكمية 0 تعني بدون حد. الحجوزات اللي اتعملت بتفضل محفوظة حتى لو اتخفت الفئة. لو فعّلت «مقاعد محددة» الكمية بتتحسب من (صفوف × مقاعد) والعميل بيختار مقعده من خريطة.</p>
+      {ai && ev && <AiTiers title={ev.title_en} venue={ev.venue_en ?? ""} date={ev.starts_at} />}
       <div className="space-y-4">
         {tiers.map((t) => {
           const left = remaining(t);
@@ -46,7 +55,7 @@ export async function TiersManager({ eventId }: { eventId: number }) {
             </div>
           );
         })}
-        <form action={saveTier.bind(null, eventId, null)} autoComplete="off" className="rounded-xl border border-dashed border-white/25 p-4">
+        <form action={saveTier.bind(null, eventId, null)} data-new-tier autoComplete="off" className="rounded-xl border border-dashed border-white/25 p-4">
           <p className="mb-3 text-sm font-black text-lemon">＋ فئة جديدة</p>
           <Fields />
           <button className="mt-3 rounded-full bg-lemon px-5 py-1.5 text-sm font-black text-ink">إضافة</button>

@@ -5,7 +5,7 @@ type L = Record<Locale, string>;
 type Color = "pink" | "lemon" | "turq";
 export type EventItem = { id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
   gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number;
-  salesStart: string | null; salesEnd: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[] };
+  salesStart: string | null; salesEnd: string | null; organizer: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[] };
 export type NewsItem = { slug: string; title: L; excerpt: L; body: L; date: string; category: L; color: Color; image: string | null };
 export type Ad = { id: number; title: L; text: L; color: Color; image: string | null };
 
@@ -22,7 +22,7 @@ const mapEvent = (r: R): EventItem => ({
   mapUrl: r.map_url, doorsAt: r.doors_at ? iso(r.doors_at) : null, fee: Number(r.fee_per_ticket || 0),
   salesOpen: !!r.sales_open, salesStart: r.sales_start ? iso(r.sales_start) : null, salesEnd: r.sales_end ? iso(r.sales_end) : null,
   priceMin: r.pmin === null || r.pmin === undefined ? null : Number(r.pmin), priceMax: r.pmax === null || r.pmax === undefined ? null : Number(r.pmax),
-  entryRules: pair(r, "entry_rules"), facilities: String(r.facilities || "").split(",").filter(Boolean),
+  organizer: r.organizer || null, entryRules: pair(r, "entry_rules"), facilities: String(r.facilities || "").split(",").filter(Boolean),
 });
 const mapNews = (r: R): NewsItem => ({
   slug: r.slug, title: pair(r, "title"), excerpt: pair(r, "excerpt"), body: pair(r, "body"), date: String(r.published_at).slice(0, 10),
@@ -67,11 +67,11 @@ export async function getSettings(): Promise<Record<string, string>> {
   return s;
 }
 
-export type Pkg = { id: number; name: L; priceMonthly: number; priceYearly: number; benefits: Record<Locale, string[]> };
+export type Pkg = { popular: boolean; id: number; name: L; priceMonthly: number; priceYearly: number; benefits: Record<Locale, string[]> };
 export async function getPackages(): Promise<Pkg[]> {
   const rows = await q<R>("SELECT * FROM sponsor_packages WHERE active=1 ORDER BY sort_order, id");
   const lines = (s: string | null) => String(s || "").split("\n").map((x) => x.trim()).filter(Boolean);
-  return rows.map((r) => ({ id: r.id, name: pair(r, "name"), priceMonthly: Number(r.price_monthly), priceYearly: Number(r.price_yearly), benefits: { en: lines(r.benefits_en || r.benefits_ar), ar: lines(r.benefits_ar || r.benefits_en) } }));
+  return rows.map((r) => ({ id: r.id, popular: !!r.popular, name: pair(r, "name"), priceMonthly: Number(r.price_monthly), priceYearly: Number(r.price_yearly), benefits: { en: lines(r.benefits_en || r.benefits_ar), ar: lines(r.benefits_ar || r.benefits_en) } }));
 }
 export async function getActiveSponsors(): Promise<{ company: string; logo: string }[]> {
   return q<{ company: string; logo: string }>("SELECT company, logo_url logo FROM sponsors WHERE status='active' AND logo_url IS NOT NULL AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>=NOW()) ORDER BY id LIMIT 24");
@@ -88,3 +88,6 @@ export async function getSlides(max = 6): Promise<Slide[]> {
   news.forEach((n) => s.push({ kind: "news", href: `news/${n.slug}`, title: n.title, image: n.image, color: n.color, tag: n.category, date: n.date, place: n.excerpt, price: null, bookable: false }));
   return s.slice(0, max);
 }
+
+// "العنوان — الشرح" => [العنوان, الشرح]
+export const benefitParts = (b: string): [string, string] => { const m = b.split(/\s[—–-]\s/); return [m[0], m.slice(1).join(" — ")]; };

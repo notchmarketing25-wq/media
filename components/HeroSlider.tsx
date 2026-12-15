@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
 import type { Slide } from "@/lib/content";
 
 type Loc = "en" | "ar";
@@ -36,17 +37,17 @@ export function HeroSlider({ slides, l, t }: { slides: Slide[]; l: Loc; t: Recor
                     : <div className={`absolute inset-0 grid place-items-center ${s.color === "pink" ? "bg-pink" : s.color === "lemon" ? "bg-lemon text-ink" : "bg-turq text-ink"} font-display text-4xl font-black`}>NOTCH</div>}
                 </div>
                 <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-black/40 p-6 backdrop-blur md:col-span-2 md:p-8">
-                  <span className={`self-start rounded-full px-3 py-1 text-xs font-black ${chip[s.color]}`}>✦ {s.kind === "event" ? t.event : t.news}{s.tag[l] ? ` · ${s.tag[l]}` : ""}</span>
+                  <span className={`self-start rounded-full px-3 py-1 text-xs font-black ${chip[s.color]}`}><Icon n="sparkles" className="inline h-3.5 w-3.5" /> {s.kind === "event" ? t.event : t.news}{s.tag[l] ? ` · ${s.tag[l]}` : ""}</span>
                   <h2 className="mt-4 font-display text-2xl font-black leading-tight md:text-4xl">{s.title[l]}</h2>
-                  <p className="mt-3 text-sm text-white/70">📅 {fmtDate(s)}</p>
-                  {s.place[l] && <p className="mt-1 line-clamp-2 text-sm text-white/70">{s.kind === "event" ? "📍 " : ""}{s.place[l]}</p>}
+                  <p className="mt-3 flex items-center gap-2 text-sm text-white/70"><Icon n="calendar" className="h-4 w-4 shrink-0 text-turq" />{fmtDate(s)}</p>
+                  {s.place[l] && <p className="mt-1 flex items-start gap-2 text-sm text-white/70">{s.kind === "event" && <Icon n="pin" className="mt-0.5 h-4 w-4 shrink-0 text-turq" />}<span className="line-clamp-2">{s.place[l]}</span></p>}
                   {s.price && (
                     <p className="mt-4 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold">
                       {t.price}: <span className="text-lemon">{s.price.min === s.price.max ? Number(s.price.min).toLocaleString("en-US") : `${Number(s.price.min).toLocaleString("en-US")} – ${Number(s.price.max).toLocaleString("en-US")}`} {t.egp}</span>
                     </p>
                   )}
                   <div className="mt-6 flex flex-wrap items-center gap-3">
-                    {s.kind === "event" && s.bookable && <Link tabIndex={k === i ? 0 : -1} href={`/${l}/${s.href}#tickets`} className="rounded-full bg-pink px-6 py-2.5 font-black">🎟️ {t.book}</Link>}
+                    {s.kind === "event" && s.bookable && <Link tabIndex={k === i ? 0 : -1} href={`/${l}/${s.href}#tickets`} className="inline-flex items-center gap-2 rounded-full bg-pink px-6 py-2.5 font-black"><Icon n="ticket" className="h-5 w-5" />{t.book}</Link>}
                     <Link tabIndex={k === i ? 0 : -1} href={`/${l}/${s.href}`} className="rounded-full border border-white/30 px-6 py-2.5 font-black hover:border-lemon hover:text-lemon">{s.kind === "news" ? t.read : t.details}</Link>
                   </div>
                 </div>
@@ -57,11 +58,11 @@ export function HeroSlider({ slides, l, t }: { slides: Slide[]; l: Loc; t: Recor
       </div>
       {n > 1 && (
         <div className="mt-4 flex items-center justify-center gap-3" dir="ltr">
-          <button type="button" onClick={() => go(-1)} aria-label={t.prev} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 hover:border-lemon">‹</button>
+          <button type="button" onClick={() => go(-1)} aria-label={t.prev} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 hover:border-lemon"><Icon n="chevronL" className="h-5 w-5" /></button>
           <div className="flex gap-2">
             {slides.map((s, k) => <button key={s.href} type="button" onClick={() => setI(k)} aria-label={`${k + 1}`} className={`h-2 rounded-full transition-all ${k === i ? "w-8 bg-pink" : "w-2 bg-white/30"}`} />)}
           </div>
-          <button type="button" onClick={() => go(1)} aria-label={t.next} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 hover:border-lemon">›</button>
+          <button type="button" onClick={() => go(1)} aria-label={t.next} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 hover:border-lemon"><Icon n="chevron" className="h-5 w-5" /></button>
         </div>
       )}
     </section>

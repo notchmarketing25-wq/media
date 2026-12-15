@@ -21,7 +21,7 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
   const expired = o.status === "pending" && new Date(o.hold_expires_at.replace(" ", "T") + "Z") < new Date();
   const status = expired ? "expired" : o.status;
   const items = await q<{ tier_name: string; qty: number; unit_price: number }>("SELECT tier_name,qty,unit_price FROM order_items WHERE order_id=?", [o.id]);
-  const tickets = status === "paid" ? await q<{ code: string; tier_name: string; voided: number }>("SELECT code,tier_name,voided FROM tickets WHERE order_id=? AND voided=0", [o.id]) : [];
+  const tickets = status === "paid" ? await q<{ code: string; tier_name: string; voided: number; seat_label: string | null }>("SELECT code,tier_name,voided,seat_label FROM tickets WHERE order_id=? AND voided=0", [o.id]) : [];
   const wa = (await getSettings()).whatsapp;
   const info = (l === "ar" ? o.payment_info_ar : o.payment_info_en) || o.payment_info_en || o.payment_info_ar;
   const online = o.payment_method === "fawaterk";
@@ -63,7 +63,7 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
             {tickets.map((tk) => (
               <div key={tk.code} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                 <Qr code={tk.code} size={128} />
-                <div><p className="font-black">{tk.tier_name}</p><p className="text-sm text-white/60">{o.name}</p><p className="mt-1 font-mono text-xs text-white/40" dir="ltr">{tk.code}</p></div>
+                <div><p className="font-black">{tk.tier_name}{tk.seat_label ? ` · ${str(l).acc.seat} ${tk.seat_label}` : ""}</p><p className="text-sm text-white/60">{o.name}</p><p className="mt-1 font-mono text-xs text-white/40" dir="ltr">{tk.code}</p></div>
               </div>
             ))}
           </div>
