@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { logout } from "../actions";
 import { resources } from "@/lib/resources";
 import { one } from "@/lib/db";
+import { MobileTables } from "@/components/MobileTables";
 import { AdminNav, type NavGroup } from "@/components/AdminNav";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -29,6 +30,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen lg:flex">
       <AdminNav groups={groups} user={{ name: user.name, role: user.role }} logoutAction={logout} />
+      <MobileTables />
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-10"><div className="mx-auto w-full max-w-[1400px]">{children}</div></main>
     </div>
   );
