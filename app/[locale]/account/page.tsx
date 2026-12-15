@@ -12,6 +12,8 @@ import { ProfileForm, TopupForm, TransferForm } from "@/components/CustomerForms
 import { Icon } from "@/components/Icon";
 import { getSettings } from "@/lib/content";
 import { Confirm } from "@/components/AdminForms";
+import { AccountTabs, type AccTab } from "@/components/AccountTabs";
+import { NfcCard } from "@/components/NfcCard";
 import { cancelMyOrder, logoutCustomer } from "../../customer-actions";
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -39,20 +41,79 @@ export default async function Account({ params, searchParams }: { params: Promis
   const upcoming = tickets.filter((x) => x.upcoming), past = tickets.filter((x) => !x.upcoming);
   const card = "rounded-2xl border border-white/10 bg-white/[0.03] p-5";
   const acctNo = 100000 + me.id, wa = (await getSettings()).whatsapp;
-  const menu = [["ticket", t.myTickets, "#tickets", ""], ["file", t.myOrders, "#orders", ""], ["wallet", t.walletLoyalty, "#wallet", money(me.balance, l)], ["card", t.nfcCard, "#nfc", me.nfc_uid ? t.linked : t.requestCard]] as const;
   const uid = me.nfc_uid ? (me.nfc_uid.match(/.{1,4}/g) ?? []).join(" ") : "";
   const cardMsg = encodeURIComponent(`${t.contactForCard} — ${t.yourAccountNo}: ${acctNo}`);
+  const tabs: AccTab[] = [
+    { id: "tickets", label: t.myTickets.replace(" (QR)", ""), icon: "ticket", count: upcoming.length, node: (
+      <div>
+        {upcoming.length === 0 && <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-white/50">{t.noTickets}</p>}
+        <div className="grid gap-4 md:grid-cols-2">
+          {upcoming.map((k) => (
+            <div key={k.id} className={card}>
+              <div className="flex items-center gap-4">
+                <Qr code={k.code} size={120} />
+                <div className="min-w-0"><p className="font-black">{title(k)}</p><p className="text-sm text-white/60">{fmt(k.starts_at.replace(" ", "T"), l)}</p><p className="mt-1 text-sm font-bold text-lemon">{k.tier_name}{k.seat_label ? ` · ${t.seat} ${k.seat_label}` : ""}</p><p className="font-mono text-xs text-white/40" dir="ltr">{k.code}</p></div>
+              </div>
+              {k.can_transfer ? <TransferForm locale={l} ticketId={k.id} t={t as unknown as Record<string, string>} errors={errs} /> : null}
+            </div>
+          ))}
+        </div>
+        {past.length > 0 && <><h2 className="mb-3 mt-10 font-black">{t.past}</h2><ul className="space-y-1 text-sm text-white/60">{past.map((k) => <li key={k.id}>{title(k)} · {k.tier_name} · {fmt(k.starts_at.replace(" ", "T"), l)}</li>)}</ul></>}
+      </div>) },
+    { id: "orders", label: t.orders, icon: "file", count: orders.length, node: (
+      <div className="space-y-3">
+        {orders.length === 0 && <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-white/50">{t.noOrders}</p>}
+        {orders.map((o) => (
+          <div key={o.id} className={`${card} flex flex-wrap items-center gap-4`}>
+            <div className="min-w-0 flex-1"><p className="font-black">{title(o)}</p><p className="text-sm text-white/50">{o.status} · {money(o.total, l)} · <span dir="ltr" className="font-mono">{o.code}</span></p></div>
+            <Link href={`/${l}/order/${o.code}`} className="text-sm font-bold text-turq">{t.viewOrder}</Link>
+            {o.can_cancel ? <Confirm action={cancelMyOrder.bind(null, l, o.id)} label={t.cancel} message={t.cancelConfirm} /> : null}
+          </div>
+        ))}
+      </div>) },
+    { id: "wallet", label: t.walletLoyalty, icon: "wallet", node: (
+      <div className="grid gap-8 md:grid-cols-2">
+        <div><h2 className="mb-1 font-black">{t.walletTx}</h2>{sp.topup && <p className="mb-2 rounded-xl bg-turq p-3 text-sm font-bold text-ink">{t.msgTopup}</p>}{fawaterkEnabled() && <div className="mb-4 rounded-2xl border border-white/10 p-4"><p className="text-sm font-black">{t.topupTitle}</p><TopupForm locale={l} t={t as unknown as Record<string, string>} errors={errs} /></div>}<p className="mb-3 text-xs text-white/40">{t.pointsHint}</p>{wtx.length === 0 ? <p className="text-sm text-white/40">{t.none}</p> : <ul className="space-y-1 text-sm">{wtx.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="text-white/70">{(t.tx as Record<string, string>)[x.type]} <span className="text-white/30">· {x.created_at.slice(0, 10)}</span></span><b className={Number(x.amount) < 0 ? "text-pink" : "text-turq"} dir="ltr">{Number(x.amount) > 0 ? "+" : ""}{Number(x.amount)}</b></li>)}</ul>}</div>
+        <div><h2 className="mb-3 font-black">{t.pointsTx}</h2>{ptx.length === 0 ? <p className="text-sm text-white/40">{t.none}</p> : <ul className="space-y-1 text-sm">{ptx.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="text-white/70">{(t.pt as Record<string, string>)[x.reason] ?? x.reason} <span className="text-white/30">· {x.created_at.slice(0, 10)}</span></span><b className={x.points < 0 ? "text-pink" : "text-turq"} dir="ltr">{x.points > 0 ? "+" : ""}{x.points}</b></li>)}</ul>}</div>
+      </div>) },
+    { id: "nfc", label: t.nfcCard, icon: "card", node: (
+      <div className="grid items-center gap-8 lg:grid-cols-2">
+        <NfcCard uid={uid} holder={me.name} acctNo={acctNo} linked={!!me.nfc_uid} locale={l} labels={{ uid: t.cardUid, holder: t.cardHolder, linked: t.linked, unlinked: t.unlinked, tap: l === "ar" ? "المس للدخول" : "TAP TO ENTER", acct: t.accountNo }} />
+        <div>
+          <h2 className="font-display text-2xl font-black">{t.nfcTitle}</h2>
+          <p className="mt-1 text-white/60">{t.nfcSub}</p>
+          <div className={`${card} mt-5`}>
+            <p className="text-sm font-bold text-white/60">{t.yourAccountNo}</p><p className="font-mono text-3xl font-black text-turq" dir="ltr">{acctNo}</p>
+            <p className="mt-3 text-sm text-white/50">{t.nfcHow}</p>
+            {!me.nfc_uid && wa && <a href={`https://wa.me/${wa}?text=${cardMsg}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-pink px-6 py-3 font-black"><Icon n="headset" className="h-5 w-5" />{t.contactForCard}</a>}
+          </div>
+        </div>
+      </div>) },
+    { id: "profile", label: t.editProfile, icon: "user", node: (
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className={`${card} lg:col-span-3`}>
+          <h2 className="font-display text-xl font-black">{t.editProfile}</h2>
+          <p className="mb-5 mt-1 text-sm text-white/50">{t.editHint}</p>
+          <ProfileForm locale={l} me={{ name: me.name, phone: me.phone, email: me.email }} t={t as unknown as Record<string, string>} errors={errs} />
+        </div>
+        <div className={`${card} !p-2 lg:col-span-2 self-start`}>
+          {wa && <a href={`https://wa.me/${wa}`} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-turq"><Icon n="headset" /></span><span className="flex-1 font-bold">{t.support}</span></a>}
+          <Link href={`/${l === "ar" ? "en" : "ar"}/account`} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-turq"><Icon n="globe" /></span><span className="flex-1 font-bold">{t.language}</span><span className="rounded-full bg-turq/15 px-3 py-1 text-xs font-bold text-turq">{l === "ar" ? "English" : "العربية"}</span></Link>
+          <form action={logoutCustomer.bind(null, l)}><button className="flex w-full items-center gap-3 rounded-xl p-3 text-start hover:bg-white/5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-pink/15 text-pink"><Icon n="logout" /></span><span className="flex-1 font-bold text-pink">{t.logoutBtn}</span></button></form>
+        </div>
+      </div>) },
+  ];
   return (
     <section className="py-10">
       <div className="rounded-3xl bg-gradient-to-br from-pink to-pink/60 p-6 md:p-8">
         <div className="flex flex-wrap items-center gap-5">
           <div className="grid h-16 w-16 place-items-center rounded-2xl bg-white/20 font-display text-3xl font-black">{me.name.slice(0, 1).toUpperCase()}</div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[10rem] flex-1 basis-40">
             <h1 className="font-display text-2xl font-black md:text-3xl">{me.name}</h1>
             <p className="truncate text-sm font-bold opacity-90" dir="ltr">{me.email}</p>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-bold opacity-90">{t.accountNo}: <span dir="ltr" className="font-mono">{acctNo}</span>{me.verified && <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 text-xs"><Icon n="check" className="h-3 w-3" />{t.verifiedBadge}</span>}</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex w-full gap-3 md:w-auto">
             <div className="rounded-2xl bg-black/20 px-4 py-2"><p className="text-xs font-bold opacity-80">{t.wallet}</p><p className="text-lg font-black">{money(me.balance, l)}</p></div>
             <div className="rounded-2xl bg-black/20 px-4 py-2"><p className="text-xs font-bold opacity-80">{t.points}</p><p className="text-lg font-black">{me.points}</p></div>
           </div>
@@ -62,78 +123,7 @@ export default async function Account({ params, searchParams }: { params: Promis
       {sp.transferred && <p className="mt-4 rounded-xl bg-turq p-3 font-bold text-ink">{t.msgTransferred} {sp.transferred}</p>}
       {sp.err && <p className="mt-4 rounded-xl bg-pink/20 p-3 font-bold text-pink">{errs[sp.err] ?? errs.INVALID}</p>}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-5">
-        <div className={`${card} lg:col-span-3`}>
-          <h2 className="font-display text-xl font-black">{t.editProfile}</h2>
-          <p className="mb-5 mt-1 text-sm text-white/50">{t.editHint}</p>
-          <ProfileForm locale={l} me={{ name: me.name, phone: me.phone, email: me.email }} t={t as unknown as Record<string, string>} errors={errs} />
-        </div>
-        <div className="space-y-4 lg:col-span-2">
-          <div className={`${card} !p-2`}>
-            {menu.map(([ic, label, href, hint]) => (
-              <a key={href} href={href} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-turq"><Icon n={ic} /></span>
-                <span className="flex-1 font-bold">{label}</span>
-                {hint && <span className="text-xs font-bold text-turq">{hint}</span>}
-                <Icon n={l === "ar" ? "chevronL" : "chevron"} className="h-4 w-4 text-white/40" />
-              </a>
-            ))}
-            {wa && <a href={`https://wa.me/${wa}`} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-turq"><Icon n="headset" /></span><span className="flex-1 font-bold">{t.support}</span><Icon n={l === "ar" ? "chevronL" : "chevron"} className="h-4 w-4 text-white/40" /></a>}
-          </div>
-          <div className={`${card} !p-2`}>
-            <Link href={`/${l === "ar" ? "en" : "ar"}/account`} className="flex items-center gap-3 rounded-xl p-3 hover:bg-white/5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-turq"><Icon n="globe" /></span><span className="flex-1 font-bold">{t.language}</span><span className="rounded-full bg-turq/15 px-3 py-1 text-xs font-bold text-turq">{l === "ar" ? "العربية" : "English"}</span></Link>
-            <form action={logoutCustomer.bind(null, l)}><button className="flex w-full items-center gap-3 rounded-xl p-3 text-start hover:bg-white/5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-pink/15 text-pink"><Icon n="logout" /></span><span className="flex-1 font-bold text-pink">{t.logoutBtn}</span></button></form>
-          </div>
-        </div>
-      </div>
-
-      <h2 id="tickets" className="mb-4 mt-12 scroll-mt-24 font-display text-2xl font-black">{t.upcoming}</h2>
-      {upcoming.length === 0 && <p className="text-white/50">{t.noTickets}</p>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {upcoming.map((k) => (
-          <div key={k.id} className={card}>
-            <div className="flex items-center gap-4">
-              <Qr code={k.code} size={120} />
-              <div className="min-w-0"><p className="font-black">{title(k)}</p><p className="text-sm text-white/60">{fmt(k.starts_at.replace(" ", "T"), l)}</p><p className="mt-1 text-sm font-bold text-lemon">{k.tier_name}{k.seat_label ? ` · ${t.seat} ${k.seat_label}` : ""}</p><p className="font-mono text-xs text-white/40" dir="ltr">{k.code}</p></div>
-            </div>
-            {k.can_transfer ? <TransferForm locale={l} ticketId={k.id} t={t as unknown as Record<string, string>} errors={errs} /> : null}
-          </div>
-        ))}
-      </div>
-      {past.length > 0 && <><h2 className="mb-3 mt-10 font-black">{t.past}</h2><ul className="space-y-1 text-sm text-white/60">{past.map((k) => <li key={k.id}>{title(k)} · {k.tier_name} · {fmt(k.starts_at.replace(" ", "T"), l)}</li>)}</ul></>}
-
-      <h2 id="orders" className="mb-4 mt-12 scroll-mt-24 font-display text-2xl font-black">{t.orders}</h2>
-      {orders.length === 0 && <p className="text-white/50">{t.noOrders}</p>}
-      <div className="space-y-3">
-        {orders.map((o) => (
-          <div key={o.id} className={`${card} flex flex-wrap items-center gap-4`}>
-            <div className="min-w-0 flex-1"><p className="font-black">{title(o)}</p><p className="text-sm text-white/50">{o.status} · {money(o.total, l)} · <span dir="ltr" className="font-mono">{o.code}</span></p></div>
-            <Link href={`/${l}/order/${o.code}`} className="text-sm font-bold text-turq">{t.viewOrder}</Link>
-            {o.can_cancel ? <Confirm action={cancelMyOrder.bind(null, l, o.id)} label={t.cancel} message={t.cancelConfirm} /> : null}
-          </div>
-        ))}
-      </div>
-
-      <div id="wallet" className="mt-12 grid scroll-mt-24 gap-8 md:grid-cols-2">
-        <div><h2 className="mb-1 font-black">{t.walletTx}</h2>{sp.topup && <p className="mb-2 rounded-xl bg-turq p-3 text-sm font-bold text-ink">{t.msgTopup}</p>}{fawaterkEnabled() && <div className="mb-4 rounded-2xl border border-white/10 p-4"><p className="text-sm font-black">{t.topupTitle}</p><TopupForm locale={l} t={t as unknown as Record<string, string>} errors={errs} /></div>}<p className="mb-3 text-xs text-white/40">{t.pointsHint}</p>{wtx.length === 0 ? <p className="text-sm text-white/40">{t.none}</p> : <ul className="space-y-1 text-sm">{wtx.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="text-white/70">{(t.tx as Record<string, string>)[x.type]} <span className="text-white/30">· {x.created_at.slice(0, 10)}</span></span><b className={Number(x.amount) < 0 ? "text-pink" : "text-turq"} dir="ltr">{Number(x.amount) > 0 ? "+" : ""}{Number(x.amount)}</b></li>)}</ul>}</div>
-        <div><h2 className="mb-3 font-black">{t.pointsTx}</h2>{ptx.length === 0 ? <p className="text-sm text-white/40">{t.none}</p> : <ul className="space-y-1 text-sm">{ptx.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="text-white/70">{(t.pt as Record<string, string>)[x.reason] ?? x.reason} <span className="text-white/30">· {x.created_at.slice(0, 10)}</span></span><b className={x.points < 0 ? "text-pink" : "text-turq"} dir="ltr">{x.points > 0 ? "+" : ""}{x.points}</b></li>)}</ul>}</div>
-      </div>
-
-      <div id="nfc" className="mt-14 scroll-mt-24">
-        <h2 className="font-display text-2xl font-black">{t.nfcTitle}</h2>
-        <p className="mb-5 text-white/60">{t.nfcSub}</p>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-turq/80 via-turq/50 to-pink/70 p-7 text-ink md:p-10">
-          <div className="flex items-start justify-between"><Icon n="nfc" className="h-9 w-9" /><span className="flex items-center gap-2 font-display text-sm font-black tracking-widest" dir="ltr">NOTCH NFC PASS <Icon n="card" className="h-6 w-6" /></span></div>
-          <p className="mt-8 text-sm font-bold opacity-80">{t.cardUid}</p>
-          <p className="mt-1 font-mono text-2xl font-black tracking-[0.2em] md:text-3xl" dir="ltr">{uid || "---- ---- ----"}</p>
-          <div className="mt-8 flex items-end justify-between"><span className="rounded-full bg-black/25 px-4 py-1.5 text-sm font-black text-white">{me.nfc_uid ? t.linked : t.unlinked}</span><div className="text-end"><p className="text-xs font-bold opacity-70">{t.cardHolder}</p><p className="font-black">{me.name}</p></div></div>
-        </div>
-        <div className={`${card} mt-4 flex flex-wrap items-center justify-between gap-4`}>
-          <div><p className="text-sm font-bold text-white/60">{t.yourAccountNo}</p><p className="font-mono text-3xl font-black text-turq" dir="ltr">{acctNo}</p></div>
-          {!me.nfc_uid && wa && <a href={`https://wa.me/${wa}?text=${cardMsg}`} className="inline-flex items-center gap-2 rounded-full bg-pink px-6 py-3 font-black"><Icon n="headset" className="h-5 w-5" />{t.contactForCard}</a>}
-          <p className="w-full text-sm text-white/50">{t.nfcHow}</p>
-        </div>
-      </div>
+      <AccountTabs tabs={tabs} initial={sp.topup ? "wallet" : undefined} />
     </section>
   );
 }
