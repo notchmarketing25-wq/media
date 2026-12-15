@@ -117,6 +117,17 @@ const SCHEMA = [
     id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, tier_id INT NOT NULL, code VARCHAR(16) NOT NULL UNIQUE,
     tier_name VARCHAR(160) NOT NULL, holder_name VARCHAR(160), voided TINYINT(1) NOT NULL DEFAULT 0,
     checked_in_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (order_id))`,
+  `CREATE TABLE IF NOT EXISTS auth_tokens (
+    id INT AUTO_INCREMENT PRIMARY KEY, customer_id INT NOT NULL, kind ENUM('verify','reset') NOT NULL, token_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL, used_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (token_hash), INDEX (customer_id))`,
+  `CREATE TABLE IF NOT EXISTS mail_log (
+    id INT AUTO_INCREMENT PRIMARY KEY, channel VARCHAR(20) NOT NULL, recipient VARCHAR(190) NOT NULL, subject VARCHAR(255),
+    ok TINYINT(1) NOT NULL DEFAULT 0, error VARCHAR(500), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (created_at))`,
+  `CREATE TABLE IF NOT EXISTS seats (
+    id INT AUTO_INCREMENT PRIMARY KEY, event_id INT NOT NULL, tier_id INT NOT NULL, label VARCHAR(12) NOT NULL, row_no INT NOT NULL, col_no INT NOT NULL,
+    blocked TINYINT(1) NOT NULL DEFAULT 0, UNIQUE KEY uq_seat (tier_id,row_no,col_no), INDEX (event_id))`,
+  `CREATE TABLE IF NOT EXISTS order_seats (
+    id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, seat_id INT NOT NULL, INDEX (order_id), INDEX (seat_id))`,
   `CREATE TABLE IF NOT EXISTS activity (
     id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NULL, user_name VARCHAR(120), action VARCHAR(40) NOT NULL,
     entity VARCHAR(40) NOT NULL, entity_id INT NULL, label VARCHAR(255), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -126,6 +137,10 @@ const SCHEMA = [
 async function addCol(pool: Pool, table: string, col: string, ddl: string) {
   const [r] = await pool.query<RowDataPacket[]>("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?", [table, col]);
   if (!r.length) await pool.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${col}\` ${ddl}`);
+}
+async function addUnique(pool: Pool, table: string, name: string, col: string) {
+  const [r] = await pool.query<RowDataPacket[]>("SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME=?", [table, name]);
+  if (!r.length) await pool.query(`ALTER TABLE \`${table}\` ADD UNIQUE KEY \`${name}\` (\`${col}\`)`);
 }
 async function makeNullable(pool: Pool, table: string, col: string, type: string) {
   const [r] = await pool.query<RowDataPacket[]>("SELECT IS_NULLABLE n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?", [table, col]);
@@ -146,6 +161,13 @@ async function migrate(pool: Pool) {
   for (const [c, d] of [["customer_id", "INT NULL"], ["discount", "DECIMAL(10,2) NOT NULL DEFAULT 0"], ["points_used", "INT NOT NULL DEFAULT 0"], ["points_earned", "INT NOT NULL DEFAULT 0"], ["source", "VARCHAR(20) NOT NULL DEFAULT 'web'"]] as [string, string][]) await addCol(pool, "orders", c, d);
   await addCol(pool, "tickets", "customer_id", "INT NULL");
   for (const [c, d] of [["allow_self_cancel", "TINYINT(1) NOT NULL DEFAULT 1"], ["cancel_hours", "INT NOT NULL DEFAULT 24"], ["allow_transfer", "TINYINT(1) NOT NULL DEFAULT 1"], ["transfer_hours", "INT NOT NULL DEFAULT 1"]] as [string, string][]) await addCol(pool, "events", c, d);
+  for (const [c, d] of [["google_id", "VARCHAR(64) NULL"], ["email_verified", "TINYINT(1) NOT NULL DEFAULT 1"], ["nfc_uid", "VARCHAR(40) NULL"]] as [string, string][]) await addCol(pool, "customers", c, d);
+  await addUnique(pool, "customers", "uq_google", "google_id"); await addUnique(pool, "customers", "uq_nfc", "nfc_uid");
+  await addCol(pool, "orders", "delivered_at", "DATETIME NULL");
+  await addCol(pool, "events", "organizer", "VARCHAR(190) NULL");
+  for (const [c, d] of [["seated", "TINYINT(1) NOT NULL DEFAULT 0"], ["seat_rows", "INT NOT NULL DEFAULT 0"], ["seat_cols", "INT NOT NULL DEFAULT 0"]] as [string, string][]) await addCol(pool, "ticket_tiers", c, d);
+  await addCol(pool, "tickets", "seat_label", "VARCHAR(12) NULL");
+  await addCol(pool, "sponsor_packages", "popular", "TINYINT(1) NOT NULL DEFAULT 0");
   for (const [c, d] of [["entry_rules_en", "TEXT NULL"], ["entry_rules_ar", "TEXT NULL"], ["facilities", "VARCHAR(255) NULL"]] as [string, string][]) await addCol(pool, "events", c, d);
 }
 

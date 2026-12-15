@@ -1,3 +1,4 @@
+import { cfg, captchaKey } from "@/lib/cfg";
 import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
 import { bg } from "@/components/ui";
@@ -22,7 +23,7 @@ export default async function Advertise({ params }: { params: Promise<{ locale: 
         ))}
       </div>
       {wa && <a href={`https://wa.me/${wa}?text=${encodeURIComponent(a.msg)}`} className="mt-10 inline-block rounded-full bg-pink px-7 py-3 font-black">{a.cta}</a>}
-      <LeadForm f={a.form} />
+      <LeadForm f={a.form} captcha={captchaKey(await cfg())} />
     </section>
   );
 }

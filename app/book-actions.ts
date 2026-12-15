@@ -5,6 +5,7 @@ import { one, run } from "@/lib/db";
 import { closeOrder, createOrder } from "@/lib/tickets";
 import { createInvoice } from "@/lib/fawaterk";
 import { getCustomer } from "@/lib/customer";
+import { scheduleDelivery } from "@/lib/deliver";
 
 export async function createOrderAction(slug: string, locale: string, _prev: unknown, fd: FormData): Promise<{ error: string } | null> {
   const loc = locale === "ar" ? "ar" : "en";
@@ -39,5 +40,6 @@ export async function createOrderAction(slug: string, locale: string, _prev: unk
     }
     redirect(url);
   }
+  if (res.status === "paid") { const o = await one<{ id: number }>("SELECT id FROM orders WHERE code=?", [res.code]); if (o) await scheduleDelivery(o.id); }
   redirect(`/${loc}/order/${res.code}`);
 }

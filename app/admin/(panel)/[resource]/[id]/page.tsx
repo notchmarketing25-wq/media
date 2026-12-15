@@ -7,6 +7,7 @@ import { PageHead } from "@/components/admin";
 import { ResourceForm } from "@/components/AdminForms";
 import { TiersManager } from "@/components/TiersManager";
 import { Flash } from "@/components/admin";
+import { aiOn, cfg } from "@/lib/cfg";
 import { SponsorExtras } from "@/components/SponsorExtras";
 
 export default async function EditPage({ params, searchParams }: { params: Promise<{ resource: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -46,7 +47,7 @@ export default async function EditPage({ params, searchParams }: { params: Promi
       </PageHead>
       <Flash sp={sp} />
       {sp.err === "tier_name" && <p className="mb-4 font-bold text-pink">اسم الفئة مطلوب</p>}
-      <ResourceForm resKey={r.key} id={isNew ? null : nid} fields={fields} values={values} lookups={lookups} />
+      <ResourceForm resKey={r.key} id={isNew ? null : nid} fields={fields} values={values} lookups={lookups} ai={aiOn(await cfg())} />
       {r.key === "sponsors" && !isNew && <SponsorExtras token={String(values.access_token ?? "")} assets={String(values.assets ?? "")} />}
       {r.key === "events" && (isNew ? <p className="mt-10 rounded-2xl border border-dashed border-white/20 p-5 text-sm text-white/50">🎟️ احفظ الفعالية الأول، وبعدها هتظهر هنا إضافة فئات التذاكر (Regular / VIP…).</p> : <TiersManager eventId={nid} />)}
     </>

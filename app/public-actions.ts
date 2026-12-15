@@ -1,9 +1,11 @@
 "use server";
 import { one, run } from "@/lib/db";
 import { genCode } from "@/lib/tickets";
+import { captchaOk } from "@/lib/captcha";
 
 export async function submitSponsorLead(_: unknown, fd: FormData): Promise<{ ok?: boolean; error?: boolean }> {
   if (String(fd.get("website") || "")) return { ok: true }; // honeypot
+  if (!(await captchaOk(fd))) return { error: true };
   const company = String(fd.get("company") || "").trim().slice(0, 190);
   const contact = String(fd.get("contact") || "").trim().slice(0, 160);
   const phone = String(fd.get("phone") || "").trim().slice(0, 60);

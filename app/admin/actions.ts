@@ -12,6 +12,10 @@ import { checkIn, closeOrder, createBoxOffice, markPaid, refundToWallet, type Ch
 type St = { error?: string; ok?: string } | null;
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 const attempts = new Map<string, { n: number; t: number }>();
+import { deliverOrder, scheduleDelivery } from "@/lib/deliver";
+import { siteOrigin } from "@/lib/origin";
+import { captchaOk } from "@/lib/captcha";
+import { FLAG_KEYS, SECRET_KEYS, TEXT_KEYS } from "@/lib/cfg";
 const SETTING_KEYS = ["loyalty_earn_pct", "hold_hours", "site_name", "whatsapp", "email", "instagram", "facebook", "tiktok", "x", "youtube"];
 
 export async function login(_: unknown, fd: FormData): Promise<St> {
@@ -111,7 +115,11 @@ export async function setStatus(key: string, id: number, status: string) {
 
 export async function saveSettings(fd: FormData) {
   const user = await requireUser("admin");
-  for (const k of SETTING_KEYS) await run("INSERT INTO settings (k,v) VALUES (?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)", [k, String(fd.get(k) ?? "").trim()]);
+  const put = (k: string, v: string) => run("INSERT INTO settings (k,v) VALUES (?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)", [k, v]);
+  for (const k of SETTING_KEYS) await put(k, String(fd.get(k) ?? "").trim());
+  for (const k of TEXT_KEYS) if (fd.has(k)) await put(k, String(fd.get(k) ?? "").trim());
+  for (const k of FLAG_KEYS) if (fd.has("f_" + k)) await put(k, fd.get(k) ? "1" : "0");
+  for (const k of SECRET_KEYS) { const v = String(fd.get(k) ?? "").trim(); if (v) await put(k, v); if (fd.get("clear_" + k)) await put(k, ""); } // فاضي = سيب القيمة القديمة
   await log(user, "update", "settings", null, "settings");
   revalidatePath("/", "layout");
   redirect("/admin/settings?saved=1");
@@ -174,6 +182,7 @@ export async function deleteLead(id: number) {
 
 export async function submitLead(_: unknown, fd: FormData): Promise<{ ok?: boolean; error?: boolean }> {
   if (String(fd.get("website") || "")) return { ok: true }; // honeypot
+  if (!(await captchaOk(fd))) return { error: true };
   const name = String(fd.get("name") || "").trim().slice(0, 160);
   const phone = String(fd.get("phone") || "").trim().slice(0, 60);
   const message = String(fd.get("message") || "").trim().slice(0, 2000);
@@ -213,6 +222,7 @@ export async function orderAction(orderId: number, action: "paid" | "cancelled" 
   if (action === "paid") {
     const r = await markPaid(orderId, { note: `Marked paid by ${me.name}` });
     if (!r.ok) redirect(`/admin/orders/${orderId}?err=${r.error}`);
+    await scheduleDelivery(orderId);
   } else if (action === "wallet_full" || action === "wallet_net") {
     const r = await refundToWallet(orderId, action === "wallet_full");
     if (!r.ok) redirect(`/admin/orders/${orderId}?err=${r.error}`);
@@ -278,4 +288,11 @@ export async function adminCustomerSave(customerId: number, fd: FormData) {
   if (pass) await run("UPDATE customers SET password_hash=? WHERE id=?", [await hashPassword(pass), customerId]);
   await log(me, "update", "customers", customerId, "");
   redirect(`/admin/customers/${customerId}?saved=1`);
+}
+
+export async function resendTickets(orderId: number) {
+  const me = await requireUser();
+  const r = await deliverOrder(orderId, await siteOrigin(), true);
+  await log(me, "resend", "orders", orderId, `email:${r.email} wa:${r.whatsapp}`);
+  redirect(`/admin/orders/${orderId}?${r.email || r.whatsapp ? "saved=1" : "err=DELIVERY"}`);
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { one, run } from "@/lib/db";
 import { verifyHash } from "@/lib/fawaterk";
 import { markPaid } from "@/lib/tickets";
+import { scheduleDelivery } from "@/lib/deliver";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,6 @@ export async function POST(req: Request) {
 
   if (!verified || !order) return NextResponse.json({ ok: false }, { status: verified ? 404 : 401 });
   const status = String(p.invoice_status ?? p.status ?? "").toLowerCase();
-  if (status === "paid") await markPaid(order.id, { force: true, note: `Fawaterk paid (invoice ${p.invoice_id}, ref ${p.referenceNumber ?? "-"})` });
+  if (status === "paid") { await markPaid(order.id, { force: true, note: `Fawaterk paid (invoice ${p.invoice_id}, ref ${p.referenceNumber ?? "-"})` }); await scheduleDelivery(order.id); }
   return NextResponse.json({ ok: true });
 }

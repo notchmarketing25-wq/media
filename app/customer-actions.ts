@@ -5,6 +5,9 @@ import { one, run } from "@/lib/db";
 import { endCustomerSession, getCustomer, startCustomerSession } from "@/lib/customer";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { selfCancel, transferTicket } from "@/lib/account";
+import { captchaOk } from "@/lib/captcha";
+import { cfg, mailOn, on } from "@/lib/cfg";
+import { consumeToken, sendReset, sendVerification } from "@/lib/authmail";
 
 type St = { error?: string; ok?: string } | null;
 const attempts = new Map<string, { n: number; t: number }>();
@@ -16,10 +19,13 @@ export async function registerCustomer(locale: string, _: unknown, fd: FormData)
   const name = String(fd.get("name") || "").trim().slice(0, 160), email = String(fd.get("email") || "").trim().toLowerCase().slice(0, 190);
   const phone = String(fd.get("phone") || "").replace(/[^\d+]/g, "").slice(0, 30), pass = String(fd.get("password") || "");
   if (String(fd.get("website") || "")) return null;
+  if (!(await captchaOk(fd))) return { error: "CAPTCHA" };
   if (!name || !/^\S+@\S+\.\S+$/.test(email) || phone.length < 8) return { error: "INVALID" };
   if (pass.length < 8) return { error: "WEAK" };
   if (await one("SELECT id FROM customers WHERE email=?", [email])) return { error: "EXISTS" };
-  const r = await run("INSERT INTO customers (name,email,phone,password_hash) VALUES (?,?,?,?)", [name, email, phone, await hashPassword(pass)]);
+  const c = await cfg(), verify = on(c.require_verify) && mailOn(c);
+  const r = await run("INSERT INTO customers (name,email,phone,password_hash,email_verified) VALUES (?,?,?,?,?)", [name, email, phone, await hashPassword(pass), verify ? 0 : 1]);
+  if (verify) { await sendVerification(r.insertId, email, name, l); return { ok: "VERIFY" }; }
   await startCustomerSession(r.insertId);
   redirect(safeNext(String(fd.get("next") || ""), l));
 }
@@ -27,11 +33,13 @@ export async function registerCustomer(locale: string, _: unknown, fd: FormData)
 export async function loginCustomer(locale: string, _: unknown, fd: FormData): Promise<St> {
   const l = L(locale);
   const email = String(fd.get("email") || "").trim().toLowerCase(), pass = String(fd.get("password") || "");
+  if (!(await captchaOk(fd))) return { error: "CAPTCHA" };
   const rec = attempts.get(email);
   if (rec && rec.n >= 5 && Date.now() - rec.t < 15 * 60_000) return { error: "LOCKED" };
-  const u = await one<{ id: number; password_hash: string }>("SELECT id,password_hash FROM customers WHERE email=? AND active=1", [email]);
+  const u = await one<{ id: number; password_hash: string; email_verified: number }>("SELECT id,password_hash,email_verified FROM customers WHERE email=? AND active=1", [email]);
   if (!u || !(await verifyPassword(pass, u.password_hash))) { attempts.set(email, { n: (rec?.n ?? 0) + 1, t: Date.now() }); return { error: "BAD" }; }
   attempts.delete(email);
+  if (!u.email_verified) return { error: "UNVERIFIED" };
   await startCustomerSession(u.id);
   redirect(safeNext(String(fd.get("next") || ""), l));
 }
@@ -53,4 +61,45 @@ export async function transferMyTicket(locale: string, ticketId: number, _: unkn
   if (!r.ok) return { error: r.error };
   revalidatePath("/", "layout");
   redirect(`/${L(locale)}/account?transferred=${encodeURIComponent(r.to)}`);
+}
+
+const mailHits = new Map<string, number[]>();
+const tooMany = (key: string) => { const now = Date.now(), l = (mailHits.get(key) ?? []).filter((t) => now - t < 3_600_000); if (l.length >= 4) return true; mailHits.set(key, [...l, now]); return false; };
+
+export async function forgotPassword(locale: string, _: unknown, fd: FormData): Promise<St> {
+  const l = L(locale);
+  if (!(await captchaOk(fd))) return { error: "CAPTCHA" };
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "INVALID" };
+  if (tooMany("f:" + email)) return { ok: "SENT" };
+  const u = await one<{ id: number }>("SELECT id FROM customers WHERE email=? AND active=1", [email]);
+  if (u) await sendReset(u.id, email, l);
+  return { ok: "SENT" }; // نفس الرد سواء الإيميل موجود أو لا
+}
+
+export async function resetPassword(locale: string, _: unknown, fd: FormData): Promise<St> {
+  const l = L(locale);
+  const pass = String(fd.get("password") || "");
+  if (pass.length < 8) return { error: "WEAK" };
+  const cid = await consumeToken(String(fd.get("token") || ""), "reset");
+  if (!cid) return { error: "TOKEN" };
+  await run("UPDATE customers SET password_hash=?, email_verified=1 WHERE id=?", [await hashPassword(pass), cid]);
+  redirect(`/${l}/login?reset=1`);
+}
+
+export async function confirmEmail(locale: string, fd: FormData) {
+  const l = L(locale);
+  const cid = await consumeToken(String(fd.get("token") || ""), "verify");
+  if (!cid) redirect(`/${l}/login?err=TOKEN`);
+  await run("UPDATE customers SET email_verified=1 WHERE id=?", [cid]);
+  redirect(`/${l}/login?verified=1`);
+}
+
+export async function resendVerification(locale: string, _: unknown, fd: FormData): Promise<St> {
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  if (!tooMany("v:" + email)) {
+    const u = await one<{ id: number; name: string; email_verified: number }>("SELECT id,name,email_verified FROM customers WHERE email=? AND active=1", [email]);
+    if (u && !u.email_verified) await sendVerification(u.id, email, u.name, L(locale));
+  }
+  return { ok: "SENT" };
 }

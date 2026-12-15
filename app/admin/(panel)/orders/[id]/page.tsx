@@ -4,7 +4,7 @@ import { one, q } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Badge, Flash, PageHead, td, th, when } from "@/components/admin";
 import { Confirm } from "@/components/AdminForms";
-import { orderAction } from "../../../actions";
+import { orderAction, resendTickets } from "../../../actions";
 import { money, payLabel } from "@/lib/pay";
 import { Qr } from "@/components/Qr";
 
@@ -51,6 +51,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </div>
           <div className="mt-5 flex flex-wrap gap-5">
             {o.status !== "paid" && o.status !== "refunded" && <Confirm action={orderAction.bind(null, o.id, "paid")} label="✅ تأكيد الدفع وإصدار التذاكر" message="تأكيد استلام الفلوس؟" className="rounded-full bg-turq px-5 py-2 text-sm font-black text-ink" />}
+            {o.status === "paid" && o.email && <Confirm action={resendTickets.bind(null, o.id)} label="إعادة إرسال التذاكر (إيميل/واتساب)" message="إرسال التذاكر للعميل تاني؟" className="text-sm font-bold text-turq" />}
             {o.status === "paid" && o.customer_id && <Confirm action={orderAction.bind(null, o.id, "wallet_full")} label="↩️ استرداد كامل للمحفظة (فعالية اتلغت)" message="رجوع كامل المبلغ (شامل الرسوم) لمحفظة العميل؟" className="text-sm font-bold text-turq" />}
             {o.status === "paid" && o.customer_id && <Confirm action={orderAction.bind(null, o.id, "wallet_net")} label="↩️ استرداد للمحفظة (بدون الرسوم)" message="رجوع المبلغ بدون رسوم الخدمة لمحفظة العميل؟" className="text-sm font-bold text-turq" />}
             {o.status === "paid" && <Confirm action={orderAction.bind(null, o.id, "refunded")} label="استرداد (إلغاء التذاكر)" message="تأكيد الاسترداد؟ التذاكر هتتلغي. (الفلوس بترجّعها إنت يدوي)" className="text-sm font-bold text-lemon" />}

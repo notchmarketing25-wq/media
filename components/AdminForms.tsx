@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import type { Field } from "@/lib/resources";
 import { GalleryField, ImageField } from "./MediaUI";
+import { AiBar } from "./AiTools";
 import { changeMyPassword, login, saveRecord, saveUser } from "@/app/admin/actions";
 
 export const inputCls = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 outline-none focus:border-lemon";
@@ -19,8 +20,9 @@ export function LoginForm() {
   );
 }
 
-export function ResourceForm({ resKey, id, fields, values, lookups }: {
-  resKey: string; id: number | null; fields: Field[]; values: Record<string, string | number | null>; lookups: Record<string, { id: number; label: string }[]>;
+const WRITE: Record<string, string> = { "events.desc": "event_desc", "events.entry_rules": "entry_rules", "events.payment_info": "payment_info", "news.body": "news_body", "news.excerpt": "news_excerpt", "ads.text": "ad_text", "sponsor_packages.benefits": "sponsor_benefits" };
+export function ResourceForm({ resKey, id, fields, values, lookups, ai }: {
+  resKey: string; id: number | null; fields: Field[]; values: Record<string, string | number | null>; lookups: Record<string, { id: number; label: string }[]>; ai?: boolean;
 }) {
   const [st, action, pending] = useActionState(saveRecord.bind(null, resKey, id), null as St);
   const groups = [...new Set(fields.map((f) => f.group))];
@@ -66,6 +68,10 @@ export function ResourceForm({ resKey, id, fields, values, lookups }: {
                           type={f.type === "datetime" ? "datetime-local" : f.type === "number" ? "number" : "text"} step={f.type === "number" ? "any" : undefined}
                           required={f.required} dir={f.rtl ? "rtl" : f.type === "url" ? "ltr" : undefined} className={inputCls} />
                       )}
+                      {ai && (f.type === "text" || f.type === "textarea") && /_(en|ar)$/.test(f.name) && (() => {
+                        const base = f.name.replace(/_(en|ar)$/, ""), other = f.name.endsWith("_en") ? `${base}_ar` : `${base}_en`;
+                        return <AiBar name={f.name} other={fields.some((z) => z.name === other) ? other : undefined} kind={WRITE[`${resKey}.${base}`]} />;
+                      })()}
                       {f.help && <span className="mt-1 block text-xs text-white/40">{f.help}</span>}
                     </>
                   )}
