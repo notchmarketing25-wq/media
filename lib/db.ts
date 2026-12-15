@@ -56,14 +56,58 @@ const SCHEMA = [
     id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL, phone VARCHAR(60) NOT NULL, message TEXT,
     status ENUM('new','contacted','closed') NOT NULL DEFAULT 'new', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
   `CREATE TABLE IF NOT EXISTS settings (k VARCHAR(80) PRIMARY KEY, v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS media (
+    id INT AUTO_INCREMENT PRIMARY KEY, filename VARCHAR(255) NOT NULL, mime VARCHAR(80) NOT NULL, size INT NOT NULL,
+    alt VARCHAR(255), data MEDIUMBLOB NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS ticket_tiers (
+    id INT AUTO_INCREMENT PRIMARY KEY, event_id INT NOT NULL, name_en VARCHAR(160) NOT NULL, name_ar VARCHAR(160),
+    desc_en VARCHAR(400), desc_ar VARCHAR(400), price DECIMAL(10,2) NOT NULL DEFAULT 0, quantity INT NOT NULL DEFAULT 0,
+    max_per_order INT NOT NULL DEFAULT 10, color VARCHAR(9) NOT NULL DEFAULT '#EE1F6F', sort_order INT NOT NULL DEFAULT 0,
+    active TINYINT(1) NOT NULL DEFAULT 1, INDEX (event_id))`,
+  `CREATE TABLE IF NOT EXISTS orders (
+    id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(16) NOT NULL UNIQUE, event_id INT NOT NULL,
+    name VARCHAR(160) NOT NULL, email VARCHAR(190) NOT NULL, phone VARCHAR(60) NOT NULL, payment_method VARCHAR(40),
+    status ENUM('pending','paid','cancelled','expired','refunded') NOT NULL DEFAULT 'pending',
+    qty INT NOT NULL DEFAULT 0, subtotal DECIMAL(10,2) NOT NULL DEFAULT 0, fee DECIMAL(10,2) NOT NULL DEFAULT 0, total DECIMAL(10,2) NOT NULL DEFAULT 0,
+    locale VARCHAR(2) NOT NULL DEFAULT 'en', note TEXT, hold_expires_at DATETIME NULL, paid_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (event_id, status), INDEX (status, hold_expires_at), INDEX (email))`,
+  `CREATE TABLE IF NOT EXISTS order_items (
+    id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, tier_id INT NOT NULL, tier_name VARCHAR(160) NOT NULL,
+    qty INT NOT NULL, unit_price DECIMAL(10,2) NOT NULL, INDEX (order_id), INDEX (tier_id))`,
+  `CREATE TABLE IF NOT EXISTS tickets (
+    id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, tier_id INT NOT NULL, code VARCHAR(16) NOT NULL UNIQUE,
+    tier_name VARCHAR(160) NOT NULL, holder_name VARCHAR(160), voided TINYINT(1) NOT NULL DEFAULT 0,
+    checked_in_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (order_id))`,
   `CREATE TABLE IF NOT EXISTS activity (
     id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NULL, user_name VARCHAR(120), action VARCHAR(40) NOT NULL,
     entity VARCHAR(40) NOT NULL, entity_id INT NULL, label VARCHAR(255), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX (created_at))`,
 ];
 
+async function addCol(pool: Pool, table: string, col: string, ddl: string) {
+  const [r] = await pool.query<RowDataPacket[]>("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?", [table, col]);
+  if (!r.length) await pool.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${col}\` ${ddl}`);
+}
+async function makeNullable(pool: Pool, table: string, col: string, type: string) {
+  const [r] = await pool.query<RowDataPacket[]>("SELECT IS_NULLABLE n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?", [table, col]);
+  if (r[0]?.n === "NO") await pool.query(`ALTER TABLE \`${table}\` MODIFY \`${col}\` ${type} NULL`);
+}
+async function migrate(pool: Pool) {
+  // الإنجليزي هو الأساسي والعربي اختياري
+  for (const [t, c] of [["events", "title_ar"], ["news", "title_ar"], ["ads", "title_ar"]]) await makeNullable(pool, t, c, "VARCHAR(255)");
+  await makeNullable(pool, "categories", "name_ar", "VARCHAR(120)");
+  const evCols: [string, string][] = [
+    ["gallery", "TEXT NULL"], ["doors_at", "DATETIME NULL"], ["map_url", "VARCHAR(500) NULL"],
+    ["booking_mode", "ENUM('none','external','manual','online') NOT NULL DEFAULT 'none'"],
+    ["payment_methods", "VARCHAR(255) NULL"], ["payment_info_en", "TEXT NULL"], ["payment_info_ar", "TEXT NULL"],
+    ["sales_start", "DATETIME NULL"], ["sales_end", "DATETIME NULL"], ["fee_per_ticket", "DECIMAL(10,2) NOT NULL DEFAULT 0"],
+  ];
+  for (const [c, d] of evCols) await addCol(pool, "events", c, d);
+}
+
 async function init(pool: Pool) {
   for (const sql of SCHEMA) await pool.query(sql);
+  await migrate(pool);
   const [[u]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) c FROM users");
   if (u.c === 0) {
     const dev = process.env.NODE_ENV !== "production";
