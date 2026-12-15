@@ -5,7 +5,7 @@ export type Opt = { value: string; label: string };
 export type Field = {
   name: string; label: string;
   type: "text" | "textarea" | "select" | "datetime" | "checkbox" | "url" | "number" | "image" | "gallery" | "multicheck";
-  options?: Opt[]; optionsFrom?: "categories" | "sponsor_packages"; required?: boolean; rtl?: boolean; help?: string; group: string; wide?: boolean;
+  options?: Opt[]; optionsFrom?: "categories" | "sponsor_packages" | "organizers"; required?: boolean; rtl?: boolean; help?: string; group: string; wide?: boolean;
 };
 export type Resource = {
   key: string; table: string; label: string; singular: string; icon: string;
@@ -39,7 +39,7 @@ export const resources: Record<string, Resource> = {
       { name: "doors_at", label: "فتح الأبواب", type: "datetime", group: "الموعد والمكان" },
       { name: "venue_en", label: "Venue (English)", type: "text", group: "الموعد والمكان" },
       { name: "venue_ar", label: "المكان (عربي)", type: "text", rtl: true, group: "الموعد والمكان" },
-      { name: "organizer", label: "الجهة المنظّمة (Organizer)", type: "text", group: "الموعد والمكان", help: "بتظهر في صفحة الفعالية تحت «تنظيم»" },
+      { name: "organizer_id", label: "الجهة المنظّمة (Organizer)", type: "select", optionsFrom: "organizers", group: "الموعد والمكان", help: "اختار من القايمة — أضف الشركات ولوجوهم من «الجهات المنظّمة»" },
       { name: "map_url", label: "رابط الخريطة (Google Maps)", type: "url", group: "الموعد والمكان" },
       { name: "booking_mode", label: "نظام الحجز", type: "select", options: bookModes, group: "الحجز والدفع" },
       { name: "ticket_url", label: "رابط الحجز الخارجي", type: "url", group: "الحجز والدفع", help: "لو اخترت «حجز عبر رابط خارجي»" },
@@ -114,6 +114,16 @@ export const resources: Record<string, Resource> = {
   },
 };
 
+resources.organizers = {
+  key: "organizers", table: "organizers", label: "الجهات المنظّمة", singular: "جهة منظّمة", icon: "🏢", titleField: "name_en", orderBy: "name_en ASC",
+  list: [{ name: "name_en", label: "الاسم" }, { name: "name_ar", label: "عربي" }, { name: "website", label: "الموقع" }],
+  fields: [
+    { name: "name_en", label: "Name (English) — الأساسي", type: "text", required: true, group: "الجهة" },
+    { name: "name_ar", label: "الاسم (عربي)", type: "text", rtl: true, group: "الجهة" },
+    { name: "logo_url", label: "اللوجو", type: "image", group: "الجهة" },
+    { name: "website", label: "الموقع / صفحة السوشيال", type: "url", group: "الجهة" },
+  ],
+};
 resources.sponsor_packages = {
   key: "sponsor_packages", table: "sponsor_packages", label: "باقات الرعاية", singular: "باقة", icon: "🏅", titleField: "name_en", orderBy: "sort_order ASC, id ASC",
   list: [{ name: "name_en", label: "الباقة" }, { name: "price_monthly", label: "شهري (ج.م)", kind: "number" }, { name: "price_yearly", label: "سنوي (ج.م)", kind: "number" }, { name: "active", label: "ظاهرة", kind: "bool" }],

@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { Field } from "@/lib/resources";
 import { GalleryField, ImageField } from "./MediaUI";
 import { AiBar } from "./AiTools";
@@ -26,12 +26,20 @@ export function ResourceForm({ resKey, id, fields, values, lookups, ai }: {
 }) {
   const [st, action, pending] = useActionState(saveRecord.bind(null, resKey, id), null as St);
   const groups = [...new Set(fields.map((f) => f.group))];
+  const [tab, setTab] = useState(groups[0]);
+  // لو حقل مطلوب فاضي في تاب مخفي، نفتح التاب ده
+  const onInvalid = (e: React.FormEvent<HTMLFormElement>) => { const g = (e.target as HTMLElement).closest<HTMLElement>("[data-group]")?.dataset.group; if (g) setTab(g); };
   return (
-    <form action={action} className="space-y-8">
+    <form action={action} onInvalidCapture={onInvalid} className="space-y-6">
+      <div className="flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1.5" role="tablist">
+        {groups.map((g) => (
+          <button key={g} type="button" role="tab" aria-selected={tab === g} onClick={() => setTab(g)}
+            className={`shrink-0 rounded-xl px-4 py-2 text-sm font-black transition ${tab === g ? "bg-pink text-white shadow-lg" : "text-white/60 hover:bg-white/10"}`}>{g}</button>
+        ))}
+      </div>
       {groups.map((g) => (
-        <fieldset key={g} className="rounded-2xl border border-white/10 p-5">
-          <legend className="px-2 text-sm font-black text-lemon">{g}</legend>
-          <div className="grid gap-4 md:grid-cols-2">
+        <div key={g} data-group={g} hidden={tab !== g} className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 md:p-6">
+          <div className="grid gap-5 md:grid-cols-2">
             {fields.filter((f) => f.group === g).map((f) => {
               const v = values[f.name] ?? "";
               return (
@@ -79,10 +87,13 @@ export function ResourceForm({ resKey, id, fields, values, lookups, ai }: {
               );
             })}
           </div>
-        </fieldset>
+        </div>
       ))}
-      {st?.error && <p className="rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{st.error}</p>}
-      <button disabled={pending} className="rounded-full bg-pink px-8 py-3 font-black disabled:opacity-50">{pending ? "جاري الحفظ…" : "حفظ"}</button>
+      <div className="sticky bottom-3 z-30 flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-ink/90 p-3 backdrop-blur">
+        <button disabled={pending} className="rounded-full bg-pink px-8 py-2.5 font-black disabled:opacity-50">{pending ? "جاري الحفظ…" : "حفظ"}</button>
+        {st?.error && <p className="pop text-sm font-bold text-pink">{st.error}</p>}
+        <span className="ms-auto hidden text-xs text-white/40 sm:block">{groups.indexOf(tab) + 1} / {groups.length} — {tab}</span>
+      </div>
     </form>
   );
 }

@@ -13,7 +13,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { title: "نظرة عامة", items: [{ href: "/admin", label: "الرئيسية", icon: "dashboard" }] },
     { title: "المحتوى", items: [
       { href: "/admin/events", label: R("events").label, icon: "mic" }, { href: "/admin/news", label: R("news").label, icon: "news" },
-      { href: "/admin/ads", label: R("ads").label, icon: "megaphone" }, { href: "/admin/categories", label: R("categories").label, icon: "tag" },
+      { href: "/admin/ads", label: R("ads").label, icon: "megaphone" }, { href: "/admin/categories", label: R("categories").label, icon: "tag" }, { href: "/admin/organizers", label: R("organizers").label, icon: "building" },
       { href: "/admin/media", label: "مكتبة الصور", icon: "image" }] },
     { title: "المبيعات والحضور", items: [
       { href: "/admin/orders", label: "الحجوزات", icon: "ticket", n: pendingOrders }, { href: "/admin/boxoffice", label: "شباك البيع", icon: "cash" },

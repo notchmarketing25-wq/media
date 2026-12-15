@@ -375,3 +375,26 @@ export async function adminResendVerify(customerId: number) {
   await sendVerification(c.id, c.email, c.name, "ar");
   redirect(`/admin/customers/${customerId}?saved=1#mail`);
 }
+
+// ===== مزايا الباقة (كروت بصور) =====
+export async function saveFeature(packageId: number, featureId: number | null, fd: FormData) {
+  const me = await requireUser();
+  const t = (k: string, n = 255) => String(fd.get(k) ?? "").trim().slice(0, n) || null;
+  const title = t("title_en", 200);
+  if (!title) redirect(`/admin/sponsor_packages/${packageId}?err=feat_title#features`);
+  const img = t("image_url", 500);
+  if (img && !/^(https?:\/\/|\/)/i.test(img)) redirect(`/admin/sponsor_packages/${packageId}?err=feat_img#features`);
+  const vals = [title, t("title_ar", 200), t("duration_en", 120), t("duration_ar", 120), t("desc_en", 2000), t("desc_ar", 2000), img, Math.floor(Number(fd.get("sort_order"))) || 0];
+  if (featureId) await run("UPDATE package_features SET title_en=?,title_ar=?,duration_en=?,duration_ar=?,desc_en=?,desc_ar=?,image_url=?,sort_order=? WHERE id=? AND package_id=?", [...vals, featureId, packageId]);
+  else await run("INSERT INTO package_features (title_en,title_ar,duration_en,duration_ar,desc_en,desc_ar,image_url,sort_order,package_id) VALUES (?,?,?,?,?,?,?,?,?)", [...vals, packageId]);
+  await log(me, featureId ? "update" : "create", "sponsor_packages", packageId, "feature: " + title);
+  revalidatePath("/", "layout");
+  redirect(`/admin/sponsor_packages/${packageId}?saved=1#features`);
+}
+export async function deleteFeature(packageId: number, featureId: number) {
+  const me = await requireUser();
+  await run("DELETE FROM package_features WHERE id=? AND package_id=?", [featureId, packageId]);
+  await log(me, "delete", "sponsor_packages", packageId, "feature");
+  revalidatePath("/", "layout");
+  redirect(`/admin/sponsor_packages/${packageId}?saved=1#features`);
+}

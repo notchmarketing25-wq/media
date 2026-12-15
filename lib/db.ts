@@ -127,6 +127,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS mail_log (
     id INT AUTO_INCREMENT PRIMARY KEY, channel VARCHAR(20) NOT NULL, recipient VARCHAR(190) NOT NULL, subject VARCHAR(255),
     ok TINYINT(1) NOT NULL DEFAULT 0, error VARCHAR(500), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (created_at))`,
+  `CREATE TABLE IF NOT EXISTS organizers (
+    id INT AUTO_INCREMENT PRIMARY KEY, name_en VARCHAR(160) NOT NULL, name_ar VARCHAR(160) NULL, logo_url VARCHAR(500) NULL, website VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+  `CREATE TABLE IF NOT EXISTS package_features (
+    id INT AUTO_INCREMENT PRIMARY KEY, package_id INT NOT NULL, title_en VARCHAR(200) NOT NULL, title_ar VARCHAR(200) NULL, duration_en VARCHAR(120) NULL, duration_ar VARCHAR(120) NULL,
+    desc_en TEXT NULL, desc_ar TEXT NULL, image_url VARCHAR(500) NULL, sort_order INT NOT NULL DEFAULT 0, INDEX (package_id))`,
   `CREATE TABLE IF NOT EXISTS seats (
     id INT AUTO_INCREMENT PRIMARY KEY, event_id INT NOT NULL, tier_id INT NOT NULL, label VARCHAR(12) NOT NULL, row_no INT NOT NULL, col_no INT NOT NULL,
     blocked TINYINT(1) NOT NULL DEFAULT 0, UNIQUE KEY uq_seat (tier_id,row_no,col_no), INDEX (event_id))`,
@@ -162,6 +168,7 @@ async function migrate(pool: Pool) {
   ];
   for (const [c, d] of evCols) await addCol(pool, "events", c, d);
   await addCol(pool, "orders", "gateway_ref", "VARCHAR(120) NULL");
+  await addCol(pool, "events", "organizer_id", "INT NULL");
   await addCol(pool, "mail_log", "customer_id", "INT NULL");
   await addCol(pool, "mail_log", "kind", "VARCHAR(30) NULL");
   await addCol(pool, "mail_log", "resend_id", "VARCHAR(64) NULL");
@@ -184,13 +191,22 @@ async function seedPackages(pool: Pool) {
   const [[c]] = (await pool.query<RowDataPacket[]>("SELECT COUNT(*) c FROM sponsor_packages")) as unknown as [RowDataPacket[]];
   if (c.c > 0) return;
   const pk: [string, string, number, string, string][] = [
-    ["Bronze", "برونزي", 15000, "Logo on the website\nMention in one event", "لوجو على الموقع\nذكر في فعالية واحدة"],
-    ["Silver", "فضي", 30000, "Everything in Bronze\nLogo on event tickets\nSocial media mentions", "كل مزايا البرونزي\nلوجو على التذاكر\nذكر على السوشيال"],
-    ["Gold", "ذهبي", 50000, "Everything in Silver\nBooth at events\nComplimentary invitations", "كل مزايا الفضي\nبوث في الفعاليات\nدعوات مجانية"],
-    ["Platinum", "بلاتيني", 100000, "Everything in Gold\nVIP lounge access\nTitle sponsor placement", "كل مزايا الذهبي\nدخول VIP lounge\nراعي رئيسي"],
+    ["Bronze", "برونزي", 15000, "Logo on the website sponsors strip\nName mention at one event\n10 complimentary invitations", "اللوجو في شريط الرعاة بالموقع\nذكر الاسم في فعالية واحدة\n10 دعوات مجانية"],
+    ["Silver", "فضي", 30000, "Everything in Bronze\nLogo on e-tickets\nSocial media mentions\n20 complimentary invitations", "كل مزايا البرونزي\nاللوجو على التذاكر الإلكترونية\nذكر على السوشيال ميديا\n20 دعوة مجانية"],
+    ["Gold", "ذهبي", 50000, "Everything in Silver\nBranded booth at events\nLogo on the NFC card\n40 complimentary invitations", "كل مزايا الفضي\nبوث بعلامتكم في الفعاليات\nاللوجو على كارت NFC\n40 دعوة مجانية"],
+    ["Platinum", "بلاتيني", 100000, "Everything in Gold\nVIP lounge access\nTitle sponsor placement on all campaigns\n80 complimentary invitations", "كل مزايا الذهبي\nدخول VIP lounge\nراعي رئيسي على كل الحملات\n80 دعوة مجانية"],
   ];
   let i = 0;
-  for (const [en, ar, m, ben, bar] of pk) await pool.query("INSERT INTO sponsor_packages (name_en,name_ar,price_monthly,price_yearly,benefits_en,benefits_ar,sort_order) VALUES (?,?,?,?,?,?,?)", [en, ar, m, m * 10, ben, bar, ++i]);
+  const feats: [string, string, string, string, string, string][] = [
+    ["Logo on the NFC card", "اللوجو على ضهر كارت NFC", "Full subscription period", "طول فترة الاشتراك", "Your logo sits in the official partners box on the back of the smart card every attendee uses to enter our events and pay inside — all year round.", "لوجو شركتك في خانة الشركاء الرسميين على ضهر الكارت الذكي اللي كل عميل بيدخل بيه الفعاليات ويدفع بيه جوه — في جيبه طول السنة."],
+    ["Logo on social media", "اللوجو على السوشيال ميديا", "Every campaign during the subscription", "كل حملة خلال الاشتراك", "Your logo appears on our event posts, stories and announcement videos across Instagram, Facebook and TikTok.", "ظهور لوجو شركتك في بوستات وستوريز وفيديوهات إعلانات الفعاليات على إنستجرام وفيسبوك وتيك توك."],
+    ["Logo on the website home page", "اللوجو في الصفحة الرئيسية للموقع", "Full subscription period", "طول فترة الاشتراك", "Your logo is shown in the sponsors strip on the home page, linked to your website or social page.", "لوجو شركتك في شريط الرعاة بالصفحة الرئيسية للموقع، ومربوط بموقعك أو صفحتك على السوشيال."],
+  ];
+  for (const [en, ar, m, ben, bar] of pk) {
+    const [r] = await pool.query<ResultSetHeader>("INSERT INTO sponsor_packages (name_en,name_ar,price_monthly,price_yearly,benefits_en,benefits_ar,sort_order) VALUES (?,?,?,?,?,?,?)", [en, ar, m, m * 10, ben, bar, ++i]);
+    let k = 0;
+    for (const f of feats) await pool.query("INSERT INTO package_features (package_id,title_en,title_ar,duration_en,duration_ar,desc_en,desc_ar,sort_order) VALUES (?,?,?,?,?,?,?,?)", [r.insertId, ...f.slice(0, 2), ...f.slice(2, 4), ...f.slice(4, 6), ++k]);
+  }
 }
 
 async function init(pool: Pool) {

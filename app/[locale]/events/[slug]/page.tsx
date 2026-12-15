@@ -71,7 +71,10 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
 
       {(e.organizer || e.desc[l]) && (
         <Reveal as="section" className="mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
-          {e.organizer && <div className="mb-6 border-b border-white/10 pb-6"><p className="mb-2 flex items-center gap-2 text-sm font-bold text-white/50"><Icon n="building" className="h-4 w-4" />{x.organizer}</p><span className="inline-block rounded-2xl bg-white/10 px-4 py-2 font-black">{e.organizer}</span></div>}
+          {e.organizer && <div className="mb-6 border-b border-white/10 pb-6"><p className="mb-3 flex items-center gap-2 text-sm font-bold text-white/50"><Icon n="building" className="h-4 w-4" />{x.organizer}</p>
+            {(() => { const inner = <>{e.organizerLogo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.organizerLogo} alt="" className="h-12 w-12 rounded-xl bg-white object-contain p-1" /> : <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10"><Icon n="building" className="h-6 w-6" /></span>}<span className="font-black">{e.organizer[l]}</span></>;
+              const c = "inline-flex items-center gap-3 rounded-2xl bg-white/10 py-2 pe-5 ps-2";
+              return e.organizerUrl ? <a href={e.organizerUrl} target="_blank" rel="noopener noreferrer" className={`${c} transition hover:bg-white/15`}>{inner}</a> : <span className={c}>{inner}</span>; })()}</div>}
           {e.desc[l] && <><h2 className="mb-3 font-display text-2xl font-black">{b.about}</h2><p className="max-w-3xl whitespace-pre-line text-lg leading-relaxed text-white/80">{e.desc[l]}</p></>}
         </Reveal>
       )}

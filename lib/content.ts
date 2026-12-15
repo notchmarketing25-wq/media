@@ -5,7 +5,7 @@ type L = Record<Locale, string>;
 type Color = "pink" | "lemon" | "turq";
 export type EventItem = { id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
   gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; notice: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number;
-  salesStart: string | null; salesEnd: string | null; organizer: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[] };
+  salesStart: string | null; salesEnd: string | null; organizer: L | null; organizerLogo: string | null; organizerUrl: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[] };
 export type NewsItem = { slug: string; title: L; excerpt: L; body: L; date: string; category: L; color: Color; image: string | null };
 export type Ad = { id: number; title: L; text: L; color: Color; image: string | null };
 
@@ -22,14 +22,14 @@ const mapEvent = (r: R): EventItem => ({
   mapUrl: r.map_url, doorsAt: r.doors_at ? iso(r.doors_at) : null, fee: Number(r.fee_per_ticket || 0),
   salesOpen: !!r.sales_open, salesStart: r.sales_start ? iso(r.sales_start) : null, salesEnd: r.sales_end ? iso(r.sales_end) : null,
   priceMin: r.pmin === null || r.pmin === undefined ? null : Number(r.pmin), priceMax: r.pmax === null || r.pmax === undefined ? null : Number(r.pmax),
-  organizer: r.organizer || null, entryRules: pair(r, "entry_rules"), facilities: String(r.facilities || "").split(",").filter(Boolean),
+  organizer: r.org_en || r.org_ar ? { en: r.org_en ?? r.org_ar, ar: r.org_ar ?? r.org_en } : r.organizer ? { en: r.organizer, ar: r.organizer } : null, organizerLogo: r.org_logo || null, organizerUrl: r.org_url || null, entryRules: pair(r, "entry_rules"), facilities: String(r.facilities || "").split(",").filter(Boolean),
 });
 const mapNews = (r: R): NewsItem => ({
   slug: r.slug, title: pair(r, "title"), excerpt: pair(r, "excerpt"), body: pair(r, "body"), date: String(r.published_at).slice(0, 10),
   category: { ar: r.cat_ar ?? r.cat_en ?? "", en: r.cat_en ?? r.cat_ar ?? "" }, color: r.color, image: r.image_url,
 });
 
-const EV = `SELECT e.*, ((e.sales_start IS NULL OR e.sales_start<=NOW()) AND (e.sales_end IS NULL OR e.sales_end>=NOW())) sales_open, (SELECT MIN(price) FROM ticket_tiers WHERE event_id=e.id AND active=1) pmin, (SELECT MAX(price) FROM ticket_tiers WHERE event_id=e.id AND active=1) pmax, c.name_ar cat_ar, c.name_en cat_en FROM events e LEFT JOIN categories c ON c.id=e.category_id WHERE e.status='published'`;
+const EV = `SELECT e.*, ((e.sales_start IS NULL OR e.sales_start<=NOW()) AND (e.sales_end IS NULL OR e.sales_end>=NOW())) sales_open, (SELECT MIN(price) FROM ticket_tiers WHERE event_id=e.id AND active=1) pmin, (SELECT MAX(price) FROM ticket_tiers WHERE event_id=e.id AND active=1) pmax, c.name_ar cat_ar, c.name_en cat_en, og.name_en org_en, og.name_ar org_ar, og.logo_url org_logo, og.website org_url FROM events e LEFT JOIN categories c ON c.id=e.category_id LEFT JOIN organizers og ON og.id=e.organizer_id WHERE e.status='published'`;
 const NW = `SELECT n.*, c.name_ar cat_ar, c.name_en cat_en FROM news n LEFT JOIN categories c ON c.id=n.category_id WHERE n.status='published' AND n.published_at <= NOW()`;
 
 export async function getEvents(limit = 100, upcomingOnly = false): Promise<EventItem[]> {
@@ -67,11 +67,13 @@ export async function getSettings(): Promise<Record<string, string>> {
   return s;
 }
 
-export type Pkg = { popular: boolean; id: number; name: L; priceMonthly: number; priceYearly: number; benefits: Record<Locale, string[]> };
+export type Feature = { title: L; duration: L; desc: L; image: string | null };
+export type Pkg = { features: Feature[]; popular: boolean; id: number; name: L; priceMonthly: number; priceYearly: number; benefits: Record<Locale, string[]> };
 export async function getPackages(): Promise<Pkg[]> {
   const rows = await q<R>("SELECT * FROM sponsor_packages WHERE active=1 ORDER BY sort_order, id");
   const lines = (s: string | null) => String(s || "").split("\n").map((x) => x.trim()).filter(Boolean);
-  return rows.map((r) => ({ id: r.id, popular: !!r.popular, name: pair(r, "name"), priceMonthly: Number(r.price_monthly), priceYearly: Number(r.price_yearly), benefits: { en: lines(r.benefits_en || r.benefits_ar), ar: lines(r.benefits_ar || r.benefits_en) } }));
+  const feats = await q<R>("SELECT * FROM package_features ORDER BY sort_order, id");
+  return rows.map((r) => ({ features: feats.filter((f) => f.package_id === r.id).map((f) => ({ title: pair(f, "title"), duration: pair(f, "duration"), desc: pair(f, "desc"), image: f.image_url || null })), id: r.id, popular: !!r.popular, name: pair(r, "name"), priceMonthly: Number(r.price_monthly), priceYearly: Number(r.price_yearly), benefits: { en: lines(r.benefits_en || r.benefits_ar), ar: lines(r.benefits_ar || r.benefits_en) } }));
 }
 export async function getActiveSponsors(): Promise<{ company: string; logo: string }[]> {
   return q<{ company: string; logo: string }>("SELECT company, logo_url logo FROM sponsors WHERE status='active' AND logo_url IS NOT NULL AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>=NOW()) ORDER BY id LIMIT 24");

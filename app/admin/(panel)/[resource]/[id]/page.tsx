@@ -8,6 +8,7 @@ import { ResourceForm } from "@/components/AdminForms";
 import { TiersManager } from "@/components/TiersManager";
 import { Flash } from "@/components/admin";
 import { aiOn, cfg } from "@/lib/cfg";
+import { PackageFeatures } from "@/components/PackageFeatures";
 import { SponsorExtras } from "@/components/SponsorExtras";
 
 export default async function EditPage({ params, searchParams }: { params: Promise<{ resource: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -37,6 +38,7 @@ export default async function EditPage({ params, searchParams }: { params: Promi
   const fields = r.fields.map((f) => f.name === "payment_methods" ? { ...f, options: f.options!.filter((o) => o.value !== "fawaterk" || process.env.FAWATERK_API_KEY) } : f);
   const lookups = {
     categories: await q<{ id: number; label: string }>("SELECT id, COALESCE(name_en,name_ar) label FROM categories ORDER BY sort_order,id"),
+    organizers: await q<{ id: number; label: string }>("SELECT id, name_en label FROM organizers ORDER BY name_en"),
     sponsor_packages: await q<{ id: number; label: string }>("SELECT id, name_en label FROM sponsor_packages ORDER BY sort_order,id"),
   };
   return (
@@ -51,6 +53,7 @@ export default async function EditPage({ params, searchParams }: { params: Promi
       {sp.err === "tier_name" && <p className="mb-4 font-bold text-pink">اسم الفئة مطلوب</p>}
       <ResourceForm resKey={r.key} id={isNew ? null : nid} fields={fields} values={values} lookups={lookups} ai={aiOn(await cfg())} />
       {r.key === "sponsors" && !isNew && <SponsorExtras token={String(values.access_token ?? "")} assets={String(values.assets ?? "")} />}
+      {r.key === "sponsor_packages" && !isNew && <PackageFeatures packageId={nid} />}
       {r.key === "events" && (isNew ? <p className="mt-10 rounded-2xl border border-dashed border-white/20 p-5 text-sm text-white/50">🎟️ احفظ الفعالية الأول، وبعدها هتظهر هنا إضافة فئات التذاكر (Regular / VIP…).</p> : <TiersManager eventId={nid} />)}
     </>
   );
