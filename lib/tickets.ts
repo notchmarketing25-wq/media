@@ -29,7 +29,7 @@ export async function holdHours(): Promise<number> {
 export const TAKEN_SQL = `COALESCE((SELECT SUM(oi.qty) FROM order_items oi JOIN orders o ON o.id=oi.order_id
   WHERE oi.tier_id=t.id AND (o.status='paid' OR (o.status='pending' AND o.hold_expires_at>NOW()))),0)`;
 
-export type Tier = { stage_kind: string; stage_label: string | null; seated: number; seat_rows: number; seat_cols: number; id: number; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; price: number; quantity: number; max_per_order: number; color: string; active: number; taken: number };
+export type Tier = { seat_mode: string; table_pricing: string; stage_kind: string; stage_label: string | null; seated: number; seat_rows: number; seat_cols: number; id: number; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; price: number; quantity: number; max_per_order: number; color: string; active: number; taken: number };
 
 export async function getTiers(eventId: number, onlyActive = true): Promise<Tier[]> {
   const rows = await q<R>(`SELECT t.*, ${TAKEN_SQL} taken FROM ticket_tiers t WHERE t.event_id=? ${onlyActive ? "AND t.active=1" : ""} ORDER BY t.sort_order, t.id`, [eventId]);
@@ -40,11 +40,13 @@ export const remaining = (t: Pick<Tier, "quantity" | "taken">) => (t.quantity > 
 export async function issueTickets(ex: Ex, orderId: number, holder: string) {
   const [[has]] = (await ex.query<R[]>("SELECT COUNT(*) c FROM tickets WHERE order_id=?", [orderId])) as unknown as [R[]];
   if (has.c > 0) return;
-  const [items] = await ex.query<R[]>("SELECT tier_id,tier_name,qty FROM order_items WHERE order_id=?", [orderId]);
+  const [items] = await ex.query<R[]>("SELECT oi.tier_id,oi.tier_name,oi.qty,t.table_pricing FROM order_items oi JOIN ticket_tiers t ON t.id=oi.tier_id WHERE oi.order_id=?", [orderId]);
   const [[ord]] = (await ex.query<R[]>("SELECT customer_id FROM orders WHERE id=?", [orderId])) as unknown as [R[]];
   for (const it of items) {
     const [seats] = await ex.query<R[]>("SELECT s.label FROM order_seats os JOIN seats s ON s.id=os.seat_id WHERE os.order_id=? AND s.tier_id=? ORDER BY s.row_no,s.col_no", [orderId, it.tier_id]);
-    for (let i = 0; i < it.qty; i++) {
+    // حجز طاولة كاملة: تذكرة لكل كرسي على الطاولة
+    const n = it.table_pricing !== "person" && seats.length ? seats.length : it.qty;
+    for (let i = 0; i < n; i++) {
       await ex.query("INSERT INTO tickets (order_id,tier_id,code,tier_name,holder_name,customer_id,seat_label) VALUES (?,?,?,?,?,?,?)", [orderId, it.tier_id, genCode(10), it.tier_name, holder, ord?.customer_id ?? null, seats[i]?.label ?? null]);
     }
   }
@@ -59,6 +61,10 @@ export async function createOrder(inp: OrderInput): Promise<OrderResult> {
   if (!name || !/^\S+@\S+\.\S+$/.test(email) || phone.length < 8) return { error: "INVALID" };
   const items = inp.items.map((i) => ({ ...i, seatIds: Array.isArray(i.seatIds) ? [...new Set(i.seatIds.map(Number).filter(Number.isInteger))] : undefined })).filter((i) => Number.isInteger(i.tierId) && Number.isInteger(i.qty) && (i.qty > 0 || (i.seatIds?.length ?? 0) > 0));
   if (!items.length) return { error: "EMPTY" };
+  if (new Set(items.map((i) => i.tierId)).size !== items.length) return { error: "INVALID" }; // فئة مكررة = محاولة تخطي الحد الأقصى
+  const allSeats = items.flatMap((i) => i.seatIds ?? []);
+  if (new Set(allSeats).size !== allSeats.length) return { error: "INVALID" };
+  if (items.some((i) => i.qty > 200)) return { error: "LIMIT" };
 
   await sweepExpired();
   const recent = await one<{ c: number }>("SELECT COUNT(*) c FROM orders WHERE email=? AND status='pending' AND created_at > NOW() - INTERVAL 1 HOUR", [email]);
@@ -81,17 +87,25 @@ export async function createOrder(inp: OrderInput): Promise<OrderResult> {
     const seatPicks: { seatId: number }[] = [];
     for (const it of items) {
       const tier = tiers.find((x) => x.id === it.tierId)!;
+      let seatCount = 0;
       if (tier.seated) {
         const ids = it.seatIds ?? [];
         if (!ids.length) return { error: "SEATS" };
-        it.qty = ids.length;
-        const [ok] = await conn.query<R[]>(`SELECT s.id FROM seats s WHERE s.id IN (?) AND s.tier_id=? AND s.blocked=0 AND NOT ${SEAT_TAKEN}`, [ids, tier.id]);
+        const [ok] = await conn.query<R[]>(`SELECT s.id,s.row_no FROM seats s WHERE s.id IN (?) AND s.tier_id=? AND s.blocked=0 AND NOT ${SEAT_TAKEN}`, [ids, tier.id]);
         if (ok.length !== ids.length) return { error: "SEAT_TAKEN" };
         ids.forEach((seatId) => seatPicks.push({ seatId }));
+        seatCount = ids.length;
+        if (tier.table_pricing !== "person") {
+          // سعر للطاولة كلها: لازم كل كراسي الطاولة (المفتوحة) تتحجز مع بعض
+          const tbls = [...new Set(ok.map((x) => Number(x.row_no)))];
+          const [all] = await conn.query<R[]>("SELECT row_no,COUNT(*) c FROM seats WHERE tier_id=? AND blocked=0 AND row_no IN (?) GROUP BY row_no", [tier.id, tbls]);
+          if (all.some((x) => ok.filter((o) => Number(o.row_no) === Number(x.row_no)).length !== Number(x.c))) return { error: "TABLE_FULL" };
+          it.qty = tbls.length;
+        } else it.qty = ids.length;
       }
       if (it.qty > tier.max_per_order) return { error: "LIMIT" };
-      if (tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) return { error: "SOLD_OUT" };
-      subtotal += Number(tier.price) * it.qty; qty += it.qty;
+      if (!tier.seated && tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) return { error: "SOLD_OUT" };
+      subtotal += Number(tier.price) * it.qty; qty += tier.seated ? seatCount : it.qty;
     }
     const fee = Number(ev.fee_per_ticket) * qty;
     let cust: R | undefined, discount = 0, pointsUsed = 0;

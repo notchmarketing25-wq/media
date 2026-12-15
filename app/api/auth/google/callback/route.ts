@@ -39,7 +39,7 @@ export async function GET(req: Request) {
     }
     if (!cust.active) return fail("DISABLED");
     await startCustomerSession(cust.id);
-    const next = st.next.startsWith("/") && !st.next.startsWith("//") ? st.next : `/${l}/account`;
+    const next = /^\/(?![\/\\])/.test(st.next) && !/[\r\n]/.test(st.next) ? st.next : `/${l}/account`;
     return NextResponse.redirect(new URL(next, origin));
   } catch { return fail("GOOGLE"); }
 }

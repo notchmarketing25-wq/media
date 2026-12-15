@@ -3,10 +3,11 @@ import { useActionState, useMemo, useState } from "react";
 import { createOrderAction } from "@/app/book-actions";
 import { AuthModal, type AuthProps } from "./AuthModal";
 import { SeatPicker } from "./SeatPicker";
+import { TablePicker } from "./TablePicker";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
 
-export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null };
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string };
 type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
@@ -22,11 +23,16 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const [qty, setQty] = useState<Record<number, number>>({});
   const [seatPick, setSeatPick] = useState<Record<number, number[]>>({});
   const nq = (x: TierView) => (x.seats ? (seatPick[x.id]?.length ?? 0) : (qty[x.id] ?? 0));
+  const whole = (x: TierView) => !!x.seats && x.seatMode !== "rows" && x.pricing !== "person";
+  const tablesOf = (x: TierView) => new Set((x.seats ?? []).filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.row)).size;
+  const units = (x: TierView) => (whole(x) ? tablesOf(x) : nq(x));
+  const setSeats = (x: TierView, ids: number[], on: boolean) => setSeatPick((p) => { const cur = p[x.id] ?? []; if (!on) return { ...p, [x.id]: cur.filter((v) => !ids.includes(v)) }; const next = [...new Set([...cur, ...ids])]; return { ...p, [x.id]: whole(x) || next.length <= x.max ? next : cur }; });
+  const priceTag = (x: TierView) => (x.price === 0 ? t.free : `${fmt(x.price, locale)}${x.seatMode && x.seatMode !== "rows" ? ` / ${x.pricing === "minimum" ? t.minSpend : x.pricing === "table" ? t.perTable : t.perPerson}` : ""}`);
   const toggleSeat = (x: TierView, id: number) => setSeatPick((p) => { const cur = p[x.id] ?? []; return { ...p, [x.id]: cur.includes(id) ? cur.filter((v) => v !== id) : cur.length < x.max ? [...cur, id] : cur }; });
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
-  const subtotal = sel.reduce((n, x) => n + x.price * nq(x), 0);
+  const subtotal = sel.reduce((n, x) => n + x.price * units(x), 0);
   const feeTotal = fee * count;
   const pts = me && usePts ? Math.min(me.points, Math.floor(subtotal * 0.5)) : 0;
   const grand = subtotal + feeTotal - pts;
@@ -44,7 +50,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
             <div key={x.id} className={`rounded-2xl border border-white/10 bg-white/[0.03] p-5 ${out ? "opacity-50" : ""} ${x.seats ? "md:col-span-2" : ""}`} style={{ borderTop: `4px solid ${x.color}` }}>
               <div className="flex items-start justify-between gap-3">
                 <div><h3 className="font-display text-lg font-black">{x.name}</h3>{x.desc && <p className="mt-1 text-sm text-white/60">{x.desc}</p>}</div>
-                <p className="shrink-0 font-black">{x.price === 0 ? t.free : fmt(x.price, locale)}</p>
+                <p className="shrink-0 font-black">{priceTag(x)}</p>
               </div>
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-xs font-bold text-white/50">{out ? t.soldOut : x.left !== null && x.left <= 10 ? `${x.left} ${t.left}` : ""}</span>
@@ -67,7 +73,13 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
                   {(seatPick[x.id]?.length ?? 0) > 0 && <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs"><span className="font-bold text-white/50">{t.seatsSelected}:</span>{x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={z.id} className="rounded-full px-2.5 py-0.5 font-black text-ink" style={{ background: x.color }}>{z.label}</span>)}</p>}
                   <div className={`grid transition-all duration-500 ease-out ${openTier === x.id ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                     <div className="min-h-0 overflow-hidden">
-                      <SeatPicker kind={x.stageKind} seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} onToggle={(id) => toggleSeat(x, id)} labels={{ stage: x.stageLabel || t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit }} />
+                      {x.seatMode && x.seatMode !== "rows"
+                        ? <>
+                            {x.pricing === "minimum" && <p className="mb-2 rounded-lg bg-lemon/10 p-2 text-xs font-bold text-lemon">{t.minHint}</p>}
+                            {whole(x) && <p className="mb-2 text-xs font-bold text-white/60">{t.wholeTable}</p>}
+                            <TablePicker kind={x.stageKind} seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} lounge={x.seatMode === "lounge"} wholeTable={whole(x)} onSet={(ids, on) => setSeats(x, ids, on)} labels={{ stage: x.stageLabel || t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: x.seatMode === "lounge" ? t.loungeWord : t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs }} />
+                          </>
+                        : <SeatPicker kind={x.stageKind} seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} onToggle={(id) => toggleSeat(x, id)} labels={{ stage: x.stageLabel || t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit }} />}
                     </div>
                   </div>
                 </div>
@@ -80,7 +92,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
       {count > 0 && (
         <div className="space-y-4 rounded-2xl border border-white/10 p-5">
           <div className="space-y-1 text-sm">
-            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {nq(x)}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}</span><span>{fmt(x.price * nq(x), locale)}</span></p>)}
+            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {units(x)}{whole(x) ? ` ${t.tableWord} (${nq(x)})` : ""}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}</span><span>{fmt(x.price * units(x), locale)}</span></p>)}
             {pts > 0 && <p className="flex justify-between text-turq"><span>{acc.points}</span><span>− {fmt(pts, locale)}</span></p>}
             {feeTotal > 0 && <p className="flex justify-between text-white/60"><span>{t.fee}</span><span>{fmt(feeTotal, locale)}</span></p>}
             <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{grand === 0 ? t.free : fmt(grand, locale)}</span></p>

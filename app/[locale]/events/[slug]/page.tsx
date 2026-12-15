@@ -16,12 +16,19 @@ import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
 import { cfg, captchaKey, googleOn, mailOn } from "@/lib/cfg";
 import { getCustomer } from "@/lib/customer";
+import { siteOrigin } from "@/lib/origin";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: l, slug } = await params;
   const e = await getEvent(slug);
   if (!e || !isLocale(l)) return {};
-  return { title: e.title[l], description: e.desc[l].slice(0, 150), openGraph: { title: e.title[l], images: e.image ? [e.image] : [] } };
+  const desc = e.desc[l].replace(/\s+/g, " ").slice(0, 160), img = e.image ? [{ url: e.image }] : [{ url: "/brand/og.png", width: 1200, height: 630 }];
+  return {
+    title: e.title[l], description: desc,
+    alternates: { canonical: `/${l}/events/${slug}`, languages: { ar: `/ar/events/${slug}`, en: `/en/events/${slug}` } },
+    openGraph: { type: "website", title: e.title[l], description: desc, images: img, locale: l === "ar" ? "ar_EG" : "en_US" },
+    twitter: { card: "summary_large_image", title: e.title[l], description: desc, images: img.map((i) => i.url) },
+  };
 }
 
 export default async function EventPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
@@ -33,7 +40,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const booking = e.bookingMode === "manual" || e.bookingMode === "online";
   const tiers = booking ? await getTiers(e.id) : [];
   const seatMaps = new Map(await Promise.all(tiers.filter((x) => x.seated).map(async (x) => [x.id, await getSeats(x.id)] as const)));
-  const views: TierView[] = tiers.map((x) => ({ seats: seatMaps.get(x.id), id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: remaining(x), max: x.max_per_order, color: x.color, stageKind: x.stage_kind, stageLabel: x.stage_kind === "custom" ? x.stage_label : null }));
+  const views: TierView[] = tiers.map((x) => ({ seats: seatMaps.get(x.id), id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: x.seated ? (seatMaps.get(x.id) ?? []).filter((z) => !z.taken && !z.blocked).length : remaining(x), max: x.max_per_order, color: x.color, stageKind: x.stage_kind, seatMode: x.seat_mode, pricing: x.table_pricing, stageLabel: x.stage_kind === "custom" ? x.stage_label : null }));
   const methods = e.methods.filter((m) => m !== "fawaterk" || fawaterkEnabled()).map((k) => ({ key: k, label: payLabel(k, l) }));
   const photos = [...(e.image ? [e.image] : []), ...e.gallery.filter((g) => g !== e.image)];
   const x = str(l).ev;
@@ -45,8 +52,20 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title.en)}&dates=${toG(e.date)}/${toG(e.date, 3)}&location=${encodeURIComponent(e.venue.en)}`;
   const rules = e.entryRules[l].split("\n").map((r) => r.trim()).filter(Boolean);
   const msg = encodeURIComponent(`${e.title[l]} — ${fmt(e.date, l)}`);
+  const origin = await siteOrigin();
+  const prices = views.map((v) => v.price);
+  const absImg = (u: string) => (u.startsWith("http") ? u : `${origin}${u}`);
+  const ld = {
+    "@context": "https://schema.org", "@type": "Event", name: e.title[l], description: e.desc[l].slice(0, 300), startDate: e.date, inLanguage: l,
+    eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    location: { "@type": "Place", name: e.venue[l] || e.venue.en, address: e.venue[l] || e.venue.en },
+    ...(e.image ? { image: [absImg(e.image)] } : {}),
+    organizer: { "@type": "Organization", name: "NOTCH Media", url: origin },
+    ...(prices.length ? { offers: { "@type": "AggregateOffer", priceCurrency: "EGP", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), availability: views.every((v) => v.left === 0) ? "https://schema.org/SoldOut" : "https://schema.org/InStock", url: `${origin}/${l}/events/${slug}` } } : {}),
+  };
   return (
     <article className="py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link href={`/${l}/events`} className="inline-flex items-center gap-1 text-sm font-bold text-turq"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
         {e.partnerLogos.length > 0 && (

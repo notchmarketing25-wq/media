@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteOrigin } from "@/lib/origin";
 import { notFound } from "next/navigation";
 import { Montserrat, Cairo } from "next/font/google";
 import "../globals.css";
@@ -11,11 +12,19 @@ import { WideBanner } from "@/components/WideBanner";
 const latin = Montserrat({ subsets: ["latin"], weight: ["400", "500", "700", "800", "900"], variable: "--font-display" });
 const arabic = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "700", "900"], variable: "--font-ar" });
 
-export const metadata: Metadata = {
-  title: { default: "NOTCH Media", template: "%s | NOTCH Media" },
-  description: "NOTCH Media — Ads · Events · News",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const base = await siteOrigin(), ar = locale === "ar";
+  const desc = ar ? "نوتش ميديا — منصة إعلام وإعلانات وفعاليات: احجز تذاكرك واعرف آخر الأخبار." : "NOTCH Media — ads, events and news. Book tickets and catch the latest.";
+  return {
+    metadataBase: new URL(base),
+    title: { default: "NOTCH Media", template: "%s | NOTCH Media" },
+    description: desc,
+    alternates: { languages: { ar: "/ar", en: "/en" } },
+    openGraph: { type: "website", siteName: "NOTCH Media", locale: ar ? "ar_EG" : "en_US", title: "NOTCH Media", description: desc, images: [{ url: "/brand/og.png", width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title: "NOTCH Media", description: desc, images: ["/brand/og.png"] },
+  };
+}
 
 export const dynamic = "force-dynamic";
 

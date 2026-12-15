@@ -13,12 +13,12 @@ export async function getSeats(tierId: number): Promise<Seat[]> {
 }
 
 // بيبني/يعدّل مقاعد الفئة حسب (صفوف × أعمدة). بيرجّع false لو فيه مقاعد محجوزة خارج الأبعاد الجديدة.
-export async function syncSeats(ex: Ex, eventId: number, tierId: number, rows: number, cols: number): Promise<boolean> {
+export async function syncSeats(ex: Ex, eventId: number, tierId: number, rows: number, cols: number, mode = "rows"): Promise<boolean> {
   const [booked] = await ex.query<RowDataPacket[]>(`SELECT 1 FROM seats s JOIN order_seats os ON os.seat_id=s.id JOIN orders o ON o.id=os.order_id WHERE s.tier_id=? AND (s.row_no>? OR s.col_no>?) AND o.status IN ('paid','pending') LIMIT 1`, [tierId, rows, cols]);
   if (booked.length) return false;
   await ex.query("DELETE s FROM seats s WHERE s.tier_id=? AND (s.row_no>? OR s.col_no>?) AND NOT EXISTS (SELECT 1 FROM order_seats os WHERE os.seat_id=s.id)", [tierId, rows, cols]);
   const vals: (string | number)[][] = [];
-  for (let r = 1; r <= rows; r++) for (let c = 1; c <= cols; c++) vals.push([eventId, tierId, `${rowLabel(r)}${c}`, r, c]);
+  for (let r = 1; r <= rows; r++) for (let c = 1; c <= cols; c++) vals.push([eventId, tierId, mode === "rows" ? `${rowLabel(r)}${c}` : `T${r}-${c}`, r, c]);
   for (let i = 0; i < vals.length; i += 500) await ex.query("INSERT IGNORE INTO seats (event_id,tier_id,label,row_no,col_no) VALUES ?", [vals.slice(i, i + 500)]);
   return true;
 }

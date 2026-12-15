@@ -24,7 +24,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       { href: "/admin/leads", label: "طلبات المعلنين", icon: "inbox", n: newLeads }] },
     { title: "النظام", items: [
       { href: "/admin/activity", label: "سجل النشاط", icon: "history" },
-      ...(user.role === "admin" ? [{ href: "/admin/users", label: "المستخدمون", icon: "users" }, { href: "/admin/settings", label: "الإعدادات", icon: "settings" }] : []),
+      ...(user.role === "admin" ? [{ href: "/admin/users", label: "المستخدمون", icon: "users" }, { href: "/admin/backup", label: "النسخ الاحتياطي", icon: "download" }, { href: "/admin/settings", label: "الإعدادات", icon: "settings" }] : []),
       { href: "/admin/account", label: "حسابي", icon: "key" }] },
   ];
   return (

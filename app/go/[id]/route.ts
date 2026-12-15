@@ -12,5 +12,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   await run("UPDATE ads SET clicks=clicks+1 WHERE id=?", [id]);
   const target = (ad.link_url || "/advertise").trim();
   if (/^https?:\/\//i.test(target)) return redirect(target);
-  return redirect(target.startsWith("/") ? target : `/${target}`);
+  return redirect(/^\/(?![\/\\])/.test(target) ? target : `/${target.replace(/^[\/\\]+/, "")}`);
 }

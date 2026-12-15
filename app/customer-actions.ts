@@ -15,7 +15,7 @@ import { consumeToken, sendReset, sendVerification } from "@/lib/authmail";
 type St = { error?: string; ok?: string } | null;
 const attempts = new Map<string, { n: number; t: number }>();
 const L = (l: string) => (l === "ar" ? "ar" : "en");
-const safeNext = (n: string, l: string) => (n.startsWith("/") && !n.startsWith("//") ? n : `/${l}/account`);
+const safeNext = (n: string, l: string) => (/^\/(?![\/\\])/.test(n) && !/[\r\n]/.test(n) ? n : `/${l}/account`);
 
 export async function registerCustomer(locale: string, _: unknown, fd: FormData): Promise<St> {
   const l = L(locale);

@@ -201,19 +201,28 @@ export async function saveTier(eventId: number, tierId: number | null, fd: FormD
   const color = /^#[0-9a-f]{6}$/i.test(String(fd.get("color"))) ? String(fd.get("color")) : "#EE1F6F";
   const seated = fd.get("seated") ? 1 : 0, rows = Math.min(60, Math.floor(num("seat_rows"))), cols = Math.min(80, Math.floor(num("seat_cols")));
   if (seated && (rows < 1 || cols < 1)) redirect(`/admin/events/${eventId}?err=seat_dims#tiers`);
+  const seatMode = ["rows", "tables", "lounge"].includes(String(fd.get("seat_mode"))) ? String(fd.get("seat_mode")) : "rows";
+  const pricing = seatMode !== "rows" && ["person", "table", "minimum"].includes(String(fd.get("table_pricing"))) ? String(fd.get("table_pricing")) : "person";
   const stageKind = (["stage", "screen", "pitch", "runway", "custom", "none"].includes(String(fd.get("stage_kind"))) ? String(fd.get("stage_kind")) : "stage");
   const stageLabel = String(fd.get("stage_label") || "").trim().slice(0, 50) || null;
   const vals = [name.slice(0, 160), String(fd.get("name_ar") || "").trim() || null, String(fd.get("desc_en") || "").trim() || null, String(fd.get("desc_ar") || "").trim() || null,
     num("price"), seated ? rows * cols : Math.floor(num("quantity")), Math.max(1, Math.floor(num("max_per_order", 10))), color, Math.floor(num("sort_order")), fd.get("active") ? 1 : 0];
   let tid = tierId;
   if (tierId) {
-    if (seated) { const old = await one<{ seat_rows: number; seat_cols: number }>("SELECT seat_rows,seat_cols FROM ticket_tiers WHERE id=? AND event_id=?", [tierId, eventId]); if (old && (old.seat_rows !== rows || old.seat_cols !== cols) && !(await syncSeats(await db(), eventId, tierId, rows, cols))) redirect(`/admin/events/${eventId}?err=seat_booked#tiers`); }
-    await run("UPDATE ticket_tiers SET name_en=?,name_ar=?,desc_en=?,desc_ar=?,price=?,quantity=?,max_per_order=?,color=?,sort_order=?,active=?,seated=?,seat_rows=?,seat_cols=?,stage_kind=?,stage_label=? WHERE id=? AND event_id=?", [...vals, seated, seated ? rows : 0, seated ? cols : 0, stageKind, stageLabel, tierId, eventId]);
+    if (seated) {
+      const old = await one<{ seat_rows: number; seat_cols: number; seat_mode: string; seated: number }>("SELECT seat_rows,seat_cols,seat_mode,seated FROM ticket_tiers WHERE id=? AND event_id=?", [tierId, eventId]);
+      const pool = await db();
+      if (old && old.seated && (old.seat_mode === "rows") !== (seatMode === "rows")) { // تغيير شكل الخريطة: لازم مفيش حجوزات
+        if (await one("SELECT 1 FROM seats s JOIN order_seats os ON os.seat_id=s.id JOIN orders o ON o.id=os.order_id WHERE s.tier_id=? AND o.status IN ('paid','pending') LIMIT 1", [tierId])) redirect(`/admin/events/${eventId}?err=seat_booked#tiers`);
+        await run("DELETE FROM seats WHERE tier_id=?", [tierId]);
+      } else if (old && (old.seat_rows !== rows || old.seat_cols !== cols) && !(await syncSeats(pool, eventId, tierId, rows, cols, seatMode))) redirect(`/admin/events/${eventId}?err=seat_booked#tiers`);
+    }
+    await run("UPDATE ticket_tiers SET name_en=?,name_ar=?,desc_en=?,desc_ar=?,price=?,quantity=?,max_per_order=?,color=?,sort_order=?,active=?,seated=?,seat_rows=?,seat_cols=?,stage_kind=?,stage_label=?,seat_mode=?,table_pricing=? WHERE id=? AND event_id=?", [...vals, seated, seated ? rows : 0, seated ? cols : 0, stageKind, stageLabel, seatMode, pricing, tierId, eventId]);
   } else {
-    const r = await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,seated,seat_rows,seat_cols,stage_kind,stage_label,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [...vals, seated, seated ? rows : 0, seated ? cols : 0, stageKind, stageLabel, eventId]);
+    const r = await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,seated,seat_rows,seat_cols,stage_kind,stage_label,seat_mode,table_pricing,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [...vals, seated, seated ? rows : 0, seated ? cols : 0, stageKind, stageLabel, seatMode, pricing, eventId]);
     tid = r.insertId;
   }
-  if (seated && tid) { await syncSeats(await db(), eventId, tid, rows, cols); await run("UPDATE ticket_tiers SET quantity=(SELECT COUNT(*) FROM seats WHERE tier_id=? AND blocked=0) WHERE id=?", [tid, tid]); }
+  if (seated && tid) { await syncSeats(await db(), eventId, tid, rows, cols, seatMode); await run("UPDATE ticket_tiers SET quantity=(SELECT COUNT(*) FROM seats WHERE tier_id=? AND blocked=0) WHERE id=?", [tid, tid]); }
   await log(me, tierId ? "update" : "create", "tiers", tierId, name);
   revalidatePath("/", "layout");
   redirect(`/admin/events/${eventId}?saved=1#tiers`);
@@ -230,7 +239,7 @@ export async function deleteTier(eventId: number, tierId: number) {
 
 // ===== الحجوزات =====
 export async function orderAction(orderId: number, action: "paid" | "cancelled" | "refunded" | "wallet_full" | "wallet_net") {
-  const me = await requireUser();
+  const me = await requireUser(action === "paid" || action === "cancelled" ? undefined : "admin"); // الاسترداد للمدير فقط
   if (action === "paid") {
     const r = await markPaid(orderId, { note: `Marked paid by ${me.name}` });
     if (!r.ok) redirect(`/admin/orders/${orderId}?err=${r.error}`);
@@ -266,7 +275,7 @@ export async function boxOfficeSale(eventId: number, fd: FormData) {
 
 // ===== العملاء =====
 export async function adminWallet(customerId: number, fd: FormData) {
-  const me = await requireUser();
+  const me = await requireUser("admin");
   const amount = Number(fd.get("amount")), note = String(fd.get("note") || "").trim();
   if (!Number.isFinite(amount) || amount === 0) redirect(`/admin/customers/${customerId}?err=amount`);
   const type = fd.get("type") === "adjust" ? "adjust" : "topup";
@@ -282,7 +291,7 @@ export async function adminWallet(customerId: number, fd: FormData) {
   redirect(`/admin/customers/${customerId}?saved=1`);
 }
 export async function adminPoints(customerId: number, fd: FormData) {
-  const me = await requireUser();
+  const me = await requireUser("admin");
   const pts = Math.trunc(Number(fd.get("points")));
   if (!pts) redirect(`/admin/customers/${customerId}?err=amount`);
   const ok = await withTx(async (c) => {
@@ -296,7 +305,7 @@ export async function adminPoints(customerId: number, fd: FormData) {
   redirect(`/admin/customers/${customerId}?saved=1`);
 }
 export async function adminCustomerSave(customerId: number, fd: FormData) {
-  const me = await requireUser();
+  const me = await requireUser("admin");
   const pass = String(fd.get("password") || "");
   if (pass && pass.length < 8) redirect(`/admin/customers/${customerId}?err=pass`);
   const uid = normUid(String(fd.get("nfc_uid") || ""));

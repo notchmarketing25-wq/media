@@ -185,6 +185,8 @@ async function migrate(pool: Pool) {
   await addCol(pool, "orders", "delivered_at", "DATETIME NULL");
   await addCol(pool, "events", "organizer", "VARCHAR(190) NULL");
   for (const [c, d] of [["stage_kind", "VARCHAR(20) NOT NULL DEFAULT 'stage'"], ["stage_label", "VARCHAR(60) NULL"], ["seated", "TINYINT(1) NOT NULL DEFAULT 0"], ["seat_rows", "INT NOT NULL DEFAULT 0"], ["seat_cols", "INT NOT NULL DEFAULT 0"]] as [string, string][]) await addCol(pool, "ticket_tiers", c, d);
+  await addCol(pool, "ticket_tiers", "seat_mode", "VARCHAR(10) NOT NULL DEFAULT 'rows'");
+  await addCol(pool, "ticket_tiers", "table_pricing", "VARCHAR(10) NOT NULL DEFAULT 'person'");
   await addCol(pool, "tickets", "seat_label", "VARCHAR(12) NULL");
   await addCol(pool, "sponsor_packages", "popular", "TINYINT(1) NOT NULL DEFAULT 0");
   for (const [c, d] of [["entry_rules_en", "TEXT NULL"], ["entry_rules_ar", "TEXT NULL"], ["facilities", "VARCHAR(255) NULL"]] as [string, string][]) await addCol(pool, "events", c, d);

@@ -22,13 +22,15 @@ function Fields({ t }: { t?: Awaited<ReturnType<typeof getTiers>>[number] }) {
       <F label="أقصى عدد في الطلب"><input {...off} name="max_per_order" type="number" min="1" defaultValue={t?.max_per_order ?? 10} className={sm} /></F>
       <F label="الترتيب"><input {...off} name="sort_order" type="number" defaultValue={0} className={sm} /></F>
       <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold md:col-span-2"><input type="checkbox" name="seated" defaultChecked={!!t?.seated} className="h-5 w-5 accent-pink" />مقاعد محددة (خريطة مقاعد)</label>
+      <F label="شكل التوزيع"><select {...off} name="seat_mode" defaultValue={t?.seat_mode ?? "rows"} className={sm}><option value="rows">صفوف كراسي</option><option value="tables">طاولات (كراسي حوالين طاولة)</option><option value="lounge">لاونج (كنب + كراسي)</option></select></F>
+      <F label="التسعير (للطاولات/اللاونج)"><select {...off} name="table_pricing" defaultValue={t?.table_pricing ?? "person"} className={sm}><option value="person">سعر للفرد (كل كرسي لوحده)</option><option value="table">سعر للطاولة كاملة</option><option value="minimum">حد أدنى للطاولة (Minimum spend)</option></select></F>
       <F label="اللي قدام المقاعد">
         <select {...off} name="stage_kind" defaultValue={t?.stage_kind ?? "stage"} className={sm}>
           <option value="stage">مسرح</option><option value="screen">شاشة</option><option value="pitch">ملعب</option><option value="runway">ممشى</option><option value="custom">نص مخصص</option><option value="none">بدون</option>
         </select></F>
       <F label="النص المخصص (لو اخترت نص مخصص)"><input {...off} name="stage_label" defaultValue={t?.stage_label ?? ""} maxLength={50} placeholder="مثال: المنصة الرئيسية" className={sm} /></F>
-      <F label="عدد الصفوف"><input {...off} name="seat_rows" type="number" min="0" max="60" defaultValue={t?.seat_rows || ""} placeholder="مثال 10" className={sm} /></F>
-      <F label="مقاعد كل صف"><input {...off} name="seat_cols" type="number" min="0" max="80" defaultValue={t?.seat_cols || ""} placeholder="مثال 20" className={sm} /></F>
+      <F label="عدد الصفوف / الطاولات"><input {...off} name="seat_rows" type="number" min="0" max="60" defaultValue={t?.seat_rows || ""} placeholder="مثال 10" className={sm} /></F>
+      <F label="مقاعد كل صف / كراسي كل طاولة"><input {...off} name="seat_cols" type="number" min="0" max="80" defaultValue={t?.seat_cols || ""} placeholder="مثال 20" className={sm} /></F>
       <F label="اللون"><input name="color" type="color" defaultValue={t?.color ?? "#EE1F6F"} className="h-9 w-full rounded-lg bg-transparent" /></F>
       <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold"><input type="checkbox" name="active" defaultChecked={t ? !!t.active : true} className="h-5 w-5 accent-pink" />ظاهرة</label>
     </div>
