@@ -12,6 +12,7 @@ export async function createOrderAction(slug: string, locale: string, _prev: unk
   let items: { tierId: number; qty: number }[] = [];
   try { items = JSON.parse(String(fd.get("items") || "[]")); } catch { /* empty */ }
   const me = await getCustomer();
+  if (!me) return { error: "LOGIN" }; // الحجز بحساب فقط
   const res = await createOrder({
     slug, locale: loc, items, name: String(fd.get("name") || ""), email: String(fd.get("email") || ""),
     phone: String(fd.get("phone") || ""), method: String(fd.get("method") || ""), honeypot: String(fd.get("website") || ""),

@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { one, run } from "@/lib/db";
 import { endCustomerSession, getCustomer, startCustomerSession } from "@/lib/customer";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { createInvoice, fawaterkEnabled } from "@/lib/fawaterk";
+import { siteOrigin } from "@/lib/origin";
+import { genCode } from "@/lib/code";
 import { selfCancel, transferTicket } from "@/lib/account";
 import { captchaOk } from "@/lib/captcha";
 import { cfg, mailOn, on } from "@/lib/cfg";
@@ -112,4 +115,28 @@ export async function updateProfile(locale: string, _: unknown, fd: FormData): P
   await run("UPDATE customers SET name=?, phone=? WHERE id=?", [name, phone, me.id]);
   revalidatePath("/", "layout");
   return { ok: "SAVED" };
+}
+
+// شحن المحفظة أونلاين عبر Fawaterk
+export async function startTopup(locale: string, _: unknown, fd: FormData): Promise<St> {
+  const l = L(locale);
+  const me = await getCustomer();
+  if (!me) redirect(`/${l}/login`);
+  if (!fawaterkEnabled()) return { error: "TOPUP_OFF" };
+  const amount = Math.floor(Number(fd.get("amount")));
+  if (!Number.isFinite(amount) || amount < 50 || amount > 20000) return { error: "TOPUP_AMOUNT" };
+  if (!me.phone) return { error: "PHONE" };
+  const code = "TU" + genCode(10);
+  const r = await run("INSERT INTO topups (code,customer_id,amount) VALUES (?,?,?)", [code, me.id, amount]);
+  let url: string;
+  try {
+    const inv = await createInvoice({ orderCode: code, total: amount, name: me.name, email: me.email, phone: me.phone, siteUrl: await siteOrigin(), locale: l, backPath: `/${l}/account?topup=1#wallet`, items: [{ name: "Wallet top-up", price: amount, quantity: 1 }] });
+    await run("UPDATE topups SET gateway_ref=? WHERE id=?", [inv.invoiceId, r.insertId]);
+    url = inv.url;
+  } catch (e) {
+    console.error("[fawaterk topup]", e instanceof Error ? e.message : e);
+    await run("UPDATE topups SET status='failed' WHERE id=?", [r.insertId]);
+    return { error: "PAYMENT" };
+  }
+  redirect(url);
 }

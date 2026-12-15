@@ -42,6 +42,8 @@ export const dict = {
         "نوتش ميديا منصة إعلام وإعلانات وفعاليات. بنجمع الخبر والحدث والإعلان في مكان واحد.",
         "شعارنا مبني على حرف N مدمج مع كلاكيت وعدسة كاميرا — تعبير عن الإعلام والأخبار بشكل عصري وبسيط.",
       ],
+      services: "نوتش ميديا مرتبطة بشركة نوتش سيرفيس، وجزء من المنظومة دي بالكامل.", servicesTitle: "جزء من منظومة نوتش سيرفيس",
+      pillars: [["megaphone", "إعلانات", "مساحات إعلانية بتوصّل علامتك للجمهور الصح."], ["ticket", "فعاليات", "حجز تذاكر بسهولة وأمان، ودخول بـ QR أو كارت NFC."], ["news", "أخبار", "خبر بيوصلك أول بأول من مكان واحد."]],
     },
     book: {
       about: "عن الفعالية", gallery: "الصور", tickets: "التذاكر", venue: "المكان", openMaps: "افتح في الخريطة", doors: "فتح الأبواب",
@@ -97,6 +99,8 @@ export const dict = {
         "Notch Media is a media, advertising and events platform — news, events and ads in one place.",
         "Our mark merges the letter N with a clapperboard and a camera lens — a modern, minimal nod to media and news.",
       ],
+      services: "Notch Media is linked to NOTCH Services and is a full part of its ecosystem.", servicesTitle: "Part of the NOTCH Services ecosystem",
+      pillars: [["megaphone", "Advertising", "Ad placements that put your brand in front of the right audience."], ["ticket", "Events", "Easy, secure ticket booking and entry with a QR code or NFC card."], ["news", "News", "News as it happens, all in one place."]],
     },
     book: {
       about: "About the event", gallery: "Gallery", tickets: "Tickets", venue: "Venue", openMaps: "Open in Maps", doors: "Doors open",

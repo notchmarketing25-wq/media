@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { t, type Locale } from "@/lib/i18n";
 import { str } from "@/lib/strings";
+import { LangSwitch } from "./LangSwitch";
 import { getCustomer } from "@/lib/customer";
 
 export async function Header({ l }: { l: Locale }) {
   const me = await getCustomer();
   const d = t(l);
-  const other = l === "ar" ? "en" : "ar";
   const x = str(l).nav;
   const links = [["events", d.nav.events], ["past-works", x.past], ["news", d.nav.news], ["sponsors", x.sponsors], ["about", d.nav.about]] as const;
   return (
@@ -24,7 +24,7 @@ export async function Header({ l }: { l: Locale }) {
         </nav>
         <Link href={`/${l}/advertise`} className="ms-auto shrink-0 rounded-full bg-pink px-3 py-1.5 text-xs font-black sm:px-4 sm:py-2 sm:text-sm md:ms-0">{d.nav.advertise}</Link>
         <Link href={`/${l}/${me ? "account" : "login"}`} className="shrink-0 whitespace-nowrap text-xs font-bold sm:text-sm">{me ? x.account : x.login}</Link>
-        <Link href={`/${other}`} className="shrink-0 text-xs font-bold text-turq sm:text-sm">{d.lang}</Link>
+        <LangSwitch l={l} label={d.lang} />
       </div>
       <nav className="flex justify-center gap-6 border-t border-white/10 py-2 text-xs font-bold md:hidden">
         {links.map(([p, name]) => <Link key={p} href={`/${l}/${p}`}>{name}</Link>)}

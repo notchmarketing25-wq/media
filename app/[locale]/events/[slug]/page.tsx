@@ -11,7 +11,9 @@ import { BookingForm, type TierView } from "@/components/BookingForm";
 import { ShareButton } from "@/components/ShareButton";
 import { FACILITIES } from "@/lib/facilities";
 import { str } from "@/lib/strings";
+import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
+import { cfg, captchaKey, googleOn, mailOn } from "@/lib/cfg";
 import { getCustomer } from "@/lib/customer";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
@@ -35,6 +37,8 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const photos = [...(e.image ? [e.image] : []), ...e.gallery.filter((g) => g !== e.image)];
   const x = str(l).ev;
   const me = await getCustomer();
+  const c = await cfg();
+  const auth = { t: str(l).acc as unknown as Record<string, string>, errors: str(l).acc.errors as Record<string, string>, captcha: captchaKey(c), google: googleOn(c), canReset: mailOn(c) };
   const pad = (n: number) => String(n).padStart(2, "0");
   const toG = (iso: string, plusH = 0) => { const dt = new Date(iso + "Z"); dt.setUTCHours(dt.getUTCHours() + plusH); return `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}${pad(dt.getUTCMinutes())}00`; };
   const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title.en)}&dates=${toG(e.date)}/${toG(e.date, 3)}&location=${encodeURIComponent(e.venue.en)}`;
@@ -66,10 +70,10 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
       </div>
 
       {(e.organizer || e.desc[l]) && (
-        <section className="mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+        <Reveal as="section" className="mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
           {e.organizer && <div className="mb-6 border-b border-white/10 pb-6"><p className="mb-2 flex items-center gap-2 text-sm font-bold text-white/50"><Icon n="building" className="h-4 w-4" />{x.organizer}</p><span className="inline-block rounded-2xl bg-white/10 px-4 py-2 font-black">{e.organizer}</span></div>}
           {e.desc[l] && <><h2 className="mb-3 font-display text-2xl font-black">{b.about}</h2><p className="max-w-3xl whitespace-pre-line text-lg leading-relaxed text-white/80">{e.desc[l]}</p></>}
-        </section>
+        </Reveal>
       )}
 
       {photos.length > 1 && (
@@ -84,27 +88,32 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
         {e.bookingMode === "external" && e.ticketUrl && <a href={e.ticketUrl} className="inline-block rounded-full bg-lemon px-8 py-3 font-black text-ink">{b.external}</a>}
         {booking && !e.salesOpen && <p className="text-white/60">{e.salesStart && new Date(e.salesStart) > new Date() ? `${x.opensOn} ${fmt(e.salesStart, l)}` : x.salesEnded}</p>}
         {booking && e.salesOpen && views.length === 0 && <p className="text-white/60">{b.comingSoon}</p>}
-        {booking && e.salesOpen && views.length > 0 && (methods.length > 0 || me) && (
-          <BookingForm slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} />
+        {booking && e.salesOpen && views.length > 0 && (
+          <BookingForm slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} auth={auth} />
         )}
         {e.bookingMode === "none" && wa && <a href={`https://wa.me/${wa}?text=${msg}`} className="inline-flex items-center gap-2 rounded-full bg-pink px-6 py-3 font-black"><Icon n="send" className="h-5 w-5" />{d.detail.book}</a>}
       </section>
 
       {(e.venue[l] || e.mapUrl || e.facilities.length > 0) && (
-        <section className="mt-12 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+        <Reveal as="section" className="mt-12 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div><p className="text-sm font-bold text-turq">{x.venueFacilities}</p><h2 className="mt-1 font-display text-2xl font-black">{e.venue[l]}</h2></div>
             {e.mapUrl && <a href={e.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 font-bold text-turq hover:bg-white/15"><Icon n="send" className="h-5 w-5" />{b.openMaps}</a>}
           </div>
           {e.facilities.length > 0 && <div className="mt-6 grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-2 lg:grid-cols-4">{e.facilities.map((k) => { const f = FACILITIES.find((z) => z.key === k); return f ? <span key={k} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 font-bold"><Icon n={f.icon} className="h-5 w-5 text-turq" />{f[l]}</span> : null; })}</div>}
-        </section>
+        </Reveal>
       )}
 
       {rules.length > 0 && (
-        <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+        <Reveal as="section" className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
           <h2 className="mb-4 flex items-center gap-3 font-display text-2xl font-black"><Icon n="shield" className="h-7 w-7 text-turq" />{x.entry}</h2>
           <ul className="space-y-3">{rules.map((r) => <li key={r} className="flex items-start gap-3 text-white/80"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-turq" />{r}</li>)}</ul>
-        </section>
+        </Reveal>
+      )}
+      {booking && e.salesOpen && views.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/90 p-3 backdrop-blur md:hidden">
+          <a href="#tickets" className="flex items-center justify-center gap-2 rounded-full bg-pink py-3 font-black"><Icon n="ticket" className="h-5 w-5" />{b.reserve}{e.priceMin !== null ? ` · ${x.from} ${Number(e.priceMin).toLocaleString("en-US")}` : ""}</a>
+        </div>
       )}
       <span className="hidden">{PAY_METHODS.length}</span>
     </article>

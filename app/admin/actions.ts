@@ -211,7 +211,7 @@ export async function saveTier(eventId: number, tierId: number | null, fd: FormD
     const r = await run("INSERT INTO ticket_tiers (name_en,name_ar,desc_en,desc_ar,price,quantity,max_per_order,color,sort_order,active,seated,seat_rows,seat_cols,event_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [...vals, seated, seated ? rows : 0, seated ? cols : 0, eventId]);
     tid = r.insertId;
   }
-  if (seated && tid) await syncSeats(await db(), eventId, tid, rows, cols);
+  if (seated && tid) { await syncSeats(await db(), eventId, tid, rows, cols); await run("UPDATE ticket_tiers SET quantity=(SELECT COUNT(*) FROM seats WHERE tier_id=? AND blocked=0) WHERE id=?", [tid, tid]); }
   await log(me, tierId ? "update" : "create", "tiers", tierId, name);
   revalidatePath("/", "layout");
   redirect(`/admin/events/${eventId}?saved=1#tiers`);
@@ -255,7 +255,7 @@ export async function doCheckIn(_: unknown, fd: FormData): Promise<CheckInResult
 export async function boxOfficeSale(eventId: number, fd: FormData) {
   const me = await requireUser();
   const items = [...fd.keys()].filter((k) => k.startsWith("q_")).map((k) => ({ tierId: Number(k.slice(2)), qty: Number(fd.get(k)) || 0 }));
-  const r = await createBoxOffice({ eventId, items, name: String(fd.get("name") || ""), phone: String(fd.get("phone") || "") });
+  const r = await createBoxOffice({ eventId, items, name: String(fd.get("name") || ""), phone: String(fd.get("phone") || ""), cardUid: String(fd.get("card_uid") || "") });
   if ("error" in r) redirect(`/admin/boxoffice?event=${eventId}&err=${r.error}`);
   await log(me, "create", "orders", r.id, `Box office ${r.code}`);
   revalidatePath("/admin/orders");
@@ -311,4 +311,19 @@ export async function resendTickets(orderId: number) {
   const r = await deliverOrder(orderId, await siteOrigin(), true);
   await log(me, "resend", "orders", orderId, `email:${r.email} wa:${r.whatsapp}`);
   redirect(`/admin/orders/${orderId}?${r.email || r.whatsapp ? "saved=1" : "err=DELIVERY"}`);
+}
+
+// قفل/فتح مقعد (ممر أو مكان غير متاح). مقعد عليه حجز مينفعش يتقفل.
+export async function toggleSeatBlock(tierId: number, seatId: number): Promise<boolean> {
+  await requireUser();
+  const seat = await one<{ blocked: number }>("SELECT blocked FROM seats WHERE id=? AND tier_id=?", [seatId, tierId]);
+  if (!seat) return false;
+  if (!seat.blocked) {
+    const live = await one("SELECT 1 x FROM order_seats os JOIN orders o ON o.id=os.order_id WHERE os.seat_id=? AND (o.status='paid' OR (o.status='pending' AND o.hold_expires_at>NOW()))", [seatId]);
+    if (live) return false;
+  }
+  await run("UPDATE seats SET blocked=1-blocked WHERE id=?", [seatId]);
+  await run("UPDATE ticket_tiers SET quantity=(SELECT COUNT(*) FROM seats WHERE tier_id=? AND blocked=0) WHERE id=?", [tierId, tierId]);
+  revalidatePath("/", "layout");
+  return true;
 }

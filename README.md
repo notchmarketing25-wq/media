@@ -77,3 +77,10 @@ Build: `npm run build` · Start: `npm start` · Node: `20` أو `22`.
 - **واتساب Cloud API**: رابط التذاكر بعد الدفع (الأفضل بقالب معتمد).
 - **NFC**: اربط UID الكارت بالعميل من صفحة العميل؛ صفحة «تسجيل الدخول» بتقبل UID الكارت زي كود التذكرة.
 - **خريطة المقاعد**: في فئة التذكرة فعّل «مقاعد محددة» وحدد الصفوف والمقاعد.
+
+## Latest additions
+- Booking requires an account (login/register modal opens on the event page); language switch keeps the current page.
+- About page + link to NOTCH Services; scroll-reveal / page animations (`components/Reveal.tsx`, `globals.css`).
+- Admin seat editor (`/admin/seats/[tierId]`) to block seats / create aisles.
+- Box Office: pay with an NFC card from the customer's wallet.
+- Wallet top-up online via Fawaterk (account page, shown only when Fawaterk is enabled; webhook codes starting with `TU`).

@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { createOrderAction } from "@/app/book-actions";
+import { AuthModal, type AuthProps } from "./AuthModal";
 import { SeatPicker } from "./SeatPicker";
 import type { Seat } from "@/lib/seats";
 
@@ -10,9 +11,10 @@ const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
-export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, acc }: {
-  slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels;
+export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, acc, auth }: {
+  slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels; auth: AuthProps;
 }) {
+  const [authOpen, setAuthOpen] = useState(false);
   const [usePts, setUsePts] = useState(false);
   const [method, setMethod] = useState(methods[0]?.key ?? "");
   const [qty, setQty] = useState<Record<number, number>>({});
@@ -66,7 +68,13 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
             {feeTotal > 0 && <p className="flex justify-between text-white/60"><span>{t.fee}</span><span>{fmt(feeTotal, locale)}</span></p>}
             <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{grand === 0 ? t.free : fmt(grand, locale)}</span></p>
           </div>
-          <h3 className="font-black">{t.yourDetails}</h3>
+          {!me && (
+            <div className="rounded-2xl border border-lemon/40 bg-lemon/5 p-5 text-center">
+              <p className="font-black">{acc.loginToBook}</p><p className="mt-1 text-sm text-white/60">{acc.loginToBookHint}</p>
+              <button type="button" onClick={() => setAuthOpen(true)} className="mt-4 rounded-full bg-pink px-10 py-3 text-lg font-black">{acc.login} / {acc.register}</button>
+            </div>
+          )}
+          {me && <><h3 className="font-black">{t.yourDetails}</h3>
           <div className="grid gap-3 md:grid-cols-3">
             <input name="name" placeholder={t.name} required defaultValue={me?.name} className={field} autoComplete="name" />
             <input name="email" type="email" placeholder={t.email} required defaultValue={me?.email} className={field} autoComplete="email" dir="ltr" />
@@ -74,7 +82,7 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
           </div>
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           {me && me.points > 0 && subtotal > 0 && <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="use_points" checked={usePts} onChange={(e) => setUsePts(e.target.checked)} className="h-5 w-5 accent-pink" />{acc.usePoints} ({me.points})</label>}
-          {!me && <p className="text-xs text-white/50">{acc.loginHint}</p>}
+          
           {grand > 0 && (
             <fieldset><legend className="mb-2 text-sm font-bold text-white/70">{t.payWith}</legend>
               <div className="flex flex-wrap gap-3">
@@ -87,11 +95,12 @@ export function BookingForm({ slug, locale, tiers, methods, fee, t, errors, me, 
             </fieldset>
           )}
           {grand === 0 && <input type="hidden" name="method" value={methods[0]?.key ?? "cash"} />}
-          {st?.error && <p className="rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
-          <button disabled={pending} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button>
+          {st?.error && <p className="pop rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
+          <button disabled={pending} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button></>}
         </div>
       )}
       {count === 0 && <p className="text-sm text-white/50">{t.pickTickets}</p>}
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} locale={locale} next={`/${locale}/events/${slug}#tickets`} auth={auth} />
     </form>
   );
 }

@@ -6,6 +6,7 @@ import { getPackages } from "@/lib/content";
 import { money } from "@/lib/pay";
 import { cfg, captchaKey } from "@/lib/cfg";
 import { SponsorForm } from "@/components/SponsorForm";
+import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
 import { benefitParts } from "@/lib/content";
 
@@ -22,7 +23,7 @@ export default async function Sponsors({ params, searchParams }: { params: Promi
       <p className="mt-3 max-w-xl text-white/70">{x.sub}</p>
       <div className="mt-12 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-4">
         {pk.map((p, i) => (
-          <div key={p.id} className={`relative flex flex-col rounded-3xl border bg-gradient-to-b ${tone[i % tone.length]} p-px ${p.popular ? "border-lemon shadow-[0_0_40px_-10px] shadow-lemon/40 lg:-mt-3 lg:mb-3" : "border-white/10"}`}>
+          <Reveal key={p.id} delay={i * 100} className="flex"><div className={`relative flex w-full flex-col rounded-3xl border bg-gradient-to-b ${tone[i % tone.length]} p-px ${p.popular ? "border-lemon shadow-[0_0_40px_-10px] shadow-lemon/40 lg:-mt-3 lg:mb-3" : "border-white/10"}`}>
             {p.popular && <span className="absolute -top-3 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-lemon px-4 py-1 text-xs font-black text-ink rtl:translate-x-1/2">{x.popular}</span>}
             <div className="flex flex-1 flex-col rounded-[calc(1.5rem-1px)] bg-ink/90 p-6">
               <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-3 py-1 text-sm font-black"><Icon n="crown" className="h-4 w-4 text-lemon" />{p.name[l]}</span>
@@ -36,7 +37,7 @@ export default async function Sponsors({ params, searchParams }: { params: Promi
               <Link href={`/${l}/sponsors/${p.id}`} className="mb-2 flex items-center justify-center gap-2 rounded-full border border-white/20 py-2.5 text-sm font-black hover:border-lemon"><Icon n="file" className="h-4 w-4" />{x.details}</Link>
               <Link href={`/${l}/sponsors?package=${p.id}#request`} className="rounded-full bg-gradient-to-r from-turq to-pink py-2.5 text-center text-sm font-black text-white">{x.subscribe}</Link>
             </div>
-          </div>
+          </div></Reveal>
         ))}
       </div>
       <p className="mt-10 text-center text-white/60">{x.custom} <a href="#request" className="font-black text-turq">{x.customLink}</a></p>

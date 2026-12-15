@@ -19,6 +19,7 @@ export function SeatPicker({ seats, color, picked, max, onToggle, labels }: {
               <div key={r} className="flex items-center justify-center gap-1.5">
                 <span className="w-6 shrink-0 text-center text-[10px] font-black text-white/40">{rowName(r)}</span>
                 {list.map((s) => {
+                  if (s.blocked) return <span key={s.id} className="h-7 w-7 shrink-0" aria-hidden />;
                   const sel = picked.includes(s.id), off = s.taken || s.blocked;
                   return (
                     <button key={s.id} type="button" disabled={off || (!sel && full)} onClick={() => onToggle(s.id)} aria-pressed={sel} aria-label={`${s.label}${off ? ` (${labels.taken})` : ""}`} title={s.label}

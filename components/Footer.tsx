@@ -11,6 +11,7 @@ export function Footer({ l, s }: { l: Locale; s: Record<string, string> }) {
         <div>
           <Logo className="h-14" label="#F0EA1E" />
           <p className="mt-3 text-sm text-white/50">{d.brandLine}</p>
+          <p className="mt-3 flex items-center gap-2 text-xs text-white/40">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/brand/notch.png" alt="NOTCH Services" className="h-5 w-auto" />{l === "ar" ? "جزء من منظومة نوتش سيرفيس" : "Part of the NOTCH Services ecosystem"}</p>
         </div>
         <div className="text-sm text-white/60">
           <p className="mb-2 font-bold text-white">{d.footer.contact}</p>

@@ -8,12 +8,12 @@ export const fawaterkEnabled = () => !!process.env.FAWATERK_API_KEY && !!process
 
 export type InvoiceInput = {
   orderCode: string; total: number; name: string; email: string; phone: string;
-  items: { name: string; price: number; quantity: number }[]; siteUrl: string; locale: string;
+  items: { name: string; price: number; quantity: number }[]; siteUrl: string; locale: string; backPath?: string;
 };
 
 export async function createInvoice(i: InvoiceInput): Promise<{ url: string; invoiceId: string }> {
   const [first, ...rest] = i.name.trim().split(/\s+/);
-  const back = `${i.siteUrl}/${i.locale}/order/${i.orderCode}`;
+  const back = `${i.siteUrl}${i.backPath ?? `/${i.locale}/order/${i.orderCode}`}`;
   const res = await fetch(`${base()}/createInvoiceLink`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.FAWATERK_API_KEY}` },

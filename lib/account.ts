@@ -119,3 +119,15 @@ export async function transferTicket(customerId: number, ticketId: number, ident
     return { ok: true, to: to.name };
   });
 }
+
+// بيضيف رصيد الشحن الأونلاين مرة واحدة بس (idempotent)
+export async function creditTopup(code: string): Promise<boolean> {
+  return withTx(async (c) => {
+    const [[t]] = (await c.query<R[]>("SELECT * FROM topups WHERE code=? FOR UPDATE", [code])) as unknown as [R[]];
+    if (!t || t.status === "paid") return false;
+    await c.query("UPDATE topups SET status='paid', paid_at=NOW() WHERE id=?", [t.id]);
+    await lockCustomer(c, t.customer_id);
+    await walletTx(c, t.customer_id, "topup", Number(t.amount), null, `Online top-up ${code}`);
+    return true;
+  });
+}

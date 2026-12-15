@@ -117,6 +117,10 @@ const SCHEMA = [
     id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, tier_id INT NOT NULL, code VARCHAR(16) NOT NULL UNIQUE,
     tier_name VARCHAR(160) NOT NULL, holder_name VARCHAR(160), voided TINYINT(1) NOT NULL DEFAULT 0,
     checked_in_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (order_id))`,
+  `CREATE TABLE IF NOT EXISTS topups (
+    id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE, customer_id INT NOT NULL, amount DECIMAL(10,2) NOT NULL,
+    status ENUM('pending','paid','failed') NOT NULL DEFAULT 'pending', gateway_ref VARCHAR(120) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, paid_at DATETIME NULL, INDEX (customer_id))`,
   `CREATE TABLE IF NOT EXISTS auth_tokens (
     id INT AUTO_INCREMENT PRIMARY KEY, customer_id INT NOT NULL, kind ENUM('verify','reset') NOT NULL, token_hash CHAR(64) NOT NULL,
     expires_at DATETIME NOT NULL, used_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (token_hash), INDEX (customer_id))`,

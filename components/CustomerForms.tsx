@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import Link from "next/link";
-import { updateProfile, forgotPassword, loginCustomer, registerCustomer, resendVerification, resetPassword, transferMyTicket } from "@/app/customer-actions";
+import { startTopup, updateProfile, forgotPassword, loginCustomer, registerCustomer, resendVerification, resetPassword, transferMyTicket } from "@/app/customer-actions";
 import { Captcha } from "./Captcha";
 import { Icon } from "./Icon";
 
@@ -94,6 +94,18 @@ export function ProfileForm({ locale, me, t, errors }: { locale: string; me: { n
       {st?.error && <p className="text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
       {st?.ok && <p className="text-sm font-bold text-turq">{t.profileSaved}</p>}
       <button disabled={pending} className="rounded-full bg-pink px-8 py-3 font-black disabled:opacity-50">{t.saveChanges}</button>
+    </form>
+  );
+}
+
+export function TopupForm({ locale, t, errors }: { locale: string; t: L; errors: L }) {
+  const [st, action, pending] = useActionState(startTopup.bind(null, locale), null as St);
+  return (
+    <form action={action} className="mt-3 flex flex-wrap items-center gap-2">
+      <input name="amount" type="number" min="50" max="20000" step="1" placeholder={t.topupAmount} required className={`${c} !w-40 !py-2`} dir="ltr" />
+      {[100, 200, 500].map((v) => <button key={v} type="button" onClick={(e) => { const f = (e.currentTarget.form as HTMLFormElement).elements.namedItem("amount") as HTMLInputElement; f.value = String(v); }} className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-bold hover:border-lemon">{v}</button>)}
+      <button disabled={pending} className="inline-flex items-center gap-2 rounded-full bg-turq px-5 py-2 text-sm font-black text-ink disabled:opacity-50"><Icon n="wallet" className="h-4 w-4" />{pending ? "…" : t.topupBtn}</button>
+      {st?.error && <p className="w-full text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
     </form>
   );
 }

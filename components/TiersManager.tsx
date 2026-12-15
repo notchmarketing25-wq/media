@@ -51,7 +51,7 @@ export async function TiersManager({ eventId }: { eventId: number }) {
                   <span className="text-xs text-white/50">محجوز/مباع: {t.taken}{left !== null && ` · متبقي: ${left}`}</span>
                 </div>
               </form>
-              <div className="mt-2"><Confirm action={deleteTier.bind(null, eventId, t.id)} label="حذف الفئة" message="حذف الفئة؟ لو عليها حجوزات هتتخفي بس." /></div>
+              <div className="mt-2 flex items-center gap-5">{t.seated ? <a href={`/admin/seats/${t.id}`} className="text-sm font-bold text-turq">تعديل خريطة المقاعد (قفل ممرات)</a> : null}<Confirm action={deleteTier.bind(null, eventId, t.id)} label="حذف الفئة" message="حذف الفئة؟ لو عليها حجوزات هتتخفي بس." /></div>
             </div>
           );
         })}

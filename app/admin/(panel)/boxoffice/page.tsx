@@ -15,8 +15,8 @@ export default async function BoxOffice({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHead title="شباك البيع (Box Office)" />
-      <p className="mb-6 text-sm text-white/50">بيع كاش من الشباك: بدون رسوم حجز، والتذاكر بتتصدر فوراً بـ QR ومدفوعة.</p>
-      {sp.err && <p className="mb-4 rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{sp.err === "SOLD_OUT" ? "الكمية المطلوبة مش متاحة" : sp.err === "EMPTY" ? "اختار تذكرة واحدة على الأقل" : "بيانات غير صحيحة"}</p>}
+      <p className="mb-6 text-sm text-white/50">بيع كاش من الشباك: بدون رسوم حجز، والتذاكر بتتصدر فوراً بـ QR ومدفوعة. ولو العميل معاه كارت NFC اكتب/امسح الـ UID وهيتخصم من محفظته.</p>
+      {sp.err && <p className="mb-4 rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{sp.err === "SOLD_OUT" ? "الكمية المطلوبة مش متاحة" : sp.err === "EMPTY" ? "اختار تذكرة واحدة على الأقل" : sp.err === "CARD" ? "كارت NFC غير مسجّل لأي عميل" : sp.err === "BALANCE" ? "رصيد محفظة العميل مش كفاية" : sp.err === "SEATED" ? "فئات المقاعد بتتباع من الموقع بس" : "بيانات غير صحيحة"}</p>}
       <form className="mb-8 flex gap-3">
         <select name="event" defaultValue={eventId || ""} className={`${inputCls} max-w-md`}>
           <option value="">اختار الفعالية…</option>{events.map((e) => <option key={e.id} value={e.id}>{e.title_en} — {e.starts_at.slice(0, 10)}</option>)}
@@ -34,6 +34,7 @@ export default async function BoxOffice({ searchParams }: { searchParams: Promis
               </label>
             );
           })}
+          <input name="card_uid" placeholder="أو: المس كارت NFC للدفع من محفظة العميل (UID)" autoComplete="off" className={inputCls} dir="ltr" />
           <input name="name" placeholder="اسم المشتري (اختياري)" className={inputCls} />
           <input name="phone" placeholder="موبايل (اختياري)" className={inputCls} dir="ltr" />
           <button className="rounded-full bg-turq px-8 py-3 font-black text-ink">💵 إتمام البيع وإصدار التذاكر</button>

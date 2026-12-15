@@ -177,7 +177,7 @@ export async function checkIn(input: string, markUsed = true): Promise<CheckInRe
 }
 
 // بيع كاش من الشباك: بدون رسوم، مدفوع فوراً، ومن غير شروط نافذة البيع
-export async function createBoxOffice(inp: { eventId: number; items: { tierId: number; qty: number }[]; name: string; phone: string }): Promise<{ error: string } | { id: number; code: string }> {
+export async function createBoxOffice(inp: { eventId: number; items: { tierId: number; qty: number }[]; name: string; phone: string; cardUid?: string }): Promise<{ error: string } | { id: number; code: string }> {
   const items = inp.items.filter((i) => Number.isInteger(i.tierId) && Number.isInteger(i.qty) && i.qty > 0);
   if (!items.length) return { error: "EMPTY" };
   const pool = await db();
@@ -193,15 +193,26 @@ export async function createBoxOffice(inp: { eventId: number; items: { tierId: n
       if (tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) { await conn.rollback(); return { error: "SOLD_OUT" }; }
       subtotal += Number(tier.price) * it.qty; qty += it.qty;
     }
-    const code = genCode(12), holder = inp.name.trim().slice(0, 160) || "Box Office";
+    // دفع من محفظة عميل بكارت NFC
+    let cust: R | undefined;
+    const uid = normUid(inp.cardUid ?? "");
+    if (uid) {
+      const [[c0]] = (await conn.query<R[]>("SELECT id FROM customers WHERE nfc_uid=? AND active=1", [uid])) as unknown as [R[]];
+      if (!c0) { await conn.rollback(); return { error: "CARD" }; }
+      cust = await lockCustomer(conn, c0.id);
+      if (!cust || Number(cust.balance) < subtotal) { await conn.rollback(); return { error: "BALANCE" }; }
+    }
+    const code = genCode(12), holder = cust ? String(cust.name) : inp.name.trim().slice(0, 160) || "Box Office";
     const [res] = await conn.query<ResultSetHeader>(
-      `INSERT INTO orders (code,event_id,name,email,phone,payment_method,status,qty,subtotal,fee,total,locale,hold_expires_at,paid_at,source)
-       VALUES (?,?,?,?,?,'cash','paid',?,?,0,?,'en',NOW(),NOW(),'box_office')`, [code, inp.eventId, holder, "", inp.phone.slice(0, 60) || "-", qty, subtotal, subtotal]);
+      `INSERT INTO orders (code,event_id,name,email,phone,payment_method,status,qty,subtotal,fee,total,locale,hold_expires_at,paid_at,source,customer_id)
+       VALUES (?,?,?,?,?,?,'paid',?,?,0,?,'en',NOW(),NOW(),'box_office',?)`, [code, inp.eventId, holder, cust ? String(cust.email) : "", cust ? String(cust.phone || "-") : inp.phone.slice(0, 60) || "-", cust ? "balance" : "cash", qty, subtotal, subtotal, cust?.id ?? null]);
     for (const it of items) {
       const tier = tiers.find((x) => x.id === it.tierId)!;
       await conn.query("INSERT INTO order_items (order_id,tier_id,tier_name,qty,unit_price) VALUES (?,?,?,?,?)", [res.insertId, tier.id, tier.name_en, it.qty, tier.price]);
     }
+    if (cust && subtotal > 0) await walletTx(conn, cust.id, "purchase", -subtotal, res.insertId, "Box office (NFC card)");
     await issueTickets(conn, res.insertId, holder);
+    if (cust) await awardForOrder(conn, res.insertId);
     await conn.commit();
     return { id: res.insertId, code };
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }

@@ -3,6 +3,7 @@ import { one, run } from "@/lib/db";
 import { verifyHash } from "@/lib/fawaterk";
 import { markPaid } from "@/lib/tickets";
 import { scheduleDelivery } from "@/lib/deliver";
+import { creditTopup } from "@/lib/account";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,11 @@ export async function POST(req: Request) {
     || (p.invoice_id ? await one<{ id: number; status: string }>("SELECT id,status FROM orders WHERE gateway_ref=?", [String(p.invoice_id)]) : undefined);
 
   const verified = verifyHash(p);
+  if (verified && code.startsWith("TU")) {
+    await run("INSERT INTO payment_events (order_id,gateway,verified,raw) VALUES (?,?,?,?)", [null, "fawaterk-topup", 1, raw.slice(0, 20000)]);
+    if (String(p.invoice_status ?? p.status ?? "").toLowerCase() === "paid") await creditTopup(code);
+    return NextResponse.json({ ok: true });
+  }
   await run("INSERT INTO payment_events (order_id,gateway,verified,raw) VALUES (?,?,?,?)", [order?.id ?? null, "fawaterk", verified ? 1 : 0, raw.slice(0, 20000)]);
 
   if (!verified || !order) return NextResponse.json({ ok: false }, { status: verified ? 404 : 401 });

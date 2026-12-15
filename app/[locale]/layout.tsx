@@ -24,6 +24,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${latin.variable} ${arabic.variable}`}>
       <body className="font-display antialiased">
+        <noscript><style>{".rv{opacity:1;transform:none}"}</style></noscript>
         <Header l={locale} />
         <main className="mx-auto max-w-6xl px-5">{children}</main>
         <Footer l={locale} s={await getSettings()} />
