@@ -3,8 +3,8 @@ import { useState, type ReactNode } from "react";
 
 export type Tab = { id: string; label: string; icon: string; on?: boolean; node: ReactNode };
 // كل التبويبات متحملة في نفس الفورم (hidden) فالحفظ بيشمل الكل
-export function SettingsTabs({ tabs }: { tabs: Tab[] }) {
-  const [cur, setCur] = useState(tabs[0].id);
+export function SettingsTabs({ tabs, initial }: { tabs: Tab[]; initial?: string }) {
+  const [cur, setCur] = useState(tabs.some((t) => t.id === initial) ? initial! : tabs[0].id);
   return (
     <div className="max-w-3xl">
       <div className="mb-5 flex flex-wrap gap-2 rounded-2xl border border-white/10 bg-white/[.03] p-2" role="tablist">

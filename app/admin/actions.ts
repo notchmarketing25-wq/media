@@ -327,3 +327,49 @@ export async function toggleSeatBlock(tierId: number, seatId: number): Promise<b
   revalidatePath("/", "layout");
   return true;
 }
+
+// ===== متابعة الإيميلات (Resend) =====
+export async function sendTestMail(fd: FormData) {
+  const user = await requireUser("admin");
+  const to = String(fd.get("test_to") || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) redirect("/admin/settings?mt=bad#email");
+  const { sendMailDetailed } = await import("@/lib/mail");
+  const { emailShell } = await import("@/lib/authmail");
+  const r = await sendMailDetailed(to, "NOTCH Media — test email", emailShell("إيميل تجريبي ✅", "لو وصلتك الرسالة دي يبقى ربط Resend شغّال تمام.", undefined, true), undefined, undefined, "test");
+  await log(user, "test-mail", "settings", null, r.ok ? "ok" : (r.error ?? "").slice(0, 150));
+  redirect(`/admin/settings?mt=${r.ok ? "ok" : "fail"}&me=${encodeURIComponent((r.error ?? "").slice(0, 400))}&mto=${encodeURIComponent(to)}#email`);
+}
+
+const EV: Record<string, string> = { sent: "sent", delivered: "delivered", delivery_delayed: "delayed", bounced: "bounced", complained: "complained", failed: "failed", opened: "opened", clicked: "opened", scheduled: "sent", canceled: "failed" };
+// بيسأل Resend عن آخر حالة لآخر الإيميلات (بديل/تكملة للـ webhook)
+export async function refreshMailStatus(customerId: number | null) {
+  await requireUser();
+  const { cfg } = await import("@/lib/cfg");
+  const { q } = await import("@/lib/db");
+  const c = await cfg();
+  if (c.resend_key) {
+    const rows = await q<{ id: number; resend_id: string }>(
+      `SELECT id,resend_id FROM mail_log WHERE resend_id IS NOT NULL AND channel='email' ${customerId ? "AND customer_id=?" : ""} ORDER BY id DESC LIMIT 25`, customerId ? [customerId] : []);
+    await Promise.all(rows.map(async (r) => {
+      try {
+        const res = await fetch(`https://api.resend.com/emails/${r.resend_id}`, { headers: { Authorization: `Bearer ${c.resend_key}` }, signal: AbortSignal.timeout(10000) });
+        if (!res.ok) return;
+        const j = (await res.json()) as { last_event?: string };
+        const st = EV[j.last_event ?? ""];
+        if (st) await run("UPDATE mail_log SET status=?, status_at=NOW() WHERE id=?", [st, r.id]);
+      } catch { /* ignore */ }
+    }));
+  }
+  const back = customerId ? `/admin/customers/${customerId}#mail` : "/admin/settings?mtab=1#email";
+  revalidatePath(back.split("#")[0]);
+  redirect(back);
+}
+
+export async function adminResendVerify(customerId: number) {
+  await requireUser();
+  const c = await one<{ id: number; name: string; email: string }>("SELECT id,name,email FROM customers WHERE id=?", [customerId]);
+  if (!c) redirect("/admin/customers");
+  const { sendVerification } = await import("@/lib/authmail");
+  await sendVerification(c.id, c.email, c.name, "ar");
+  redirect(`/admin/customers/${customerId}?saved=1#mail`);
+}

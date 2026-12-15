@@ -4,7 +4,9 @@ import { one, q } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Badge, Flash, PageHead, td, th, when } from "@/components/admin";
 import { inputCls } from "@/components/AdminForms";
-import { adminCustomerSave, adminPoints, adminWallet } from "../../../actions";
+import { adminCustomerSave, adminPoints, adminResendVerify, adminWallet, refreshMailStatus } from "../../../actions";
+import { StatusPill } from "@/components/MailStatus";
+import { mailHint } from "@/lib/mail";
 import { money } from "@/lib/pay";
 
 type C = { id: number; name: string; email: string; phone: string; balance: number; points: number; active: number; created_at: string; nfc_uid: string | null; email_verified: number; google_id: string | null };
@@ -17,6 +19,9 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   if (!c) notFound();
   const orders = await q<{ id: number; code: string; status: string; total: number; title_en: string; created_at: string }>("SELECT o.id,o.code,o.status,o.total,e.title_en,o.created_at FROM orders o JOIN events e ON e.id=o.event_id WHERE o.customer_id=? ORDER BY o.id DESC LIMIT 50", [id]);
   const wtx = await q<{ type: string; amount: number; note: string; created_at: string }>("SELECT type,amount,note,created_at FROM wallet_transactions WHERE customer_id=? ORDER BY id DESC LIMIT 30", [id]);
+  const mails = await q<{ id: number; kind: string | null; subject: string; ok: number; status: string | null; error: string | null; created_at: string; status_at: string | null }>("SELECT id,kind,subject,ok,status,error,created_at,status_at FROM mail_log WHERE channel='email' AND (customer_id=? OR recipient=?) ORDER BY id DESC LIMIT 50", [id, c.email]);
+  const KIND: Record<string, string> = { verify: "تأكيد الإيميل", reset: "استعادة كلمة السر", tickets: "التذاكر", test: "تجربة" };
+  const delivered = mails.filter((m) => m.status === "delivered" || m.status === "opened").length, bad = mails.filter((m) => !m.ok || ["bounced", "failed", "complained"].includes(m.status ?? "")).length;
   const err = { amount: "اكتب رقم صحيح", balance: "العملية هتخلي الرصيد بالسالب", pass: "كلمة السر 8 حروف على الأقل", nfc: "UID الكارت لازم 8-20 حرف/رقم Hex", nfc_dup: "الكارت ده مربوط بعميل تاني" }[sp.err ?? ""];
   return (
     <>
@@ -48,6 +53,23 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="active" defaultChecked={!!c.active} className="h-5 w-5 accent-pink" />الحساب مفعّل</label>
           <button className="rounded-full bg-pink px-5 py-2 text-sm font-black">حفظ</button>
         </form>
+      </div>
+      <div id="mail" className="mt-10 scroll-mt-6">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <h2 className="font-black">📧 الإيميلات المبعوتة للعميل</h2>
+          <span className="text-xs text-white/50">{mails.length} رسالة · وصل {delivered} · مشكلة {bad}</span>
+          <form action={refreshMailStatus.bind(null, id)} className="ms-auto"><button className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-bold">تحديث الحالة من Resend</button></form>
+          {!c.email_verified && !c.google_id && <form action={adminResendVerify.bind(null, id)}><button className="rounded-full bg-lemon px-4 py-1.5 text-xs font-black text-ink">إعادة إرسال تأكيد الإيميل</button></form>}
+        </div>
+        {mails.length === 0 ? <p className="text-sm text-white/40">لسه مفيش إيميلات اتبعتت للعميل ده.</p> : (
+          <ul className="space-y-2 text-sm">{mails.map((m) => (
+            <li key={m.id} className="rounded-xl border border-white/10 p-3">
+              <div className="flex flex-wrap items-center gap-2"><StatusPill ok={!!m.ok} status={m.status} />{m.kind && <span className="rounded bg-white/10 px-2 py-0.5 text-xs">{KIND[m.kind] ?? m.kind}</span>}<span className="font-bold">{m.subject}</span><span className="ms-auto text-xs text-white/30">{when(m.created_at)}</span></div>
+              {m.status_at && m.status !== "sent" && <p className="mt-1 text-xs text-white/40">آخر تحديث للحالة: {when(m.status_at)}</p>}
+              {m.error && <p className="mt-1 break-words text-xs text-pink" dir="ltr">{m.error}</p>}
+              {!m.ok && m.error && mailHint(m.error) && <p className="mt-1 text-xs font-bold text-lemon">{mailHint(m.error)}</p>}
+            </li>))}</ul>
+        )}
       </div>
       <h2 className="mb-3 mt-10 font-black">الحجوزات</h2>
       <div className="overflow-x-auto rounded-2xl border border-white/10"><table className="w-full"><thead><tr><th className={th}>الكود</th><th className={th}>الفعالية</th><th className={th}>الإجمالي</th><th className={th}>الحالة</th><th className={th}>الوقت</th></tr></thead>

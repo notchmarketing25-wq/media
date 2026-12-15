@@ -29,7 +29,7 @@ export async function deliverOrder(orderId: number, origin: string, force = fals
     const atts = await Promise.all(tickets.map(async (t, i) => ({ filename: `ticket-${i + 1}.png`, content: (await QRCode.toDataURL(qrPayload(t.code), { margin: 1, width: 360 })).split(",")[1], content_id: `qr${i}` })));
     const rows = tickets.map((t, i) => `<div style="background:#fff;color:#111;border-radius:12px;padding:14px;margin:10px 0;text-align:center"><img src="cid:qr${i}" width="180" height="180" alt="QR"><div style="font-weight:800;margin-top:6px">${esc(t.tier_name)}${t.seat_label ? " · " + esc(t.seat_label) : ""}</div><div style="font-family:monospace;color:#666;font-size:12px">${esc(t.code)}</div></div>`).join("");
     const body = `${esc(title)}<br>${esc(when)}${o.venue_en ? "<br>" + esc(o.venue_en) : ""}${rows}`;
-    res.email = await sendMail(o.email, ar ? `تذاكرك — ${title}` : `Your tickets — ${title}`, emailShell(ar ? "حجزك اتأكد" : "You're booked", body, { url, label: ar ? "فتح التذاكر" : "Open my tickets" }, ar), atts, c);
+    res.email = await sendMail(o.email, ar ? `تذاكرك — ${title}` : `Your tickets — ${title}`, emailShell(ar ? "حجزك اتأكد" : "You're booked", body, { url, label: ar ? "فتح التذاكر" : "Open my tickets" }, ar), atts, c, "tickets");
   }
   if (on(c.wa_tickets) && waOn(c) && o.phone) {
     res.whatsapp = await sendWhatsApp(o.phone, ar ? `أهلاً ${o.name}، تذاكرك لفعالية ${title} جاهزة: ${url}` : `Hi ${o.name}, your tickets for ${title} are ready: ${url}`, [o.name, title, url], c);

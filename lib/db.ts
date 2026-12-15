@@ -162,6 +162,11 @@ async function migrate(pool: Pool) {
   ];
   for (const [c, d] of evCols) await addCol(pool, "events", c, d);
   await addCol(pool, "orders", "gateway_ref", "VARCHAR(120) NULL");
+  await addCol(pool, "mail_log", "customer_id", "INT NULL");
+  await addCol(pool, "mail_log", "kind", "VARCHAR(30) NULL");
+  await addCol(pool, "mail_log", "resend_id", "VARCHAR(64) NULL");
+  await addCol(pool, "mail_log", "status", "VARCHAR(20) NULL");
+  await addCol(pool, "mail_log", "status_at", "DATETIME NULL");
   for (const [c, d] of [["customer_id", "INT NULL"], ["discount", "DECIMAL(10,2) NOT NULL DEFAULT 0"], ["points_used", "INT NOT NULL DEFAULT 0"], ["points_earned", "INT NOT NULL DEFAULT 0"], ["source", "VARCHAR(20) NOT NULL DEFAULT 'web'"]] as [string, string][]) await addCol(pool, "orders", c, d);
   await addCol(pool, "tickets", "customer_id", "INT NULL");
   for (const [c, d] of [["allow_self_cancel", "TINYINT(1) NOT NULL DEFAULT 1"], ["cancel_hours", "INT NOT NULL DEFAULT 24"], ["allow_transfer", "TINYINT(1) NOT NULL DEFAULT 1"], ["transfer_hours", "INT NOT NULL DEFAULT 1"]] as [string, string][]) await addCol(pool, "events", c, d);

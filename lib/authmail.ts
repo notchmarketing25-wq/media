@@ -39,7 +39,7 @@ export async function sendVerification(customerId: number, email: string, name: 
   const url = `${await siteOrigin()}/${l}/verify?token=${await issueToken(customerId, "verify", 48)}`;
   const ar = l === "ar";
   return sendMail(email, ar ? "أكّد إيميلك — NOTCH Media" : "Confirm your email — NOTCH Media",
-    emailShell(ar ? "أهلاً " + esc(name) : "Welcome, " + esc(name), ar ? "اضغط الزر لتأكيد إيميلك وتفعيل حسابك. الرابط صالح 48 ساعة." : "Tap the button to confirm your email and activate your account. The link is valid for 48 hours.", { url, label: ar ? "تأكيد الإيميل" : "Confirm email" }, ar), undefined, c);
+    emailShell(ar ? "أهلاً " + esc(name) : "Welcome, " + esc(name), ar ? "اضغط الزر لتأكيد إيميلك وتفعيل حسابك. الرابط صالح 48 ساعة." : "Tap the button to confirm your email and activate your account. The link is valid for 48 hours.", { url, label: ar ? "تأكيد الإيميل" : "Confirm email" }, ar), undefined, c, "verify");
 }
 export async function sendReset(customerId: number, email: string, l: "ar" | "en"): Promise<boolean> {
   const c = await cfg();
@@ -47,6 +47,6 @@ export async function sendReset(customerId: number, email: string, l: "ar" | "en
   const url = `${await siteOrigin()}/${l}/reset?token=${await issueToken(customerId, "reset", 2)}`;
   const ar = l === "ar";
   return sendMail(email, ar ? "استعادة كلمة السر — NOTCH Media" : "Reset your password — NOTCH Media",
-    emailShell(ar ? "استعادة كلمة السر" : "Reset your password", ar ? "طلبت تغيير كلمة السر. الرابط صالح ساعتين. لو ماطلبتش ده تجاهل الرسالة." : "You asked to reset your password. The link is valid for 2 hours. If this wasn't you, ignore this email.", { url, label: ar ? "تغيير كلمة السر" : "Reset password" }, ar), undefined, c);
+    emailShell(ar ? "استعادة كلمة السر" : "Reset your password", ar ? "طلبت تغيير كلمة السر. الرابط صالح ساعتين. لو ماطلبتش ده تجاهل الرسالة." : "You asked to reset your password. The link is valid for 2 hours. If this wasn't you, ignore this email.", { url, label: ar ? "تغيير كلمة السر" : "Reset password" }, ar), undefined, c, "reset");
 }
 export const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
