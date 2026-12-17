@@ -4,7 +4,7 @@ type Brand = { company: string; logo: string };
 // شريط براندات كبير: لوجوهات زي ما هي بدون خلفية، وبيتحرك (marquee) لو العدد كبير
 export function BrandWall({ brands, l, title, size = "lg", className = "" }: { brands: Brand[]; l: Locale; title?: string; size?: "md" | "lg"; className?: string }) {
   if (!brands.length) return null;
-  const h = size === "lg" ? "h-20 w-44 sm:h-24 sm:w-52" : "h-14 w-32 sm:h-16 sm:w-36";
+  const h = size === "lg" ? "h-28 w-56 sm:h-32 sm:w-64" : "h-24 w-48 sm:h-28 sm:w-60";
   const tile = (b: Brand, k: string) => (
     <li key={k} className={`${h} block shrink-0 overflow-hidden p-2 transition hover:-translate-y-1`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
