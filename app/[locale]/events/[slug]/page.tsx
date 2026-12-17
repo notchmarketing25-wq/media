@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
 import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
 import { getActiveSponsors, getEvent, getSettings } from "@/lib/content";
@@ -76,7 +75,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
         <Link href={`/${l}/events`} className="absolute right-5 top-5 z-10 inline-flex items-center gap-1 rounded-full bg-black/45 px-3 py-1.5 text-xs font-bold text-white backdrop-blur md:top-8 md:text-sm"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
         {(
           <div dir="ltr" className="absolute left-5 top-5 z-10 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-3 md:top-8">
-            <Link href={`/${l}`} aria-label="Ceen" className="flex shrink-0 items-center drop-shadow-lg"><Logo className="h-7 w-auto md:h-9" /></Link>
+            <Link href={`/${l}`} aria-label="Ceen Events" className="flex shrink-0 items-center drop-shadow-lg">/* eslint-disable-next-line @next/next/no-img-element */ <img src={`/brand/ceen-events${l === "ar" ? "-arabic" : ""}-on-dark.svg`} alt="Ceen Events" className="h-6 w-auto md:h-8" /></Link>
             {(e.organizerLogo || e.partnerLogos.length > 0) && <span className="h-6 w-px bg-white/40" aria-hidden />}
             {[...(e.organizerLogo ? [e.organizerLogo] : []), ...e.partnerLogos].slice(0, 5).map((u) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={u} src={u} alt="" className="h-8 w-auto max-w-[5.5rem] rounded-lg bg-white/90 object-contain p-1 shadow-lg md:h-11 md:max-w-[7rem] md:p-1.5" />)}
           </div>
