@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { VenuePlan, planLabels, sampleSeats, type PlanLayout, type Side, type Zone } from "./VenuePlan";
 
-export type DTier = { id: number; name: string; color: string; price: number; rows: number; cols: number; mode: string; pricing: string; minGuests: number; stageKind: string; stageLabel: string; area: string; sections: { area: string; count: number }[] };
+export type DTier = { id: number; name: string; color: string; price: number; rows: number; cols: number; mode: string; pricing: string; minGuests: number; perRow?: number; stageKind: string; stageLabel: string; area: string; sections: { area: string; count: number }[] };
 const SIDES: [Side, string][] = [["top", "فوق"], ["left", "شمال"], ["right", "يمين"], ["bottom", "تحت"]];
 const AREAS: [string, string][] = [["left", "شمال"], ["center", "وسط"], ["right", "يمين"], ["full", "كامل العرض"]];
 const fmtMoney = (n: number) => `${n.toLocaleString("en-US")} ج.م`;
@@ -37,7 +37,7 @@ export function VenueDesigner({ action, tiers, stageSide, entranceSide, labels }
   const setSec = (id: number, i: number, patch: Partial<{ area: string; count: number }>) => setList((l) => l.map((t) => (t.id === id ? { ...t, sections: t.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) } : t)));
   const unit = (t: DTier) => (t.mode === "lounge" ? "لاونج" : t.mode === "tables" ? "تربيزة" : "صف");
   const tabledOf = (t: DTier) => t.mode !== "rows";
-  const zones: Zone[] = list.map((t) => ({ id: t.id, name: t.name, color: t.color, price: t.price, area: t.area, sections: t.sections, seats: sampleSeats(t.rows, t.cols, t.mode), mode: t.mode, pricing: tabledOf(t) ? t.pricing : "person", max: 10, minGuests: t.minGuests, priceTag: t.price === 0 ? labels.free : fmtMoney(t.price) }));
+  const zones: Zone[] = list.map((t) => ({ id: t.id, name: t.name, color: t.color, price: t.price, area: t.area, sections: t.sections, seats: sampleSeats(t.rows, t.cols, t.mode), perRow: t.perRow ?? 0, mode: t.mode, pricing: tabledOf(t) ? t.pricing : "person", max: 10, minGuests: t.minGuests, priceTag: t.price === 0 ? labels.free : fmtMoney(t.price) }));
   const layout: PlanLayout = { stage, entrance: ent };
   const changeStage = (s: Side) => { setStage(s); if (ent === s) setEnt(s === "bottom" ? "top" : "bottom"); };
   const stageKind = tiers[0]?.stageKind ?? "stage";

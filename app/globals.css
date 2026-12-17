@@ -58,3 +58,6 @@ html[lang="en"] body { letter-spacing: -0.005em; }
   table.mtable td:empty { display: none; }
   .overflow-x-auto:has(> table.mtable) { overflow: visible; border: 0 !important; }
 }
+
+/* صفحة الفعالية: البانر بحجم الشاشة — إعلان الأعلى بيتنقل تحت البانر */
+main:has(.event-hero-page) > :first-child:not(.event-hero-page) { display: none; }

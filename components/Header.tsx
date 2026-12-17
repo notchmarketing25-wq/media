@@ -13,7 +13,7 @@ export async function Header({ l }: { l: Locale }) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/80 shadow-[0_1px_0_0_rgba(29,108,255,.5)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:gap-4 sm:px-5">
-        <Link href={`/${l}`} aria-label="Ceen" className="flex shrink-0 items-center" dir="ltr"><Logo className="h-9 w-auto sm:h-11" /></Link>
+        <Link href={`/${l}`} aria-label="Ceen" className="flex shrink-0 items-center" dir="ltr"><Logo className="h-6 w-auto sm:h-8" /></Link>
         <nav className="ms-auto hidden items-center gap-1 text-sm font-bold md:flex">
           {links.map(([p, name]) => <Link key={p} href={`/${l}/${p}`} className="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-lemon">{name}</Link>)}
         </nav>

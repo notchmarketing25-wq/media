@@ -41,7 +41,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const booking = e.bookingMode === "manual" || e.bookingMode === "online";
   const tiers = booking ? await getTiers(e.id) : [];
   const seatMaps = new Map(await Promise.all(tiers.filter((x) => x.seated).map(async (x) => [x.id, await getSeats(x.id)] as const)));
-  const views: TierView[] = tiers.map((x) => ({ seats: seatMaps.get(x.id), id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: x.seated ? (seatMaps.get(x.id) ?? []).filter((z) => !z.taken && !z.blocked).length : remaining(x), max: x.max_per_order, color: x.color, stageKind: x.stage_kind, seatMode: x.seat_mode, pricing: x.table_pricing, minGuests: Number(x.min_guests) || 0, area: x.plan_area || "full", sections: (() => { try { const a = JSON.parse(x.plan_sections || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } })(), stageLabel: x.stage_kind === "custom" ? x.stage_label : null }));
+  const views: TierView[] = tiers.map((x) => ({ seats: seatMaps.get(x.id), id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: x.seated ? (seatMaps.get(x.id) ?? []).filter((z) => !z.taken && !z.blocked).length : remaining(x), max: x.max_per_order, color: x.color, stageKind: x.stage_kind, seatMode: x.seat_mode, pricing: x.table_pricing, minGuests: Number(x.min_guests) || 0, perRow: Number(x.plan_cols) || 0, area: x.plan_area || "full", sections: (() => { try { const a = JSON.parse(x.plan_sections || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } })(), stageLabel: x.stage_kind === "custom" ? x.stage_label : null }));
   const methods = e.methods.filter((m) => m !== "fawaterk" || fawaterkEnabled()).map((k) => ({ key: k, label: payLabel(k, l) }));
   const photos = [...(e.image ? [e.image] : []), ...e.gallery.filter((g) => g !== e.image)];
   const x = str(l).ev;
@@ -65,16 +65,21 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
     ...(prices.length ? { offers: { "@type": "AggregateOffer", priceCurrency: "EGP", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), availability: views.every((v) => v.left === 0) ? "https://schema.org/SoldOut" : "https://schema.org/InStock", url: `${origin}/${l}/events/${slug}` } } : {}),
   };
   return (
-    <article className="py-10">
+    <article className="event-hero-page pb-10 pt-3">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-      <Link href={`/${l}/events`} className="inline-flex items-center gap-1 text-sm font-bold text-turq"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
 
       {/* هيرو الفعالية */}
-      <header className={`${e.image ? "" : bg[e.color]} relative mt-4 isolate overflow-hidden rounded-[2rem] border border-white/10`}>
+      <header className={`${e.image ? "" : bg[e.color]} event-hero relative isolate overflow-hidden rounded-[2rem] border border-white/10`}>
         {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover blur-[2px]" />}
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(13,15,14,.95),rgba(13,15,14,.45)_55%,rgba(13,15,14,.2))]" />
         <div className="absolute -end-24 -top-24 -z-10 h-72 w-72 rounded-full bg-turq/30 blur-3xl" />
-        <div className="flex min-h-[420px] flex-col justify-end gap-6 p-6 md:min-h-[520px] md:p-12">
+        <Link href={`/${l}/events`} className="absolute right-4 top-4 z-10 inline-flex items-center gap-1 rounded-full bg-black/45 px-3 py-1.5 text-xs font-bold text-white backdrop-blur md:right-8 md:top-8 md:text-sm"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
+        {(e.organizerLogo || e.partnerLogos.length > 0) && (
+          <div dir="ltr" className="absolute left-4 top-4 z-10 flex max-w-[70%] flex-wrap items-center gap-2 md:left-8 md:top-8">
+            {[...(e.organizerLogo ? [e.organizerLogo] : []), ...e.partnerLogos].slice(0, 5).map((u) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={u} src={u} alt="" className="h-8 w-auto max-w-[5.5rem] rounded-lg bg-white/90 object-contain p-1 shadow-lg md:h-11 md:max-w-[7rem] md:p-1.5" />)}
+          </div>
+        )}
+        <div className="flex min-h-[calc(100svh-5.5rem)] flex-col justify-end gap-6 p-6 pt-20 md:p-12 md:pt-24">
           <div className="flex flex-wrap items-center gap-2">
             {e.category[l] && <span className="rounded-full bg-lemon px-3 py-1 text-xs font-black uppercase tracking-widest text-ink">{e.category[l]}</span>}
             {e.priceMin !== null && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-black backdrop-blur">{x.from} {Number(e.priceMin).toLocaleString("en-US")} EGP</span>}
@@ -91,7 +96,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
 
       {e.partnerLogos.length > 0 && <BrandWall className="mt-6" size="md" l={l} title={l === "ar" ? "بالتعاون مع" : "In collaboration with"} brands={e.partnerLogos.map((u) => ({ company: "", logo: u }))} />}
 
-      <WideBanner slot="inline" l={l} />
+      <WideBanner slot="top" l={l} />
 
       <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-2">

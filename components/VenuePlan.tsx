@@ -5,7 +5,7 @@ import { StageBar } from "./SeatPicker";
 
 // خريطة واحدة للمكان كله: كل الفئات (VIP / Regular / لاونج …) في نفس الـ plan بألوانها،
 // والعميل يختار طاولة كاملة أو كراسي منفصلة حسب نظام تسعير كل فئة.
-export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
+export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; perRow?: number; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
 export type Side = "top" | "bottom" | "left" | "right";
 export type PlanLayout = { stage: Side; entrance: Side };
 export type PlanLabels = {
@@ -71,6 +71,8 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
   const free = (l: Seat[]) => l.filter((s) => !s.taken);
   const rowsMap = new Map<number, Seat[]>();
   for (const s of z.seats) rowsMap.set(s.row, [...(rowsMap.get(s.row) ?? []), s]);
+  // كثافة العرض: كل ما عدد التربيزات في الصف زاد، الكراسي والخطوط بتصغر عشان كله يتناسق في نفس الإطار
+  const perRow = Math.max(0, Math.min(10, Math.floor(z.perRow ?? 0))), dense = perRow >= 5 ? 2 : perRow === 4 ? 1 : 0;
   const hint = whole ? labels.hintWhole : tabled ? labels.hintBoth : labels.hintRows;
 
   // كرسي: في فئات الطاولة الكاملة الضغط على أي كرسي = حجز الطاولة كلها
@@ -82,8 +84,8 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
     const on = whole ? tableOn : sel;
     return (
       <button key={s.id} type="button" disabled={off} onClick={click} aria-pressed={on} aria-label={`${s.label}${s.taken ? ` (${labels.taken})` : ""}`} title={s.label}
-        className={`${sofa ? "h-6 min-w-0 flex-1 rounded-lg" : "h-5 w-5 shrink-0 rounded-full"} border-2 text-[9px] font-black transition hover:scale-110 disabled:cursor-not-allowed disabled:hover:scale-100 ${s.taken ? "border-transparent bg-white/10 text-white/25" : on ? "border-white text-ink shadow-[0_0_0_3px_rgba(255,255,255,.25)]" : "text-white/80"}`}
-        style={s.taken ? undefined : on ? { background: z.color } : { borderColor: z.color, background: `${z.color}26`, opacity: blockedByTable ? 0.35 : 1 }}>{s.taken ? "×" : i + 1}</button>
+        className={`${sofa ? (dense ? "h-4 min-w-0 flex-1 rounded-md" : "h-6 min-w-0 flex-1 rounded-lg") : dense === 2 ? "h-3 w-3 shrink-0 rounded-full" : dense === 1 ? "h-4 w-4 shrink-0 rounded-full" : "h-5 w-5 shrink-0 rounded-full"} border-2 ${dense ? "text-[7px]" : "text-[9px]"} font-black transition hover:scale-110 disabled:cursor-not-allowed disabled:hover:scale-100 ${s.taken ? "border-transparent bg-white/10 text-white/25" : on ? "border-white text-ink shadow-[0_0_0_3px_rgba(255,255,255,.25)]" : "text-white/80"}`}
+        style={s.taken ? undefined : on ? { background: z.color } : { borderColor: z.color, background: `${z.color}26`, opacity: blockedByTable ? 0.35 : 1 }}>{dense === 2 ? "" : s.taken ? "×" : i + 1}</button>
     );
   };
   const around = (n: number, i: number) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2, r = 46; return { left: `${50 + r * Math.cos(a)}%`, top: `${50 + r * Math.sin(a)}%` }; };
@@ -114,7 +116,7 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2">
+          <div className={perRow ? "grid gap-1.5 sm:gap-2" : "grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2"} style={perRow ? { gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` } : undefined}>
             {[...tables.entries()].map(([n, list]) => {
               const anyTaken = list.some((s) => s.taken), allTaken = list.every((s) => s.taken);
               const tableOn = list.every((s) => picked.includes(s.id)), mine = list.filter((s) => picked.includes(s.id)).length;
@@ -125,22 +127,22 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
               const tableSel = whole ? tableOn : fl.length > 0 && fl.every((s) => picked.includes(s.id));
               const half = Math.ceil(list.length / 2);
               return (
-                <div key={n} className={`rounded-xl border p-2 transition ${tableSel ? "bg-white/10" : "border-white/10"} ${whole && anyTaken ? "opacity-50" : ""}`} style={tableSel ? { borderColor: z.color } : undefined}>
+                <div key={n} className={`rounded-xl border ${dense ? "p-1" : "p-2"} transition ${tableSel ? "bg-white/10" : "border-white/10"} ${whole && anyTaken ? "opacity-50" : ""}`} style={tableSel ? { borderColor: z.color } : undefined}>
                   {lounge ? (
                     <div className="space-y-2">
                       <div className="flex gap-1">{list.slice(0, half).map((s, i) => chair(s, list, i, true))}</div>
-                      <button type="button" disabled={tableOff} onClick={clickTable} className="grid h-9 w-full place-items-center rounded-lg border-2 text-[11px] font-black disabled:cursor-not-allowed" style={tableSel ? { background: z.color, borderColor: z.color, color: "#0D0F0E" } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>{unit} {n}</button>
+                      <button type="button" disabled={tableOff} onClick={clickTable} className={`grid ${dense ? "h-6 text-[9px]" : "h-9 text-[11px]"} w-full place-items-center rounded-lg border-2 font-black disabled:cursor-not-allowed`} style={tableSel ? { background: z.color, borderColor: z.color, color: "#0D0F0E" } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>{unit} {n}</button>
                       <div className="flex flex-wrap justify-center gap-1.5">{list.slice(half).map((s, i) => chair(s, list, half + i))}</div>
                     </div>
                   ) : (
-                    <div className="relative mx-auto aspect-square w-full max-w-[6.5rem]">
-                      <button type="button" disabled={tableOff} onClick={clickTable} className="absolute inset-[26%] grid place-items-center rounded-full border-2 text-center text-[10px] font-black leading-tight shadow-inner disabled:cursor-not-allowed" style={tableSel ? { background: z.color, borderColor: z.color, color: "#0D0F0E" } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>
-                        <span>{unit}<br /><b className="text-sm">{n}</b></span>
+                    <div className={`relative mx-auto aspect-square w-full ${perRow && perRow <= 3 ? "max-w-[9rem]" : "max-w-[6.5rem]"}`}>
+                      <button type="button" disabled={tableOff} onClick={clickTable} className={`absolute inset-[26%] grid place-items-center rounded-full border-2 text-center ${dense ? "text-[7px]" : "text-[10px]"} font-black leading-tight shadow-inner disabled:cursor-not-allowed`} style={tableSel ? { background: z.color, borderColor: z.color, color: "#0D0F0E" } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>
+                        {dense === 2 ? <b className="text-[9px]">{n}</b> : <span>{unit}<br /><b className={dense ? "text-[10px]" : "text-sm"}>{n}</b></span>}
                       </button>
                       {list.map((s, i) => <span key={s.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={around(list.length, i)}>{chair(s, list, i)}</span>)}
                     </div>
                   )}
-                  <p className="mt-1 text-center text-[10px] font-bold text-white/50">
+                  <p className={`mt-1 text-center ${dense ? "text-[8px]" : "text-[10px]"} font-bold text-white/50`}>
                     {allTaken || (whole && anyTaken) ? labels.tableReserved : `${fl.length}/${list.length}`}
                     {mine > 0 && <span className="ms-1 text-lemon">✓{mine}</span>}
                   </p>

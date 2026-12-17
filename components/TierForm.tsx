@@ -4,7 +4,7 @@ import { inputCls } from "./AdminForms";
 import { VenuePlan, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 
-export type TierInit = { sort_order?: number;  name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
+export type TierInit = { sort_order?: number;  name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; plan_cols?: number; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
 const sm = `${inputCls} !py-2 text-sm`;
 const PRESETS = ["#1D6CFF", "#22D07A", "#34B7F1", "#8B5CF6", "#F59E0B", "#EF4444", "#EC4899", "#E5E7EB"];
 const off = { autoComplete: "off", "data-lpignore": "true", "data-form-type": "other" } as const;
@@ -32,11 +32,11 @@ function Switch({ name, def, label, sub }: { name: string; def: boolean; label: 
   );
 }
 
-type V = { name: string; desc: string; price: number; quantity: number; max: number; seated: boolean; mode: string; pricing: string; minGuests: number; stage: string; stageLabel: string; rows: number; cols: number; color: string };
+type V = { name: string; desc: string; price: number; quantity: number; max: number; seated: boolean; mode: string; pricing: string; minGuests: number; perRow: number; stage: string; stageLabel: string; rows: number; cols: number; color: string };
 const int = (x: FormDataEntryValue | null, d = 0) => { const n = Math.floor(Number(x)); return Number.isFinite(n) && n >= 0 ? n : d; };
 const read = (f: HTMLFormElement): V => {
   const d = new FormData(f), s = (k: string) => String(d.get(k) ?? "");
-  return { name: s("name_ar") || s("name_en"), desc: s("desc_ar") || s("desc_en"), price: Number(s("price")) || 0, quantity: int(d.get("quantity")), max: Math.max(1, int(d.get("max_per_order"), 10)), seated: d.has("seated"), mode: s("seat_mode") || "rows", pricing: s("table_pricing") || "person", minGuests: int(d.get("min_guests")), stage: s("stage_kind") || "stage", stageLabel: s("stage_label"), rows: Math.min(60, int(d.get("seat_rows"))), cols: Math.min(80, int(d.get("seat_cols"))), color: s("color") || "#1D6CFF" };
+  return { name: s("name_ar") || s("name_en"), desc: s("desc_ar") || s("desc_en"), price: Number(s("price")) || 0, quantity: int(d.get("quantity")), max: Math.max(1, int(d.get("max_per_order"), 10)), seated: d.has("seated"), mode: s("seat_mode") || "rows", pricing: s("table_pricing") || "person", minGuests: int(d.get("min_guests")), perRow: Math.min(10, int(d.get("plan_cols"))), stage: s("stage_kind") || "stage", stageLabel: s("stage_label"), rows: Math.min(60, int(d.get("seat_rows"))), cols: Math.min(80, int(d.get("seat_cols"))), color: s("color") || "#1D6CFF" };
 };
 const fmtMoney = (n: number) => `${n.toLocaleString("en-US")} ج.م`;
 
@@ -48,13 +48,13 @@ function buildSeats(rows: number, cols: number, mode: string): Seat[] {
 
 export function TierForm({ action, init, labels, isNew = false, submit, submitCls }: { action: (fd: FormData) => void; init?: TierInit; labels: Record<string, string>; isNew?: boolean; submit: string; submitCls: string }) {
   const t = init ?? {};
-  const [v, setV] = useState<V>({ name: t.name_ar || t.name_en || "", desc: t.desc_ar || t.desc_en || "", price: Number(t.price) || 0, quantity: t.quantity ?? 0, max: t.max_per_order ?? 10, seated: !!t.seated, mode: t.seat_mode ?? "rows", pricing: t.table_pricing ?? "person", minGuests: t.min_guests ?? 0, stage: t.stage_kind ?? "stage", stageLabel: t.stage_label ?? "", rows: t.seat_rows ?? 0, cols: t.seat_cols ?? 0, color: t.color ?? "#1D6CFF" });
+  const [v, setV] = useState<V>({ name: t.name_ar || t.name_en || "", desc: t.desc_ar || t.desc_en || "", price: Number(t.price) || 0, quantity: t.quantity ?? 0, max: t.max_per_order ?? 10, seated: !!t.seated, mode: t.seat_mode ?? "rows", pricing: t.table_pricing ?? "person", minGuests: t.min_guests ?? 0, perRow: t.plan_cols ?? 0, stage: t.stage_kind ?? "stage", stageLabel: t.stage_label ?? "", rows: t.seat_rows ?? 0, cols: t.seat_cols ?? 0, color: t.color ?? "#1D6CFF" });
   const [picked, setPicked] = useState<Record<number, number[]>>({});
   const sync = (e: React.FormEvent<HTMLFormElement> | React.ChangeEvent<HTMLFormElement>) => setV(read(e.currentTarget));
   const total = v.rows * v.cols;
   const tabled = v.mode !== "rows";
   const pricingLabel = !tabled || v.pricing === "person" ? labels.perPerson : v.pricing === "table" ? labels.perTable : labels.minSpend;
-  const zone: Zone = { id: 0, name: v.name || "—", color: v.color, price: v.price, priceTag: v.price === 0 ? labels.free : `${fmtMoney(v.price)}${v.seated ? ` / ${pricingLabel}` : ""}`, seats: buildSeats(v.rows, v.cols, v.mode), mode: v.seated ? v.mode : "rows", pricing: tabled ? v.pricing : "person", max: v.max, minGuests: v.minGuests };
+  const zone: Zone = { id: 0, name: v.name || "—", color: v.color, price: v.price, priceTag: v.price === 0 ? labels.free : `${fmtMoney(v.price)}${v.seated ? ` / ${pricingLabel}` : ""}`, seats: buildSeats(v.rows, v.cols, v.mode), mode: v.seated ? v.mode : "rows", pricing: tabled ? v.pricing : "person", max: v.max, minGuests: v.minGuests, perRow: v.perRow };
   const setColor = (c: string, form: HTMLElement) => { const i = form.closest("form")!.elements.namedItem("color") as HTMLInputElement; i.value = c; i.dispatchEvent(new Event("input", { bubbles: true })); };
   const hid = (x: boolean) => (x ? "" : "hidden");
 
@@ -95,7 +95,7 @@ export function TierForm({ action, init, labels, isNew = false, submit, submitCl
                 <Choice name="table_pricing" value="table" def={t.table_pricing === "table"} title="سعر للتربيزة" sub="التربيزة كلها بسعر ثابت" />
                 <Choice name="table_pricing" value="minimum" def={t.table_pricing === "minimum"} title="حد أدنى للصرف" sub="Minimum spend للتربيزة" />
               </div>
-              <div className="mt-3 max-w-xs"><F label="أقل عدد أفراد للتربيزة (0 = بدون)"><input {...off} name="min_guests" type="number" min="0" max="50" defaultValue={t.min_guests ?? 0} className={sm} /></F></div></div>
+              <div className="mt-3 grid max-w-xl gap-3 sm:grid-cols-2"><F label="كام تربيزة في الصف؟ (0 = تلقائي)"><input {...off} name="plan_cols" type="number" min="0" max="10" defaultValue={t.plan_cols ?? 0} placeholder="مثال 4" className={sm} /></F><F label="أقل عدد أفراد للتربيزة (0 = بدون)"><input {...off} name="min_guests" type="number" min="0" max="50" defaultValue={t.min_guests ?? 0} className={sm} /></F></div></div>
             <div className="grid gap-3 sm:grid-cols-3">
               <F label={v.mode === "lounge" ? "عدد اللاونجات" : tabled ? "عدد التربيزات" : "عدد الصفوف"}><input {...off} name="seat_rows" type="number" min="0" max="60" defaultValue={t.seat_rows || ""} placeholder="مثال 10" className={sm} /></F>
               <F label={v.mode === "lounge" ? "مقاعد كل لاونج (كنب + كراسي)" : tabled ? "كراسي كل تربيزة" : "مقاعد كل صف"}><input {...off} name="seat_cols" type="number" min="0" max="80" defaultValue={t.seat_cols || ""} placeholder="مثال 20" className={sm} /></F>

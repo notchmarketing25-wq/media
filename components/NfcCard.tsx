@@ -15,7 +15,7 @@ export function NfcCard({ uid, holder, acctNo, linked, labels, locale }: { uid: 
 
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-start justify-between">
-            <Logo className="h-8 w-auto" />
+            <Logo className="h-6 w-auto" />
             <Icon n="nfc" className="h-7 w-7 text-white/90 sm:h-8 sm:w-8" />
           </div>
           <div className="flex items-center gap-3">

@@ -15,7 +15,7 @@ export default async function About({ params }: { params: Promise<{ locale: stri
           <h1 className="font-display text-4xl font-black md:text-5xl">{a.title}</h1>
           {a.body.map((p) => <p key={p} className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">{p}</p>)}
         </Reveal>
-        <Reveal delay={150}><div className="float rounded-3xl bg-lemon p-10"><Logo className="h-44" /></div></Reveal>
+        <Reveal delay={150}><div className="float rounded-3xl bg-lemon p-10"><Logo className="h-20" text="#0D0F0E" /></div></Reveal>
       </div>
       <div className="mt-14 grid gap-4 md:grid-cols-3">
         {a.pillars.map(([ic, title, text], i) => (
