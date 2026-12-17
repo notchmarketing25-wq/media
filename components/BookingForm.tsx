@@ -2,8 +2,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { createOrderAction } from "@/app/book-actions";
 import { AuthModal, type AuthProps } from "./AuthModal";
-import { SeatPicker } from "./SeatPicker";
-import { TablePicker } from "./TablePicker";
+import { VenuePlan, isWhole, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
 
@@ -17,19 +16,20 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   notice?: string | null; slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels; auth: AuthProps;
 }) {
   const [authOpen, setAuthOpen] = useState(false);
-  const [openTier, setOpenTier] = useState<number | null>(null);
   const [usePts, setUsePts] = useState(false);
   const [method, setMethod] = useState(methods[0]?.key ?? "");
   const [qty, setQty] = useState<Record<number, number>>({});
   const [seatPick, setSeatPick] = useState<Record<number, number[]>>({});
   const nq = (x: TierView) => (x.seats ? (seatPick[x.id]?.length ?? 0) : (qty[x.id] ?? 0));
-  const whole = (x: TierView) => !!x.seats && x.seatMode !== "rows" && x.pricing !== "person";
+  const whole = (x: TierView) => !!x.seats && isWhole({ mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person" });
   const tablesOf = (x: TierView) => new Set((x.seats ?? []).filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.row)).size;
   const units = (x: TierView) => (whole(x) ? tablesOf(x) : nq(x));
   const setSeats = (x: TierView, ids: number[], on: boolean) => setSeatPick((p) => { const cur = p[x.id] ?? []; if (!on) return { ...p, [x.id]: cur.filter((v) => !ids.includes(v)) }; const next = [...new Set([...cur, ...ids])]; return { ...p, [x.id]: whole(x) || next.length <= x.max ? next : cur }; });
   const priceTag = (x: TierView) => (x.price === 0 ? t.free : `${fmt(x.price, locale)}${x.seatMode && x.seatMode !== "rows" ? ` / ${x.pricing === "minimum" ? t.minSpend : x.pricing === "table" ? t.perTable : t.perPerson}` : ""}`);
-  const toggleSeat = (x: TierView, id: number) => setSeatPick((p) => { const cur = p[x.id] ?? []; return { ...p, [x.id]: cur.includes(id) ? cur.filter((v) => v !== id) : cur.length < x.max ? [...cur, id] : cur }; });
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
+  const seated = tiers.filter((x) => x.seats && x.left !== 0);
+  const flat = tiers.filter((x) => !x.seats);
+  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max }));
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
   const subtotal = sel.reduce((n, x) => n + x.price * units(x), 0);
@@ -43,11 +43,23 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   return (
     <form action={action} className="space-y-6">
       <input type="hidden" name="items" value={JSON.stringify(sel.map((x) => ({ tierId: x.id, qty: nq(x), ...(x.seats ? { seatIds: seatPick[x.id] } : {}) })))} />
+      {seated.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
+          <VenuePlan stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
+            zones={zones} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs, allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull }} />
+          {seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="font-bold text-white/50">{t.seatsSelected}:</span>
+              {seated.flatMap((x) => x.seats!.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={`${x.id}-${z.id}`} className="rounded-full px-2.5 py-0.5 font-black text-ink" style={{ background: x.color }}>{x.name} · {z.label}</span>))}
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
-        {tiers.map((x) => {
+        {flat.map((x) => {
           const out = x.left === 0;
           return (
-            <div key={x.id} className={`rounded-2xl border border-white/10 bg-white/[0.03] p-5 ${out ? "opacity-50" : ""} ${x.seats ? "md:col-span-2" : ""}`} style={{ borderTop: `4px solid ${x.color}` }}>
+            <div key={x.id} className={`rounded-2xl border border-white/10 bg-white/[0.03] p-5 ${out ? "opacity-50" : ""} `} style={{ borderTop: `4px solid ${x.color}` }}>
               <div className="flex items-start justify-between gap-3">
                 <div><h3 className="font-display text-lg font-black">{x.name}</h3>{x.desc && <p className="mt-1 text-sm text-white/60">{x.desc}</p>}</div>
                 <p className="shrink-0 font-black">{priceTag(x)}</p>
@@ -62,28 +74,6 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
                   </div>
                 )}
               </div>
-              {x.seats && !out && (
-                <div className="mt-4">
-                  <button type="button" onClick={() => setOpenTier(openTier === x.id ? null : x.id)} aria-expanded={openTier === x.id}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-start font-black transition hover:border-lemon">
-                    <span className="flex items-center gap-2"><Icon n="seat" className="h-5 w-5 text-lemon" />{openTier === x.id ? t.hideSeats : t.pickSeats}
-                      {(seatPick[x.id]?.length ?? 0) > 0 && <span className="rounded-full bg-pink px-2 py-0.5 text-xs">{seatPick[x.id]!.length}</span>}</span>
-                    <Icon n="chevron" className={`h-5 w-5 transition-transform duration-300 ${openTier === x.id ? "-rotate-90" : "rotate-90"}`} />
-                  </button>
-                  {(seatPick[x.id]?.length ?? 0) > 0 && <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs"><span className="font-bold text-white/50">{t.seatsSelected}:</span>{x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={z.id} className="rounded-full px-2.5 py-0.5 font-black text-ink" style={{ background: x.color }}>{z.label}</span>)}</p>}
-                  <div className={`grid transition-all duration-500 ease-out ${openTier === x.id ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-                    <div className="min-h-0 overflow-hidden">
-                      {x.seatMode && x.seatMode !== "rows"
-                        ? <>
-                            {x.pricing === "minimum" && <p className="mb-2 rounded-lg bg-lemon/10 p-2 text-xs font-bold text-lemon">{t.minHint}</p>}
-                            {whole(x) && <p className="mb-2 text-xs font-bold text-white/60">{t.wholeTable}</p>}
-                            <TablePicker kind={x.stageKind} seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} lounge={x.seatMode === "lounge"} wholeTable={whole(x)} onSet={(ids, on) => setSeats(x, ids, on)} labels={{ stage: x.stageLabel || t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: x.seatMode === "lounge" ? t.loungeWord : t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs }} />
-                          </>
-                        : <SeatPicker kind={x.stageKind} seats={x.seats} color={x.color} picked={seatPick[x.id] ?? []} max={x.max} onToggle={(id) => toggleSeat(x, id)} labels={{ stage: x.stageLabel || t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit }} />}
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           );
         })}

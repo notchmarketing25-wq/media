@@ -11,8 +11,8 @@ export function SectionTitle({ eyebrow, title, href, more }: { eyebrow: string; 
   return (
     <div className="mb-8 flex items-end justify-between gap-4">
       <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-lemon">{eyebrow}</p>
-        <h2 className="font-display text-3xl font-black md:text-4xl">{title}</h2>
+        <p className="mb-2 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-lemon"><i className="h-1 w-8 rounded-full bg-pink" />{eyebrow}</p>
+        <h2 className="font-display text-3xl font-black md:text-5xl">{title}</h2>
       </div>
       {href && <Link href={href} className="shrink-0 text-sm font-bold text-turq hover:underline">{more} →</Link>}
     </div>
@@ -21,9 +21,10 @@ export function SectionTitle({ eyebrow, title, href, more }: { eyebrow: string; 
 
 export function EventCard({ e, l }: { e: EventItem; l: Locale }) {
   return (
-    <Link href={`/${l}/events/${e.slug}`} className="group block overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-1 hover:border-white/30">
-      <div className={`${bg[e.color]} relative overflow-hidden p-6 text-sm font-black uppercase tracking-widest ${e.image ? "h-44" : ""}`}>
-        {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
+    <Link href={`/${l}/events/${e.slug}`} className="group block overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-lg shadow-black/20 transition duration-300 hover:-translate-y-1.5 hover:border-pink/60 hover:shadow-pink/10">
+      <div className={`${bg[e.color]} relative overflow-hidden p-6 text-sm font-black uppercase tracking-widest ${e.image ? "h-56" : ""}`}>
+        {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />}
+        {e.image && <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />}
         <span className={e.image ? "relative rounded bg-black/60 px-2 py-1 text-white" : ""}>{e.category[l]}</span>
       </div>
       <div className="space-y-2 p-6">
@@ -38,7 +39,7 @@ export function EventCard({ e, l }: { e: EventItem; l: Locale }) {
 
 export function NewsCard({ n, l }: { n: NewsItem; l: Locale }) {
   return (
-    <Link href={`/${l}/news/${n.slug}`} className="group block overflow-hidden rounded-2xl border border-white/10 transition hover:border-white/30">
+    <Link href={`/${l}/news/${n.slug}`} className="group block overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition duration-300 hover:-translate-y-1.5 hover:border-turq/60">
       {n.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={n.image} alt="" className="h-40 w-full object-cover" loading="lazy" />}
       <div className="p-6">
       <span className={`${bg[n.color]} inline-block rounded px-2 py-1 text-xs font-black uppercase`}>{n.category[l]}</span>

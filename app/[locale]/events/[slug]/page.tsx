@@ -14,6 +14,7 @@ import { str } from "@/lib/strings";
 import { WideBanner } from "@/components/WideBanner";
 import { Reveal } from "@/components/Reveal";
 import { Icon } from "@/components/Icon";
+import { BrandWall } from "@/components/BrandWall";
 import { cfg, captchaKey, googleOn, mailOn } from "@/lib/cfg";
 import { getCustomer } from "@/lib/customer";
 import { siteOrigin } from "@/lib/origin";
@@ -68,12 +69,6 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link href={`/${l}/events`} className="inline-flex items-center gap-1 text-sm font-bold text-turq"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
-        {e.partnerLogos.length > 0 && (
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-white/40">{l === "ar" ? "بالتعاون مع" : "In collaboration with"}</span>
-            {e.partnerLogos.map((u) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={u} src={u} alt="" className="h-9 max-w-[7rem] rounded-lg bg-white/90 object-contain p-1 md:h-11" />)}
-          </div>
-        )}
       </div>
       <div className={`${bg[e.color]} relative mt-6 overflow-hidden rounded-3xl p-8 md:p-14 ${e.image ? "min-h-[320px] md:min-h-[420px]" : ""} flex flex-col justify-end`}>
         {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
@@ -83,6 +78,8 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
           <h1 className="mt-3 font-display text-4xl font-black md:text-6xl">{e.title[l]}</h1>
         </div>
       </div>
+
+      {e.partnerLogos.length > 0 && <BrandWall className="mt-6" size="md" l={l} title={l === "ar" ? "بالتعاون مع" : "In collaboration with"} brands={e.partnerLogos.map((u) => ({ company: "", logo: u }))} />}
 
       <dl className="mt-8 grid gap-4 md:grid-cols-3">
         {([[d.detail.when, fmt(e.date, l)], [d.detail.where, e.venue[l]], e.doorsAt ? [b.doors, fmt(e.doorsAt, l)] : [d.detail.category, e.category[l]]] as const).map(([k, v]) => (

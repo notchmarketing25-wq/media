@@ -1,12 +1,17 @@
 import { Logo } from "./Logo";
 import { t, type Locale } from "@/lib/i18n";
+import { getActiveSponsors } from "@/lib/content";
+import { BrandWall } from "./BrandWall";
+import { str } from "@/lib/strings";
 
-export function Footer({ l, s }: { l: Locale; s: Record<string, string> }) {
+export async function Footer({ l, s }: { l: Locale; s: Record<string, string> }) {
   const d = t(l);
+  const brands = await getActiveSponsors();
   const wa = s.whatsapp, mail = s.email;
   const social = [["instagram", "Instagram"], ["facebook", "Facebook"], ["tiktok", "TikTok"], ["x", "X"], ["youtube", "YouTube"]].filter(([k]) => s[k]);
   return (
     <footer className="mt-24 border-t border-white/10 py-12">
+      {brands.length > 0 && <div className="mx-auto mb-10 max-w-6xl px-5"><BrandWall brands={brands} l={l} title={str(l).sp.our} size="md" /></div>}
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 md:flex-row md:items-center">
         <div>
           <Logo className="h-14" label="#F0EA1E" />
