@@ -2,7 +2,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { createOrderAction } from "@/app/book-actions";
 import { AuthModal, type AuthProps } from "./AuthModal";
-import { VenuePlan, isWhole, type Zone } from "./VenuePlan";
+import { VenuePlan, isWhole, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
 
@@ -49,7 +49,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
           <VenuePlan fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
-            zones={zones} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs, perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick, people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint, allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull }} />
+            zones={zones} labels={planLabels(t)} />
         </div>
         <aside className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 lg:sticky lg:top-24" aria-live="polite">
           <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-lemon"><span className="relative flex h-2.5 w-2.5"><i className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lemon opacity-75" /><i className="relative inline-flex h-2.5 w-2.5 rounded-full bg-lemon" /></span>{t.liveWord} · {t.yourPick}</p>

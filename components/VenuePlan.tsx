@@ -112,7 +112,7 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2">
             {[...tables.entries()].map(([n, list]) => {
               const anyTaken = list.some((s) => s.taken), allTaken = list.every((s) => s.taken);
               const tableOn = list.every((s) => picked.includes(s.id)), mine = list.filter((s) => picked.includes(s.id)).length;
@@ -189,3 +189,12 @@ function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, fu
     </div>
   );
 }
+
+// بيبني labels الخريطة من قاموس نصوص الحجز (book)
+export const planLabels = (t: Record<string, string>): PlanLabels => ({
+  stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs,
+  allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull,
+  people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint,
+  perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close,
+  entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
+});
