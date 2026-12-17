@@ -185,9 +185,9 @@ function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, fu
   const canAddAll = fl.filter((s) => !picked.includes(s.id)).length + picked.length <= z.max;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={`${unitWord(z.mode, labels)} ${n}`} onClick={(e) => e.stopPropagation()} className="pop w-full max-w-md rounded-3xl border bg-[#0d0f0e] p-6 shadow-2xl" style={{ borderColor: z.color }}>
+      <div role="dialog" aria-modal="true" aria-label={`${z.name} ${n}`} onClick={(e) => e.stopPropagation()} className="pop w-full max-w-md rounded-3xl border bg-[#0d0f0e] p-6 shadow-2xl" style={{ borderColor: z.color }}>
         <div className="flex items-start justify-between gap-3">
-          <div><p className="text-xs font-black uppercase tracking-widest" style={{ color: z.color }}>{z.name}</p><h4 className="font-display text-2xl font-black">{unitWord(z.mode, labels)} {n}</h4></div>
+          <h4 className="font-display text-2xl font-black" style={{ color: z.color }}>{z.name} {n}</h4>
           <button type="button" onClick={onClose} aria-label={labels.close} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-black hover:bg-white/20">×</button>
         </div>
         <div className="mt-4 rounded-2xl bg-white/[0.04] px-4 py-1">
