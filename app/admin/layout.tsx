@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Cairo } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import "../globals.css";
 
-const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "700", "900"], variable: "--font-ar" });
+const cairo = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-ar" });
 export const metadata: Metadata = { title: "لوحة التحكم | Ceen", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
