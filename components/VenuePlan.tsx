@@ -5,7 +5,7 @@ import { StageBar } from "./SeatPicker";
 
 // خريطة واحدة للمكان كله: كل الفئات (VIP / Regular / لاونج …) في نفس الـ plan بألوانها،
 // والعميل يختار طاولة كاملة أو كراسي منفصلة حسب نظام تسعير كل فئة.
-export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; perRow?: number; weight?: number; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
+export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; perRow?: number; weight?: number; view?: string; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
 export type Side = "top" | "bottom" | "left" | "right";
 export type PlanLayout = { stage: Side; entrance: Side };
 export type PlanLabels = {
@@ -116,6 +116,20 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
                 </div>
               ))}
             </div>
+          </div>
+        ) : z.view === "list" ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(3.4rem,1fr))] gap-2">
+            {[...tables.entries()].map(([n, list]) => {
+              const anyTaken = list.some((s) => s.taken), allTaken = list.every((s) => s.taken), off = allTaken || (whole && anyTaken);
+              const mine = list.filter((s) => picked.includes(s.id)).length, on = whole ? mine === list.length : mine > 0;
+              return (
+                <button key={n} type="button" disabled={off} onClick={() => setInfo(n)} aria-pressed={on} aria-label={`${unit} ${n}${off ? ` (${labels.taken})` : ""}`}
+                  className={`relative grid h-12 place-items-center rounded-xl border-2 text-base font-black transition hover:scale-105 disabled:cursor-not-allowed disabled:hover:scale-100 ${off ? "border-transparent bg-white/10 text-white/25 line-through" : on ? "text-ink" : "text-white"}`}
+                  style={off ? undefined : on ? { background: z.color, borderColor: z.color } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>
+                  {n}{!whole && mine > 0 && <span className="absolute -end-1.5 -top-1.5 rounded-full bg-white px-1 text-[9px] text-ink">{mine}</span>}
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className={perRow ? "grid gap-1.5 sm:gap-2" : "grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2"} style={perRow ? { gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` } : undefined}>
@@ -234,6 +248,7 @@ function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel
     if (layout.entrance === side) out.push(<div key="en" dir={dir} className="grid w-8 shrink-0 md:w-11 place-items-center rounded-2xl border border-dashed border-lemon/50 px-1 py-4 text-[11px] font-black uppercase text-lemon [writing-mode:vertical-rl]">{ARROW[side]} {labels.entrance}</div>);
     return out;
   };
+  if (zones.length > 0 && zones.every((z) => z.view === "list")) return <div className="space-y-5" dir={dir}>{zones.map(zone)}</div>;
   return (
     <div className="flex items-stretch gap-3" dir="ltr">
       {vertical("left")}
@@ -266,7 +281,7 @@ export function expandZones(zones: Zone[], labels: Pick<PlanLabels, "areaLeft" |
   const word: Record<string, string> = { left: labels.areaLeft, center: labels.areaCenter, right: labels.areaRight };
   return zones.flatMap((z) => {
     const secs = z.sections;
-    if (!secs || secs.length < 2) return [z];
+    if (!secs || secs.length < 2 || z.view === "list") return [z];
     const rowsAll = [...new Set(z.seats.map((s) => s.row))].sort((a, b) => a - b);
     let at = 0;
     return secs.map((sec, i) => {

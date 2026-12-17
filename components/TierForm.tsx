@@ -4,7 +4,7 @@ import { inputCls } from "./AdminForms";
 import { VenuePlan, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 
-export type TierInit = { sort_order?: number;  name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; plan_cols?: number; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
+export type TierInit = { sort_order?: number;  name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; plan_cols?: number; plan_view?: string; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
 const sm = `${inputCls} !py-2 text-sm`;
 const PRESETS = ["#1D6CFF", "#22D07A", "#34B7F1", "#8B5CF6", "#F59E0B", "#EF4444", "#EC4899", "#E5E7EB"];
 const off = { autoComplete: "off", "data-lpignore": "true", "data-form-type": "other" } as const;
@@ -32,11 +32,11 @@ function Switch({ name, def, label, sub }: { name: string; def: boolean; label: 
   );
 }
 
-type V = { name: string; desc: string; price: number; quantity: number; max: number; seated: boolean; mode: string; pricing: string; minGuests: number; perRow: number; stage: string; stageLabel: string; rows: number; cols: number; color: string };
+type V = { name: string; desc: string; price: number; quantity: number; max: number; seated: boolean; mode: string; pricing: string; minGuests: number; perRow: number; view: string; stage: string; stageLabel: string; rows: number; cols: number; color: string };
 const int = (x: FormDataEntryValue | null, d = 0) => { const n = Math.floor(Number(x)); return Number.isFinite(n) && n >= 0 ? n : d; };
 const read = (f: HTMLFormElement): V => {
   const d = new FormData(f), s = (k: string) => String(d.get(k) ?? "");
-  return { name: s("name_ar") || s("name_en"), desc: s("desc_ar") || s("desc_en"), price: Number(s("price")) || 0, quantity: int(d.get("quantity")), max: Math.max(1, int(d.get("max_per_order"), 10)), seated: d.has("seated"), mode: s("seat_mode") || "rows", pricing: s("table_pricing") || "person", minGuests: int(d.get("min_guests")), perRow: Math.min(10, int(d.get("plan_cols"))), stage: s("stage_kind") || "stage", stageLabel: s("stage_label"), rows: Math.min(60, int(d.get("seat_rows"))), cols: Math.min(80, int(d.get("seat_cols"))), color: s("color") || "#1D6CFF" };
+  return { name: s("name_ar") || s("name_en"), desc: s("desc_ar") || s("desc_en"), price: Number(s("price")) || 0, quantity: int(d.get("quantity")), max: Math.max(1, int(d.get("max_per_order"), 10)), seated: d.has("seated"), mode: s("seat_mode") || "rows", pricing: s("table_pricing") || "person", minGuests: int(d.get("min_guests")), perRow: Math.min(10, int(d.get("plan_cols"))), view: s("plan_view") === "list" ? "list" : "map", stage: s("stage_kind") || "stage", stageLabel: s("stage_label"), rows: Math.min(60, int(d.get("seat_rows"))), cols: Math.min(80, int(d.get("seat_cols"))), color: s("color") || "#1D6CFF" };
 };
 const fmtMoney = (n: number) => `${n.toLocaleString("en-US")} ج.م`;
 
@@ -48,13 +48,13 @@ function buildSeats(rows: number, cols: number, mode: string): Seat[] {
 
 export function TierForm({ action, init, labels, isNew = false, submit, submitCls }: { action: (fd: FormData) => void; init?: TierInit; labels: Record<string, string>; isNew?: boolean; submit: string; submitCls: string }) {
   const t = init ?? {};
-  const [v, setV] = useState<V>({ name: t.name_ar || t.name_en || "", desc: t.desc_ar || t.desc_en || "", price: Number(t.price) || 0, quantity: t.quantity ?? 0, max: t.max_per_order ?? 10, seated: !!t.seated, mode: t.seat_mode ?? "rows", pricing: t.table_pricing ?? "person", minGuests: t.min_guests ?? 0, perRow: t.plan_cols ?? 0, stage: t.stage_kind ?? "stage", stageLabel: t.stage_label ?? "", rows: t.seat_rows ?? 0, cols: t.seat_cols ?? 0, color: t.color ?? "#1D6CFF" });
+  const [v, setV] = useState<V>({ name: t.name_ar || t.name_en || "", desc: t.desc_ar || t.desc_en || "", price: Number(t.price) || 0, quantity: t.quantity ?? 0, max: t.max_per_order ?? 10, seated: !!t.seated, mode: t.seat_mode ?? "rows", pricing: t.table_pricing ?? "person", minGuests: t.min_guests ?? 0, perRow: t.plan_cols ?? 0, view: t.plan_view ?? "map", stage: t.stage_kind ?? "stage", stageLabel: t.stage_label ?? "", rows: t.seat_rows ?? 0, cols: t.seat_cols ?? 0, color: t.color ?? "#1D6CFF" });
   const [picked, setPicked] = useState<Record<number, number[]>>({});
   const sync = (e: React.FormEvent<HTMLFormElement> | React.ChangeEvent<HTMLFormElement>) => setV(read(e.currentTarget));
   const total = v.rows * v.cols;
   const tabled = v.mode !== "rows";
   const pricingLabel = !tabled || v.pricing === "person" ? labels.perPerson : v.pricing === "table" ? labels.perTable : labels.minSpend;
-  const zone: Zone = { id: 0, name: v.name || "—", color: v.color, price: v.price, priceTag: v.price === 0 ? labels.free : `${fmtMoney(v.price)}${v.seated ? ` / ${pricingLabel}` : ""}`, seats: buildSeats(v.rows, v.cols, v.mode), mode: v.seated ? v.mode : "rows", pricing: tabled ? v.pricing : "person", max: v.max, minGuests: v.minGuests, perRow: v.perRow };
+  const zone: Zone = { id: 0, name: v.name || "—", color: v.color, price: v.price, priceTag: v.price === 0 ? labels.free : `${fmtMoney(v.price)}${v.seated ? ` / ${pricingLabel}` : ""}`, seats: buildSeats(v.rows, v.cols, v.mode), mode: v.seated ? v.mode : "rows", pricing: tabled ? v.pricing : "person", max: v.max, minGuests: v.minGuests, perRow: v.perRow, view: v.view };
   const setColor = (c: string, form: HTMLElement) => { const i = form.closest("form")!.elements.namedItem("color") as HTMLInputElement; i.value = c; i.dispatchEvent(new Event("input", { bubbles: true })); };
   const hid = (x: boolean) => (x ? "" : "hidden");
 
@@ -88,6 +88,11 @@ export function TierForm({ action, init, labels, isNew = false, submit, submitCl
                 <Choice name="seat_mode" value="rows" def={(t.seat_mode ?? "rows") === "rows"} title="🪑 صفوف كراسي" sub="مسرح / سينما" />
                 <Choice name="seat_mode" value="tables" def={t.seat_mode === "tables"} title="⚪ تربيزات" sub="كراسي حوالين تربيزة" />
                 <Choice name="seat_mode" value="lounge" def={t.seat_mode === "lounge"} title="🛋️ لاونج" sub="كنب + كراسي" />
+              </div></div>
+            <div className={hid(tabled)}><p className="mb-2 text-xs font-bold text-white/60">طريقة العرض للعميل</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Choice name="plan_view" value="map" def={(t.plan_view ?? "map") === "map"} title="🗺️ خريطة" sub="التربيزات والكراسي مرسومة على القاعة" />
+                <Choice name="plan_view" value="list" def={t.plan_view === "list"} title="🔢 أرقام التربيزات فقط" sub="من غير خريطة — العميل يختار رقم التربيزة (1، 2، 3…)" />
               </div></div>
             <div className={hid(tabled)}><p className="mb-2 text-xs font-bold text-white/60">التسعير</p>
               <div className="grid gap-2 sm:grid-cols-3">
