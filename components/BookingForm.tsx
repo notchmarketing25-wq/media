@@ -30,7 +30,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const seated = tiers.filter((x) => x.seats && x.left !== 0);
   const flat = tiers.filter((x) => !x.seats);
-  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0 }));
+  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, price: x.price }));
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
   const subtotal = sel.reduce((n, x) => n + x.price * units(x), 0);
@@ -45,15 +45,28 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
     <form action={action} className="space-y-6">
       <input type="hidden" name="items" value={JSON.stringify(sel.map((x) => ({ tierId: x.id, qty: nq(x), ...(x.seats ? { seatIds: seatPick[x.id] } : {}) })))} />
       {seated.length > 0 && (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
-          <VenuePlan brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
-            zones={zones} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs, people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint, allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull }} />
-          {seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="font-bold text-white/50">{t.seatsSelected}:</span>
-              {seated.flatMap((x) => x.seats!.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={`${x.id}-${z.id}`} className="rounded-full px-2.5 py-0.5 font-black text-ink" style={{ background: x.color }}>{x.name} · {z.label}</span>))}
+          <VenuePlan fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
+            zones={zones} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs, perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick, people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint, allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull }} />
+        </div>
+        <aside className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 lg:sticky lg:top-24" aria-live="polite">
+          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-lemon"><span className="relative flex h-2.5 w-2.5"><i className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lemon opacity-75" /><i className="relative inline-flex h-2.5 w-2.5 rounded-full bg-lemon" /></span>{t.liveWord} · {t.yourPick}</p>
+          {!seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) ? <p className="mt-3 text-sm text-white/50">{t.livePick}</p> : (
+            <div className="mt-3 space-y-3">
+              {seated.filter((x) => (seatPick[x.id]?.length ?? 0) > 0).map((x) => (
+                <div key={x.id} className="rounded-2xl border p-3" style={{ borderColor: `${x.color}88` }}>
+                  <p className="flex items-center justify-between gap-2 text-sm font-black"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />{x.name}</span><span>{fmt(x.price * units(x), locale)}</span></p>
+                  <p className="mt-1 text-xs text-white/60">{whole(x) ? `${units(x)} ${t.tableWord} · ` : ""}{nq(x)} {t.chairs}</p>
+                  <div className="mt-2 flex flex-wrap gap-1">{x.seats!.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={z.id} className="rounded-full px-2 py-0.5 text-[10px] font-black text-ink" style={{ background: x.color }}>{z.label}</span>)}</div>
+                  <button type="button" onClick={() => setSeats(x, seatPick[x.id] ?? [], false)} className="mt-2 text-[11px] font-bold text-white/50 hover:text-white">{t.clear}</button>
+                </div>
+              ))}
+              <p className="flex items-center justify-between border-t border-white/10 pt-3 font-black"><span>{t.subtotal}</span><span className="text-lemon">{fmt(seated.reduce((n, x) => n + x.price * units(x), 0), locale)}</span></p>
             </div>
           )}
+        </aside>
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-2">

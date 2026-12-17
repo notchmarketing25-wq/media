@@ -1,21 +1,23 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Seat } from "@/lib/seats";
 import { StageBar } from "./SeatPicker";
 
 // خريطة واحدة للمكان كله: كل الفئات (VIP / Regular / لاونج …) في نفس الـ plan بألوانها،
 // والعميل يختار طاولة كاملة أو كراسي منفصلة حسب نظام تسعير كل فئة.
-export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number };
+export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; price: number };
 export type PlanLabels = {
   stage: string; free: string; chosen: string; taken: string; limit: string; tableWord: string; tableReserved: string; sofa: string; chairs: string;
   allZones: string; hintWhole: string; hintBoth: string; hintRows: string; left: string; pickAll: string; clear: string; zoneFull: string;
   people: string; available: string; minGuests: string; priceWord: string; minSpendNote: string;
+  perPersonPrice: string; chairsCount: string; tableTotal: string; tablePrice: string; minSpendLabel: string; selectTable: string; unselectTable: string; selectAllChairs: string; close: string;
+  entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string;
 };
 const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 export const isWhole = (z: Pick<Zone, "mode" | "pricing">) => z.mode !== "rows" && z.pricing !== "person";
 
-export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [] }: {
-  brands?: string[]; zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; stageKind?: string; stageLabel?: string; labels: PlanLabels;
+export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt }: {
+  fmt: (n: number) => string; brands?: string[]; zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; stageKind?: string; stageLabel?: string; labels: PlanLabels;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
   return (
@@ -43,9 +45,10 @@ export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels,
         <StageBar kind={stageKind ?? "stage"} label={stageLabel || labels.stage} />
         <div className="space-y-5">
           {zones.map((z) => (
-            <ZoneView key={z.id} z={z} picked={picked[z.id] ?? []} dim={focus !== null && focus !== z.id} onSet={(ids, on) => onSet(z.id, ids, on)} labels={labels} />
+            <ZoneView key={z.id} z={z} picked={picked[z.id] ?? []} dim={focus !== null && focus !== z.id} onSet={(ids, on) => onSet(z.id, ids, on)} labels={labels} fmt={fmt} />
           ))}
         </div>
+        <div className="mt-6 flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-[0.35em] text-white/40"><i className="h-px flex-1 bg-white/15" /><span className="rounded-full border border-dashed border-white/25 px-4 py-1.5">⇩ {labels.entrance}</span><i className="h-px flex-1 bg-white/15" /></div>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-5 border-t border-white/10 bg-black/30 p-3 text-[11px] font-bold text-white/60">
@@ -57,7 +60,7 @@ export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels,
   );
 }
 
-function ZoneView({ z, picked, dim, onSet, labels }: { z: Zone; picked: number[]; dim: boolean; onSet: (ids: number[], on: boolean) => void; labels: PlanLabels }) {
+function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: number[]; dim: boolean; onSet: (ids: number[], on: boolean) => void; labels: PlanLabels; fmt: (n: number) => string }) {
   const [info, setInfo] = useState<number | null>(null);
   const whole = isWhole(z), tabled = z.mode !== "rows", lounge = z.mode === "lounge";
   const tables = new Map<number, Seat[]>();
@@ -73,8 +76,8 @@ function ZoneView({ z, picked, dim, onSet, labels }: { z: Zone; picked: number[]
   const chair = (s: Seat, list: Seat[], i: number, sofa = false) => {
     const sel = picked.includes(s.id), tableOn = list.every((x) => picked.includes(x.id));
     const blockedByTable = whole && list.some((x) => x.taken);
-    const off = s.taken || blockedByTable || (whole ? !tableOn && full : !sel && full);
-    const click = () => (whole && setInfo(list[0].row), whole ? onSet(list.map((x) => x.id), !tableOn) : onSet([s.id], !sel));
+    const off = s.taken || blockedByTable || (!whole && !sel && full);
+    const click = () => (whole ? setInfo(list[0].row) : onSet([s.id], !sel));
     const on = whole ? tableOn : sel;
     return (
       <button key={s.id} type="button" disabled={off} onClick={click} aria-pressed={on} aria-label={`${s.label}${s.taken ? ` (${labels.taken})` : ""}`} title={s.label}
@@ -87,7 +90,7 @@ function ZoneView({ z, picked, dim, onSet, labels }: { z: Zone; picked: number[]
   return (
     <section className={`rounded-2xl border bg-white/[0.02] transition ${dim ? "opacity-30" : ""}`} style={{ borderColor: `${z.color}66` }}>
       <header className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl px-4 py-2.5" style={{ background: `${z.color}22` }}>
-        <h3 className="flex items-center gap-2 font-display text-base font-black"><i className="h-3 w-3 rounded-full" style={{ background: z.color }} />{z.name} <span className="text-sm font-bold text-white/60">· {z.priceTag}</span></h3>
+        <h3 className="flex items-center gap-2 font-display text-base font-black"><i className="h-3 w-3 rounded-full" style={{ background: z.color }} />{z.name} <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-white/60">{z.mode === "lounge" ? labels.modeLounge : z.mode === "rows" ? labels.modeRows : labels.modeTables}</span> <span className="text-sm font-bold text-white/60">· {z.priceTag}</span></h3>
         <p className="flex items-center gap-3 text-[11px] font-bold text-white/60">
           {hint}
           {picked.length > 0 && <button type="button" onClick={() => onSet(picked, false)} className="rounded-full border border-white/25 px-2.5 py-0.5 text-white hover:border-pink hover:text-pink">{labels.clear} ({picked.length})</button>}
@@ -115,8 +118,8 @@ function ZoneView({ z, picked, dim, onSet, labels }: { z: Zone; picked: number[]
               const tableOn = list.every((s) => picked.includes(s.id)), mine = list.filter((s) => picked.includes(s.id)).length;
               const fl = free(list);
               // كليك على الطاولة نفسها: لو الفئة بالطاولة كلها → الطاولة، غير كده → كل الكراسي الفاضية (لو في حدود الحد الأقصى)
-              const tableOff = allTaken || (whole ? anyTaken || (!tableOn && full) : fl.length === 0 || (!tableOn && picked.length + fl.filter((s) => !picked.includes(s.id)).length > z.max));
-              const clickTable = () => { setInfo(n); if (tableOff) return; if (whole) onSet(list.map((s) => s.id), !tableOn); else onSet(fl.map((s) => s.id), !fl.every((s) => picked.includes(s.id))); };
+              const tableOff = allTaken || (whole && anyTaken);
+              const clickTable = () => { if (!allTaken && !(whole && anyTaken)) setInfo(n); };
               const tableSel = whole ? tableOn : fl.length > 0 && fl.every((s) => picked.includes(s.id));
               const half = Math.ceil(list.length / 2);
               return (
@@ -144,21 +147,45 @@ function ZoneView({ z, picked, dim, onSet, labels }: { z: Zone; picked: number[]
             })}
           </div>
         )}
-        {tabled && info !== null && tables.get(info) && (() => {
-          const list = tables.get(info)!, fl = list.filter((s) => !s.taken);
-          return (
-            <div className="pop mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border bg-black/40 p-3 text-sm" style={{ borderColor: z.color }}>
-              <p className="font-black" style={{ color: z.color }}>{labels.tableWord} {info}</p>
-              <p><span className="text-white/50">{labels.people}:</span> <b>{list.length}</b></p>
-              <p><span className="text-white/50">{labels.available}:</span> <b>{fl.length}</b></p>
-              {(z.minGuests ?? 0) > 0 && <p className="text-lemon"><span className="opacity-70">{labels.minGuests}:</span> <b>{z.minGuests}</b></p>}
-              <p><span className="text-white/50">{labels.priceWord}:</span> <b>{z.priceTag}</b></p>
-              {z.pricing === "minimum" && <p className="basis-full text-xs font-bold text-lemon">{labels.minSpendNote}</p>}
-              <button type="button" onClick={() => setInfo(null)} className="ms-auto rounded-full border border-white/25 px-3 py-0.5 text-xs font-bold hover:border-white">×</button>
-            </div>
-          );
-        })()}
+        {tabled && info !== null && tables.get(info) && <TableModal z={z} n={info} list={tables.get(info)!} picked={picked} onSet={onSet} onClose={() => setInfo(null)} labels={labels} fmt={fmt} whole={whole} full={full} />}
       </div>
     </section>
+  );
+}
+
+// نافذة تنبيه بتفاصيل الطاولة: عدد الكراسي، سعر الفرد، الحد الأدنى… وزرار الحجز
+function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, full }: { z: Zone; n: number; list: Seat[]; picked: number[]; onSet: (ids: number[], on: boolean) => void; onClose: () => void; labels: PlanLabels; fmt: (n: number) => string; whole: boolean; full: boolean }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const fl = list.filter((s) => !s.taken), on = list.filter((s) => picked.includes(s.id));
+  const tableOn = list.every((s) => picked.includes(s.id)), allFree = fl.length > 0 && fl.every((s) => picked.includes(s.id));
+  const row = (k: string, v: string, hi = false) => <div className="flex items-center justify-between gap-4 border-b border-white/10 py-2 text-sm last:border-0"><span className="text-white/55">{k}</span><b className={hi ? "text-lemon" : ""}>{v}</b></div>;
+  const canAddAll = fl.filter((s) => !picked.includes(s.id)).length + picked.length <= z.max;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={`${labels.tableWord} ${n}`} onClick={(e) => e.stopPropagation()} className="pop w-full max-w-md rounded-3xl border bg-[#0d0f0e] p-6 shadow-2xl" style={{ borderColor: z.color }}>
+        <div className="flex items-start justify-between gap-3">
+          <div><p className="text-xs font-black uppercase tracking-widest" style={{ color: z.color }}>{z.name}</p><h4 className="font-display text-2xl font-black">{labels.tableWord} {n}</h4></div>
+          <button type="button" onClick={onClose} aria-label={labels.close} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-black hover:bg-white/20">×</button>
+        </div>
+        <div className="mt-4 rounded-2xl bg-white/[0.04] px-4 py-1">
+          {row(labels.chairsCount, String(list.length))}
+          {row(labels.available, `${fl.length} / ${list.length}`)}
+          {z.pricing === "person" && <>{row(labels.perPersonPrice, fmt(z.price))}{row(labels.tableTotal, fmt(z.price * list.length), true)}</>}
+          {z.pricing === "table" && row(labels.tablePrice, fmt(z.price), true)}
+          {z.pricing === "minimum" && row(labels.minSpendLabel, fmt(z.price), true)}
+          {(z.minGuests ?? 0) > 0 && row(labels.minGuests, `${z.minGuests} ${labels.people}`, true)}
+        </div>
+        {z.pricing === "minimum" && <p className="mt-3 rounded-xl bg-lemon/10 p-3 text-xs font-bold text-lemon">{labels.minSpendNote}</p>}
+        {!whole && <div className="mt-4"><p className="mb-2 text-xs font-bold text-white/50">{labels.tapChairs}</p>
+          <div className="flex flex-wrap gap-2">{list.map((s, i) => { const sel = picked.includes(s.id), off = s.taken || (!sel && full); return (
+            <button key={s.id} type="button" disabled={off} onClick={() => onSet([s.id], !sel)} aria-pressed={sel} className="grid h-9 w-9 place-items-center rounded-full border-2 text-xs font-black transition disabled:cursor-not-allowed" style={s.taken ? { borderColor: "transparent", background: "rgba(255,255,255,.1)", color: "rgba(255,255,255,.25)" } : sel ? { background: z.color, borderColor: "#fff", color: "#0D0F0E" } : { borderColor: z.color, background: `${z.color}26` }}>{s.taken ? "×" : i + 1}</button>); })}</div></div>}
+        <div className="mt-5 flex flex-wrap gap-2">
+          {whole
+            ? <button type="button" onClick={() => { onSet(list.map((s) => s.id), !tableOn); onClose(); }} disabled={!tableOn && full} className="flex-1 rounded-full py-3 font-black text-ink disabled:opacity-40" style={{ background: tableOn ? "#fff" : z.color }}>{tableOn ? labels.unselectTable : labels.selectTable}</button>
+            : <button type="button" onClick={() => onSet(fl.map((s) => s.id), !allFree)} disabled={!allFree && !canAddAll} className="flex-1 rounded-full py-3 font-black text-ink disabled:opacity-40" style={{ background: allFree ? "#fff" : z.color }}>{allFree ? labels.unselectTable : labels.selectAllChairs}</button>}
+          <button type="button" onClick={onClose} className="rounded-full border border-white/25 px-6 py-3 font-bold hover:border-white">{on.length > 0 && !whole ? `${labels.close} ✓${on.length}` : labels.close}</button>
+        </div>
+      </div>
+    </div>
   );
 }
