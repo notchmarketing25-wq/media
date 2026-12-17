@@ -19,15 +19,16 @@ const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = 
 export const unitWord = (mode: string, l: { tableWord: string; loungeWord: string }) => (mode === "lounge" ? l.loungeWord : l.tableWord);
 export const isWhole = (z: Pick<Zone, "mode" | "pricing">) => z.mode !== "rows" && z.pricing !== "person";
 
-export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt, layout, dir = "rtl", initialFocus = null }: {
-  initialFocus?: number | null;
+export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt, layout, dir = "rtl", initialFocus = null, focus: focusProp, onFocus, hideFilter = false }: {
+  initialFocus?: number | null; focus?: number | null; onFocus?: (id: number | null) => void; hideFilter?: boolean;
   layout?: PlanLayout; dir?: "rtl" | "ltr"; fmt: (n: number) => string; brands?: string[]; zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; stageKind?: string; stageLabel?: string; labels: PlanLabels;
 }) {
-  const [focus, setFocus] = useState<number | null>(initialFocus);
+  const [own, setOwn] = useState<number | null>(initialFocus);
+  const focus = onFocus ? focusProp ?? null : own, setFocus = onFocus ?? setOwn;
   return (
     <div className="overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(29,108,255,.16),transparent_60%),#0a0c0b]">
       {/* مفتاح الفئات: كل الفئات في خريطة واحدة */}
-      <div className="flex flex-wrap items-stretch gap-2 border-b border-white/10 bg-black/30 p-3 sm:p-4">
+      <div className={`flex flex-wrap items-stretch gap-2 border-b border-white/10 bg-black/30 p-3 sm:p-4 ${hideFilter ? "lg:hidden" : ""}`}>
         <button type="button" onClick={() => setFocus(null)} aria-pressed={focus === null} className={`rounded-full border px-4 py-2 text-xs font-black ${focus === null ? "border-white bg-white text-ink" : "border-white/20 text-white/70 hover:border-white/50"}`}>{labels.allZones}</button>
         {zones.map((z) => {
           const n = picked[z.id]?.length ?? 0, left = z.seats.filter((s) => !s.taken && !s.blocked).length;

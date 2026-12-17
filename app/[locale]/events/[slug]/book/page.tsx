@@ -24,7 +24,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
   const tier = Number(sp.tier) || undefined;
   const steps = [x.stepSeat, x.stepLogin, x.stepPay];
   return (
-    <section className="py-8">
+    <section className="relative mx-[calc(50%-50vw)] px-4 py-8 lg:px-8"><div className="mx-auto max-w-[96rem]">
       <Link href={`/${l}/events/${slug}#tickets`} className="inline-flex items-center gap-1 text-sm font-bold text-turq"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{x.back2}</Link>
       <header className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div>
@@ -35,8 +35,8 @@ export default async function BookPage({ params, searchParams }: { params: Promi
         <ol className="flex items-center gap-2 text-xs font-black">{steps.map((s, i) => <li key={s} className="flex items-center gap-2"><span className={`grid h-6 w-6 place-items-center rounded-full ${i === 0 ? "bg-lemon text-ink" : "bg-white/10 text-white/60"}`}>{i + 1}</span><span className={i === 0 ? "" : "text-white/60"}>{s}</span>{i < 2 && <i className="h-px w-5 bg-white/20" />}</li>)}</ol>
       </header>
       <div className="mt-6">
-        <BookingForm initialTier={tier} layout={{ stage: e.planStageSide as "top", entrance: e.planEntranceSide as "top" }} brands={brands} notice={(l === "ar" ? e.notice.ar : e.notice.en) || e.notice.en || e.notice.ar || null} slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} auth={auth} />
+        <BookingForm event={{ title: e.title[l], image: e.image, date: fmt(e.date, l), venue: e.venue[l] }} initialTier={tier} layout={{ stage: e.planStageSide as "top", entrance: e.planEntranceSide as "top" }} brands={brands} notice={(l === "ar" ? e.notice.ar : e.notice.en) || e.notice.en || e.notice.ar || null} slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} auth={auth} />
       </div>
-    </section>
+    </div></section>
   );
 }
