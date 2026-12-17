@@ -2,7 +2,7 @@ import { q } from "./db";
 
 // إعدادات التكاملات: بتتخزن في جدول settings (من لوحة التحكم) ولو فاضية بنقرأ من متغيرات البيئة.
 export const SECRET_KEYS = ["google_client_secret", "recaptcha_secret", "anthropic_key", "resend_key", "resend_webhook_secret", "wa_token", "fawaterk_api_key", "fawaterk_vendor_key"] as const;
-export const FLAG_KEYS = ["google_enabled", "recaptcha_enabled", "ai_enabled", "require_verify", "email_tickets", "wa_tickets", "banners_enabled", "banners_placeholder"] as const;
+export const FLAG_KEYS = ["google_enabled", "recaptcha_enabled", "ai_enabled", "require_verify", "email_tickets", "wa_tickets", "banners_enabled", "banners_placeholder", "nav_hide_events", "nav_hide_past-works", "nav_hide_news", "nav_hide_sponsors", "nav_hide_about", "nav_hide_advertise"] as const;
 export const TEXT_KEYS = ["google_client_id", "recaptcha_site_key", "recaptcha_version", "ai_model", "mail_from", "wa_phone_id", "wa_template", "wa_template_lang", "fawaterk_base_url", ...["instapay", "wallet", "bank", "cash"].flatMap((m) => ["link", "account", "holder", "note_ar", "note_en", "qr"].map((f) => `pay_${m}_${f}`))] as const;
 const ENV: Record<string, string> = {
   google_client_id: "GOOGLE_CLIENT_ID", google_client_secret: "GOOGLE_CLIENT_SECRET", recaptcha_site_key: "RECAPTCHA_SITE_KEY", recaptcha_secret: "RECAPTCHA_SECRET",
