@@ -4,13 +4,13 @@ import type { Seat } from "@/lib/seats";
 const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 export function StageBar({ kind, label }: { kind: string; label: string }) {
   if (kind === "none") return null;
+  const word = <span className="text-sm font-black uppercase tracking-[0.5em] md:text-base">{label}</span>;
   return (
-    <div className="mb-5 text-center">
-      {kind === "screen" ? <div className="mx-auto h-1.5 w-4/5 rounded-full bg-white/70 shadow-[0_8px_24px_rgba(255,255,255,.35)]" />
-        : kind === "pitch" ? <div className="mx-auto grid h-12 w-4/5 place-items-center rounded-xl border-2 border-dashed border-turq/60 bg-turq/10"><span className="text-[11px] font-black uppercase tracking-[0.4em] text-turq">{label}</span></div>
-        : kind === "runway" ? <div className="mx-auto h-3 w-1/3 rounded-full bg-gradient-to-r from-pink via-lemon to-turq" />
-        : <div className="mx-auto h-2 w-3/4 rounded-b-[50%] bg-white/30" />}
-      {kind !== "pitch" && <p className="mt-2 text-[10px] font-black uppercase tracking-[0.4em] text-white/50">{label}</p>}
+    <div className="mb-6 text-center">
+      {kind === "screen" ? <div className="mx-auto grid h-14 w-[85%] place-items-center rounded-t-[2rem] border-2 border-white/80 bg-gradient-to-b from-white/35 to-white/5 text-white shadow-[0_10px_40px_rgba(255,255,255,.35)] md:h-16">{word}</div>
+        : kind === "pitch" ? <div className="mx-auto grid h-16 w-[85%] place-items-center rounded-2xl border-2 border-dashed border-turq bg-turq/15 text-turq md:h-20">{word}</div>
+        : kind === "runway" ? <div className="mx-auto grid h-12 w-1/2 place-items-center rounded-full bg-gradient-to-r from-pink via-lemon to-turq text-ink shadow-[0_8px_30px_rgba(34,208,122,.4)]">{word}</div>
+        : <div className="mx-auto grid h-14 w-[85%] place-items-center border-x-2 border-b-4 border-white/80 bg-gradient-to-b from-white/30 to-white/10 text-white shadow-[0_12px_40px_rgba(255,255,255,.3)] [clip-path:polygon(4%_0,96%_0,100%_100%,0_100%)] md:h-[4.5rem]">{word}</div>}
     </div>
   );
 }

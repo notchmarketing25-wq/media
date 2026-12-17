@@ -230,7 +230,7 @@ function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel
   };
   const vertical = (side: Side) => {
     const out: React.ReactNode[] = [];
-    if (layout.stage === side && stageKind !== "none") out.push(<div key="st" dir={dir} className="grid w-8 shrink-0 md:w-11 place-items-center rounded-2xl border border-white/25 bg-gradient-to-b from-white/20 to-white/5 px-1 py-4 text-[12px] font-black uppercase text-white/80 [writing-mode:vertical-rl]">{stageLabel}</div>);
+    if (layout.stage === side && stageKind !== "none") out.push(<div key="st" dir={dir} className="grid w-9 shrink-0 md:w-14 place-items-center rounded-2xl border-2 border-white/70 bg-gradient-to-b from-white/35 to-white/10 px-1 py-4 text-[13px] font-black uppercase tracking-[0.3em] text-white shadow-[0_0_30px_rgba(255,255,255,.25)] [writing-mode:vertical-rl]">{stageLabel}</div>);
     if (layout.entrance === side) out.push(<div key="en" dir={dir} className="grid w-8 shrink-0 md:w-11 place-items-center rounded-2xl border border-dashed border-lemon/50 px-1 py-4 text-[11px] font-black uppercase text-lemon [writing-mode:vertical-rl]">{ARROW[side]} {labels.entrance}</div>);
     return out;
   };
