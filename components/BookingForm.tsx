@@ -6,7 +6,7 @@ import { VenuePlan, isWhole, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
 
-export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number; perRow?: number; area?: string; sections?: { area: string; count: number }[] };
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number; perRow?: number; weight?: number; area?: string; sections?: { area: string; count: number }[] };
 type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
@@ -31,7 +31,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const seated = tiers.filter((x) => x.seats && x.left !== 0);
   const flat = tiers.filter((x) => !x.seats);
-  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, perRow: x.perRow ?? 0, price: x.price, area: x.area ?? "full", sections: x.sections }));
+  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, perRow: x.perRow ?? 0, weight: x.weight ?? 1, price: x.price, area: x.area ?? "full", sections: x.sections }));
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
   const subtotal = sel.reduce((n, x) => n + x.price * units(x), 0);

@@ -236,10 +236,10 @@ export async function saveLayout(eventId: number, fd: FormData) {
   let stage = String(fd.get("stage_side")), ent = String(fd.get("entrance_side"));
   if (!sides.includes(stage)) stage = "top";
   if (!sides.includes(ent) || ent === stage) ent = stage === "bottom" ? "top" : "bottom";
-  let order: { id: number; area: string; sections: string | null }[] = [];
-  try { const a = JSON.parse(String(fd.get("order") || "[]")); if (Array.isArray(a)) order = a.map((x) => { const secs = Array.isArray(x.sections) ? x.sections.slice(0, 3).map((s: { area: string; count: number }) => ({ area: areas.includes(s.area) && s.area !== "full" ? s.area : "left", count: Math.max(1, Math.min(60, Math.floor(Number(s.count)) || 1)) })) : []; return { id: Number(x.id), area: areas.includes(x.area) ? x.area : "full", sections: secs.length > 1 ? JSON.stringify(secs) : null }; }).filter((x) => Number.isInteger(x.id)); } catch { /* ignore */ }
+  let order: { id: number; area: string; sections: string | null; weight: number }[] = [];
+  try { const a = JSON.parse(String(fd.get("order") || "[]")); if (Array.isArray(a)) order = a.map((x) => { const secs = Array.isArray(x.sections) ? x.sections.slice(0, 3).map((s: { area: string; count: number }) => ({ area: areas.includes(s.area) && s.area !== "full" ? s.area : "left", count: Math.max(1, Math.min(60, Math.floor(Number(s.count)) || 1)) })) : []; return { id: Number(x.id), area: areas.includes(x.area) ? x.area : "full", sections: secs.length > 1 ? JSON.stringify(secs) : null, weight: Math.max(1, Math.min(6, Math.floor(Number(x.weight)) || 1)) }; }).filter((x) => Number.isInteger(x.id)); } catch { /* ignore */ }
   await run("UPDATE events SET plan_stage_side=?,plan_entrance_side=? WHERE id=?", [stage, ent, eventId]);
-  for (let i = 0; i < order.length; i++) await run("UPDATE ticket_tiers SET plan_area=?,plan_sections=?,sort_order=? WHERE id=? AND event_id=?", [order[i].area, order[i].sections, i + 1, order[i].id, eventId]);
+  for (let i = 0; i < order.length; i++) await run("UPDATE ticket_tiers SET plan_area=?,plan_sections=?,plan_weight=?,sort_order=? WHERE id=? AND event_id=?", [order[i].area, order[i].sections, order[i].weight, i + 1, order[i].id, eventId]);
   await log(me, "update", "layout", eventId, "");
   revalidatePath("/", "layout");
   redirect(`/admin/events/${eventId}?saved=1#layout`);

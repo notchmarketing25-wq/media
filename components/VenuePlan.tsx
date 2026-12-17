@@ -5,7 +5,7 @@ import { StageBar } from "./SeatPicker";
 
 // خريطة واحدة للمكان كله: كل الفئات (VIP / Regular / لاونج …) في نفس الـ plan بألوانها،
 // والعميل يختار طاولة كاملة أو كراسي منفصلة حسب نظام تسعير كل فئة.
-export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; perRow?: number; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
+export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; perRow?: number; weight?: number; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
 export type Side = "top" | "bottom" | "left" | "right";
 export type PlanLayout = { stage: Side; entrance: Side };
 export type PlanLabels = {
@@ -242,7 +242,7 @@ function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel
             if (row.length === 1 && (row[0].area ?? "full") === "full") return zone(row[0]);
             const sorted = [...row].sort((x, y) => COL[x.area ?? "left"] - COL[y.area ?? "left"]);
             if (sorted.length === 1) { const z = sorted[0], j = z.area === "right" ? "md:justify-end" : z.area === "center" ? "md:justify-center" : "md:justify-start"; return <div key={z.key ?? z.id} dir="ltr" className={`flex ${j}`}><div dir={dir} className="w-full md:w-1/2">{zone(z)}</div></div>; }
-            return <div key={sorted.map((z) => z.key ?? z.id).join("-")} dir="ltr" className={`grid items-start gap-4 ${sorted.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>{sorted.map((z) => <div key={z.key ?? z.id} dir={dir} className="min-w-0">{zone(z)}</div>)}</div>;
+            return <div key={sorted.map((z) => z.key ?? z.id).join("-")} dir="ltr" style={{ "--cols": sorted.map((z) => `minmax(0,${Math.max(1, z.weight ?? 1)}fr)`).join(" ") } as React.CSSProperties} className="grid items-start gap-4 md:[grid-template-columns:var(--cols)]">{sorted.map((z) => <div key={z.key ?? z.id} dir={dir} className="min-w-0">{zone(z)}</div>)}</div>;
           })}
         </div>
         {horizontal("bottom")}
