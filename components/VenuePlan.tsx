@@ -13,7 +13,7 @@ export type PlanLabels = {
   allZones: string; hintWhole: string; hintBoth: string; hintRows: string; left: string; pickAll: string; clear: string; zoneFull: string;
   people: string; included: string; available: string; minGuests: string; priceWord: string; minSpendNote: string;
   perPersonPrice: string; chairsCount: string; tableTotal: string; tablePrice: string; minSpendLabel: string; selectTable: string; unselectTable: string; selectAllChairs: string; close: string;
-  areaLeft: string; areaCenter: string; areaRight: string; loungeWord: string; entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string;
+  areaLeft: string; areaCenter: string; areaRight: string; loungeWord: string; entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string; completeMin: string;
 };
 const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 export const unitWord = (mode: string, l: { tableWord: string; loungeWord: string }) => (mode === "lounge" ? l.loungeWord : l.tableWord);
@@ -75,7 +75,8 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
   for (const s of z.seats) rowsMap.set(s.row, [...(rowsMap.get(s.row) ?? []), s]);
   // كثافة العرض: كل ما عدد التربيزات في الصف زاد، الكراسي والخطوط بتصغر عشان كله يتناسق في نفس الإطار
   const perRow = Math.max(0, Math.min(10, Math.floor(z.perRow ?? 0))), dense = perRow >= 5 ? 2 : perRow === 4 ? 1 : 0;
-  const hint = whole ? labels.hintWhole : tabled ? labels.hintBoth : labels.hintRows;
+  const hint = whole ? labels.hintWhole : tabled ? "" : labels.hintRows;
+  const minG = z.pricing === "person" && !whole ? z.minGuests ?? 0 : 0;
 
   // كرسي: في فئات الطاولة الكاملة الضغط على أي كرسي = حجز الطاولة كلها
   const chair = (s: Seat, list: Seat[], i: number, sofa = false) => {
@@ -98,7 +99,7 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
         <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-display text-base font-black"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: z.color }} /><span className="min-w-0 break-words">{z.name}</span>{z.part ? <span className="rounded bg-lemon px-1.5 py-0.5 text-[10px] font-black text-ink">{z.part}</span> : null}<span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-white/60">{z.mode === "lounge" ? labels.modeLounge : z.mode === "rows" ? labels.modeRows : labels.modeTables}</span></h3>
         <p className="break-words text-sm font-bold leading-snug text-white/75">{z.priceTag}</p>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold leading-snug text-white/55">
-          <span className="min-w-0 break-words">{hint}</span>
+          {hint && <span className="min-w-0 break-words">{hint}</span>}
           {mineHere.length > 0 && <button type="button" onClick={() => onSet(mineHere, false)} className="rounded-full border border-white/25 px-2.5 py-0.5 text-white hover:border-pink hover:text-pink">{labels.clear} ({mineHere.length})</button>}
           {full && <span className="text-lemon">{labels.limit} {z.max}</span>}
         </p>
@@ -122,11 +123,12 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
             {[...tables.entries()].map(([n, list]) => {
               const anyTaken = list.some((s) => s.taken), allTaken = list.every((s) => s.taken), off = allTaken || (whole && anyTaken);
               const mine = list.filter((s) => picked.includes(s.id)).length, on = whole ? mine === list.length : mine > 0;
+              const short = minG > 0 && mine > 0 && mine < minG;
               return (
                 <button key={n} type="button" disabled={off} onClick={() => setInfo(n)} aria-pressed={on} aria-label={`${unit} ${n}${off ? ` (${labels.taken})` : ""}`}
                   className={`relative grid h-12 place-items-center rounded-xl border-2 text-base font-black transition hover:scale-105 disabled:cursor-not-allowed disabled:hover:scale-100 ${off ? "border-transparent bg-white/10 text-white/25 line-through" : on ? "text-ink" : "text-white"}`}
-                  style={off ? undefined : on ? { background: z.color, borderColor: z.color } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>
-                  {n}{!whole && mine > 0 && <span className="absolute -end-1.5 -top-1.5 rounded-full bg-white px-1 text-[9px] text-ink">{mine}</span>}
+                  style={off ? undefined : short ? { background: z.color, borderColor: "#F59E0B" } : on ? { background: z.color, borderColor: z.color } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>
+                  {n}{!whole && mine > 0 && <span className={`absolute -end-1.5 -top-1.5 rounded-full px-1 text-[9px] ${short ? "bg-amber-500 text-ink" : "bg-white text-ink"}`}>{mine}/{list.length}</span>}
                 </button>
               );
             })}
@@ -179,6 +181,7 @@ function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, fu
   const fl = list.filter((s) => !s.taken), on = list.filter((s) => picked.includes(s.id));
   const tableOn = list.every((s) => picked.includes(s.id)), allFree = fl.length > 0 && fl.every((s) => picked.includes(s.id));
   const row = (k: string, v: string, hi = false) => <div className="flex items-center justify-between gap-4 border-b border-white/10 py-2 text-sm last:border-0"><span className="text-white/55">{k}</span><b className={hi ? "text-lemon" : ""}>{v}</b></div>;
+  const minG = z.pricing === "person" && !whole ? z.minGuests ?? 0 : 0, shortBy = minG > 0 && on.length > 0 ? Math.max(0, minG - on.length) : 0;
   const canAddAll = fl.filter((s) => !picked.includes(s.id)).length + picked.length <= z.max;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
@@ -197,6 +200,7 @@ function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, fu
         </div>
         {(z.includes?.length ?? 0) > 0 && <div className="mt-3 rounded-xl border border-lemon/30 bg-lemon/5 p-3"><p className="text-[11px] font-black uppercase tracking-widest text-lemon">{labels.included}</p><p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">{z.includes!.map((i) => <span key={i}>{i}</span>)}</p></div>}
         {z.pricing === "minimum" && <p className="mt-3 rounded-xl bg-lemon/10 p-3 text-xs font-bold text-lemon">{labels.minSpendNote}</p>}
+        {shortBy > 0 && <p className="mt-3 rounded-xl border border-amber-500/60 bg-amber-500/15 p-3 text-sm font-black text-amber-400" role="alert">{labels.completeMin.replace("{n}", String(shortBy)).replace("{min}", String(minG))}</p>}
         {!whole && <div className="mt-4"><p className="mb-2 text-xs font-bold text-white/50">{labels.tapChairs}</p>
           <div className="flex flex-wrap gap-2">{list.map((s, i) => { const sel = picked.includes(s.id), off = s.taken || (!sel && full); return (
             <button key={s.id} type="button" disabled={off} onClick={() => onSet([s.id], !sel)} aria-pressed={sel} className="grid h-9 w-9 place-items-center rounded-full border-2 text-xs font-black transition disabled:cursor-not-allowed" style={s.taken ? { borderColor: "transparent", background: "rgba(255,255,255,.1)", color: "rgba(255,255,255,.25)" } : sel ? { background: z.color, borderColor: "#fff", color: "#0D0F0E" } : { borderColor: z.color, background: `${z.color}26` }}>{s.taken ? "×" : i + 1}</button>); })}</div></div>}
@@ -217,7 +221,7 @@ export const planLabels = (t: Record<string, string>): PlanLabels => ({
   allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull,
   people: t.people, included: t.included, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint,
   perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close,
-  areaLeft: t.areaLeft, areaCenter: t.areaCenter, areaRight: t.areaRight, loungeWord: t.loungeWord, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
+  areaLeft: t.areaLeft, areaCenter: t.areaCenter, areaRight: t.areaRight, loungeWord: t.loungeWord, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick, completeMin: t.completeMin,
 });
 
 const ARROW: Record<Side, string> = { bottom: "⇧", top: "⇩", left: "⇨", right: "⇦" };
