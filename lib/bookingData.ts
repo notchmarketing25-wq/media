@@ -23,5 +23,5 @@ export async function loadBooking(l: Locale, e: EventItem) {
   const auth = { t: str(l).acc as unknown as Record<string, string>, errors: str(l).acc.errors as Record<string, string>, captcha: captchaKey(c), google: googleOn(c), canReset: mailOn(c) };
   const brands = [...new Set([...e.partnerLogos, ...(await getActiveSponsors()).map((z) => z.logo)])].slice(0, 8);
   const payInfo = payDetails(c, l);
-  return { b, views, methods, me, auth, brands, payInfo };
+  return { b, views, methods, me, auth, brands, payInfo, allowBalance: e.allowBalance };
 }

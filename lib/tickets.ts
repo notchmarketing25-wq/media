@@ -75,7 +75,8 @@ export async function createOrder(inp: OrderInput): Promise<OrderResult> {
   const win = await one<{ ok: number }>("SELECT (? IS NULL OR ?<=NOW()) AND (? IS NULL OR ?>=NOW()) ok", [ev.sales_start, ev.sales_start, ev.sales_end, ev.sales_end]);
   if (!win?.ok) return { error: "CLOSED" };
   const methods = String(ev.payment_methods || "").split(",").filter(Boolean);
-  const useBalance = inp.method === "balance";
+  const useBalance = inp.method === "balance" && Number(ev.allow_balance ?? 1) === 1;
+  if (inp.method === "balance" && !useBalance) return { error: "METHOD" };
   if (useBalance ? !inp.customerId : !methods.includes(inp.method)) return { error: useBalance ? "LOGIN" : "METHOD" };
 
   const hours = inp.method === "fawaterk" ? 1 : await holdHours();

@@ -26,7 +26,7 @@ export default async function EditPage({ params, searchParams }: { params: Promi
   if (isNew) {
     for (const f of r.fields) {
       if (f.type === "select" && f.options) values[f.name] = r.key === "ads" && f.name === "status" ? "active" : f.options[0].value;
-      if (f.name === "allow_self_cancel" || f.name === "allow_transfer") values[f.name] = 1;
+      if (f.name === "allow_balance" || f.name === "allow_self_cancel" || f.name === "allow_transfer") values[f.name] = 1;
       if (f.name === "cancel_hours") values[f.name] = 24;
       if (f.name === "transfer_hours") values[f.name] = 1;
       if (f.name === "published_at") values[f.name] = new Date().toISOString().slice(0, 16);

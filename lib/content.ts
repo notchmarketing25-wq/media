@@ -4,7 +4,7 @@ import type { Locale } from "./i18n";
 type L = Record<Locale, string>;
 type Color = "pink" | "lemon" | "turq";
 export type EventItem = { planStageSide: string; planEntranceSide: string; id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
-  gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; notice: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number;
+  gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; notice: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number; allowBalance: boolean;
   salesStart: string | null; salesEnd: string | null; organizer: L | null; organizerLogo: string | null; organizerUrl: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[]; partnerLogos: string[] };
 export type NewsItem = { slug: string; title: L; excerpt: L; body: L; date: string; category: L; color: Color; image: string | null };
 export type Ad = { id: number; title: L; text: L; color: Color; image: string | null };
@@ -20,7 +20,7 @@ const mapEvent = (r: R): EventItem => ({
   category: { ar: r.cat_ar ?? r.cat_en ?? "", en: r.cat_en ?? r.cat_ar ?? "" }, color: r.color, image: r.image_url || firstOf(r.gallery), ticketUrl: r.ticket_url, featured: !!r.featured,
   gallery: (() => { try { const a = JSON.parse(r.gallery || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } })(),
   bookingMode: r.booking_mode, methods: String(r.payment_methods || "").split(",").filter(Boolean), payInfo: pair(r, "payment_info"), notice: pair(r, "booking_notice"),
-  mapUrl: r.map_url, doorsAt: r.doors_at ? iso(r.doors_at) : null, fee: Number(r.fee_per_ticket || 0),
+  mapUrl: r.map_url, doorsAt: r.doors_at ? iso(r.doors_at) : null, fee: Number(r.fee_per_ticket || 0), allowBalance: r.allow_balance === undefined || r.allow_balance === null ? true : Number(r.allow_balance) === 1,
   salesOpen: !!r.sales_open, salesStart: r.sales_start ? iso(r.sales_start) : null, salesEnd: r.sales_end ? iso(r.sales_end) : null,
   priceMin: r.pmin === null || r.pmin === undefined ? null : Number(r.pmin), priceMax: r.pmax === null || r.pmax === undefined ? null : Number(r.pmax),
   organizer: r.org_en || r.org_ar ? { en: r.org_en ?? r.org_ar, ar: r.org_ar ?? r.org_en } : r.organizer ? { en: r.organizer, ar: r.organizer } : null, organizerLogo: r.org_logo || null, organizerUrl: r.org_url || null, entryRules: pair(r, "entry_rules"), facilities: String(r.facilities || "").split(",").filter(Boolean),

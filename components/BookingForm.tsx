@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createOrderAction } from "@/app/book-actions";
 import { AuthModal, type AuthProps } from "./AuthModal";
 import { VenuePlan, isWhole, planLabels, type Zone } from "./VenuePlan";
@@ -14,7 +14,8 @@ const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
-export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [], layout, initialTier, event, payInfo = {} }: {
+export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [], layout, initialTier, event, payInfo = {}, allowBalance = true }: {
+  allowBalance?: boolean;
   payInfo?: Record<string, PayDetail>;
   event?: { title: string; image: string | null; date: string; venue: string };
   initialTier?: number;
@@ -36,6 +37,28 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const priceTag = (x: TierView) => (x.price === 0 ? t.free : `${fmt(x.price, locale)}${x.seatMode && x.seatMode !== "rows" ? ` / ${x.pricing === "minimum" ? t.minSpend : x.pricing === "table" ? t.perTable : t.perPerson}` : ""}${x.seatMode && x.seatMode !== "rows" && x.pricing === "person" && (x.minGuests ?? 0) > 0 ? ` · ${t.minPerTable} ${x.minGuests}` : ""}`);
   // تربيزات سعر الفرد اللي اتحجز منها أقل من الحد الأدنى
   const shortTables = (x: TierView) => { if (!x.seats || !x.seatMode || x.seatMode === "rows" || x.pricing !== "person" || !(x.minGuests ?? 0)) return [] as number[]; const out: number[] = []; const by = new Map<number, { p: number; free: number }>(); for (const z of x.seats) { if (z.blocked) continue; const c = by.get(z.row) ?? { p: 0, free: 0 }; if (!z.taken) c.free++; if (seatPick[x.id]?.includes(z.id)) c.p++; by.set(z.row, c); } for (const [r, c] of by) if (c.p > 0 && c.p < Math.min(x.minGuests ?? 0, c.free)) out.push(r); return out; };
+  // حفظ الاختيار محليًا: لو العميل سجّل دخول/حساب جديد وراجع الصفحة، الاختيار يرجع زي ما هو
+  const storeKey = `ceen-pick-${slug}`, restored = useRef(false);
+  const [nextUrl, setNextUrl] = useState(`/${locale}/events/${slug}/book`);
+  useEffect(() => {
+    setNextUrl(`${window.location.pathname}${window.location.search}#checkout`);
+    try {
+      const raw = localStorage.getItem(storeKey), d = raw ? JSON.parse(raw) : null;
+      if (d && Date.now() - d.ts < 6 * 3600 * 1000) {
+        const okSeat = new Map(tiers.map((x) => [x.id, new Set((x.seats ?? []).filter((z) => !z.taken && !z.blocked).map((z) => z.id))]));
+        const sp: Record<number, number[]> = {};
+        for (const [k, ids] of Object.entries(d.seatPick ?? {}) as [string, number[]][]) { const s = okSeat.get(Number(k)); if (s) { const v = ids.filter((i) => s.has(i)); if (v.length) sp[Number(k)] = v; } }
+        const qq: Record<number, number> = {};
+        for (const [k, n] of Object.entries(d.qty ?? {}) as [string, number][]) { const x = tiers.find((z) => z.id === Number(k) && !z.seats && z.left !== 0); if (x && n > 0) qq[x.id] = Math.min(Number(n), x.max, x.left ?? x.max); }
+        if (Object.keys(sp).length) setSeatPick((p) => ({ ...p, ...sp }));
+        if (Object.keys(qq).length) setQty((p) => ({ ...p, ...qq }));
+        if (d.method && methods.some((m) => m.key === d.method)) setMethod(d.method);
+      }
+    } catch { /* ignore */ }
+    restored.current = true;
+    try { if (me && localStorage.getItem(`${storeKey}-auth`)) { localStorage.removeItem(`${storeKey}-auth`); setTimeout(() => document.getElementById("checkout")?.scrollIntoView({ behavior: "smooth", block: "start" }), 600); } } catch { /* ignore */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!restored.current) return; try { localStorage.setItem(storeKey, JSON.stringify({ seatPick, qty, method, ts: Date.now() })); } catch { /* ignore */ } }, [seatPick, qty, method, storeKey]);
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const seated = tiers.filter((x) => x.seats && x.left !== 0);
   const flat = tiers.filter((x) => !x.seats);
@@ -48,17 +71,17 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const feeTotal = fee * count;
   const pts = me && usePts ? Math.min(me.points, Math.floor(subtotal * 0.5)) : 0;
   const grand = subtotal + feeTotal - pts;
-  const allMethods = me ? [...methods, { key: "balance", label: `${acc.payBalance} (${fmt(me.balance, locale)})` }] : methods;
+  const allMethods = me && allowBalance ? [...methods, { key: "balance", label: `${acc.payBalance} (${fmt(me.balance, locale)})` }] : methods;
   const cap = (x: TierView) => Math.min(x.max, x.left ?? x.max);
   const set = (x: TierView, d: number) => setQty((q) => ({ ...q, [x.id]: Math.max(0, Math.min(cap(x), (q[x.id] ?? 0) + d)) }));
 
   return (
-    <form action={action} className="space-y-6">
+    <form action={action} onSubmit={(ev) => { if (ev.target !== ev.currentTarget) return; try { localStorage.removeItem(storeKey); } catch { /* ignore */ } restored.current = false; }} className="space-y-6">
       <input type="hidden" name="items" value={JSON.stringify(sel.map((x) => ({ tierId: x.id, qty: nq(x), ...(x.seats ? { seatIds: seatPick[x.id] } : {}) })))} />
       {!me && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lemon/40 bg-lemon/5 px-5 py-4">
           <div><p className="font-black">{acc.loginToBook}</p><p className="text-sm text-white/60">{acc.loginToBookHint}</p></div>
-          <button type="button" onClick={() => setAuthOpen(true)} className="rounded-full bg-pink px-7 py-2.5 font-black">{acc.login} / {acc.register}</button>
+          <button type="button" onClick={() => { try { localStorage.setItem(`${storeKey}-auth`, "1"); } catch { /* ignore */ } setAuthOpen(true); }} className="rounded-full bg-pink px-7 py-2.5 font-black">{acc.login} / {acc.register}</button>
         </div>
       )}
       <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)_20rem] lg:items-start">
@@ -135,7 +158,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
         <p className="flex items-center justify-between font-display text-xl font-black"><span>{t.total}</span><span>{count === 0 ? "—" : grand === 0 ? t.free : fmt(grand, locale)}</span></p>
         {count === 0 ? <p className="rounded-full bg-white/10 py-3 text-center text-sm font-black text-white/45">{t.pickFirst}</p>
           : blocked ? <p className="rounded-full bg-white/10 py-3 text-center text-sm font-black text-pink">{t.needMore}</p>
-          : !me ? <button type="button" onClick={() => setAuthOpen(true)} className="w-full rounded-full bg-pink py-3 text-center font-black">{acc.login} / {acc.register}</button>
+          : !me ? <button type="button" onClick={() => { try { localStorage.setItem(`${storeKey}-auth`, "1"); } catch { /* ignore */ } setAuthOpen(true); }} className="w-full rounded-full bg-pink py-3 text-center font-black">{acc.login} / {acc.register}</button>
           : <a href="#checkout" className="block w-full rounded-full bg-pink py-3 text-center font-black">{t.reserve} ↓</a>}
       </aside>
       </div>
@@ -151,7 +174,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
           {!me && (
             <div className="rounded-2xl border border-lemon/40 bg-lemon/5 p-5 text-center">
               <p className="font-black">{acc.loginToBook}</p><p className="mt-1 text-sm text-white/60">{acc.loginToBookHint}</p>
-              <button type="button" onClick={() => setAuthOpen(true)} className="mt-4 rounded-full bg-pink px-10 py-3 text-lg font-black">{acc.login} / {acc.register}</button>
+              <button type="button" onClick={() => { try { localStorage.setItem(`${storeKey}-auth`, "1"); } catch { /* ignore */ } setAuthOpen(true); }} className="mt-4 rounded-full bg-pink px-10 py-3 text-lg font-black">{acc.login} / {acc.register}</button>
             </div>
           )}
           {me && <><h3 className="font-black">{t.yourDetails}</h3>
@@ -163,6 +186,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           {me && me.points > 0 && subtotal > 0 && <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="use_points" checked={usePts} onChange={(e) => setUsePts(e.target.checked)} className="h-5 w-5 accent-pink" />{acc.usePoints} ({me.points})</label>}
           
+          {grand > 0 && allMethods.length === 0 && <p className="rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{t.payClosed}</p>}
           {grand > 0 && (
             <fieldset><legend className="mb-2 text-sm font-bold text-white/70">{t.payWith}</legend>
               <div className="flex flex-wrap gap-3">
@@ -185,7 +209,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
             </div>
           )}
           {st?.error && <p className="pop rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
-          <button disabled={pending || blocked} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button></>}
+          <button disabled={pending || blocked || (grand > 0 && allMethods.length === 0)} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button></>}
         </div>
       )}
       {seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) && (
@@ -214,7 +238,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
           </div>
         </div>
       )}
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} locale={locale} next={`/${locale}/events/${slug}#tickets`} auth={auth} />
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} locale={locale} next={nextUrl} auth={auth} />
     </form>
   );
 }
