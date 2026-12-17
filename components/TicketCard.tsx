@@ -1,3 +1,4 @@
+import { Logo } from "./Logo";
 import { Qr } from "./Qr";
 import { Icon } from "./Icon";
 
@@ -21,7 +22,7 @@ export function TicketCard(p: TicketProps) {
       {/* الجزء الرئيسي */}
       <div className="flex-1 p-5 pt-6 sm:p-6 sm:pt-7">
         <div className="flex items-center justify-between gap-3">
-          <img src="/brand/notch.png" alt="NOTCH" className="h-6 w-auto" />
+          <Logo className="h-7 w-auto" />
           <span className="rounded-full bg-pink px-3 py-0.5 text-[11px] font-black uppercase tracking-widest">{t.admit}</span>
         </div>
         <h3 className="mt-4 font-display text-xl font-black leading-tight md:text-2xl">{p.title}</h3>

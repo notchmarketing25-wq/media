@@ -198,7 +198,7 @@ export async function saveTier(eventId: number, tierId: number | null, fd: FormD
   const name = String(fd.get("name_en") || "").trim();
   if (!name) redirect(`/admin/events/${eventId}?err=tier_name#tiers`);
   const num = (k: string, d = 0) => { const n = Number(fd.get(k)); return Number.isFinite(n) && n >= 0 ? n : d; };
-  const color = /^#[0-9a-f]{6}$/i.test(String(fd.get("color"))) ? String(fd.get("color")) : "#EE1F6F";
+  const color = /^#[0-9a-f]{6}$/i.test(String(fd.get("color"))) ? String(fd.get("color")) : "#1D6CFF";
   const seated = fd.get("seated") ? 1 : 0, rows = Math.min(60, Math.floor(num("seat_rows"))), cols = Math.min(80, Math.floor(num("seat_cols")));
   if (seated && (rows < 1 || cols < 1)) redirect(`/admin/events/${eventId}?err=seat_dims#tiers`);
   const seatMode = ["rows", "tables", "lounge"].includes(String(fd.get("seat_mode"))) ? String(fd.get("seat_mode")) : "rows";
@@ -346,7 +346,7 @@ export async function sendTestMail(fd: FormData) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) redirect("/admin/settings?mt=bad#email");
   const { sendMailDetailed } = await import("@/lib/mail");
   const { emailShell } = await import("@/lib/authmail");
-  const r = await sendMailDetailed(to, "NOTCH Media — test email", emailShell("إيميل تجريبي ✅", "لو وصلتك الرسالة دي يبقى ربط Resend شغّال تمام.", undefined, true), undefined, undefined, "test");
+  const r = await sendMailDetailed(to, "Ceen — test email", emailShell("إيميل تجريبي ✅", "لو وصلتك الرسالة دي يبقى ربط Resend شغّال تمام.", undefined, true), undefined, undefined, "test");
   await log(user, "test-mail", "settings", null, r.ok ? "ok" : (r.error ?? "").slice(0, 150));
   redirect(`/admin/settings?mt=${r.ok ? "ok" : "fail"}&me=${encodeURIComponent((r.error ?? "").slice(0, 400))}&mto=${encodeURIComponent(to)}#email`);
 }

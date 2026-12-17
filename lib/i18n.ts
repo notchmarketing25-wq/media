@@ -8,9 +8,9 @@ export const dict = {
     brandLine: "إعلانات · فعاليات · أخبار",
     nav: { home: "الرئيسية", events: "الفعاليات", news: "الأخبار", advertise: "أعلن معنا", about: "من نحن" },
     hero: {
-      eyebrow: "NOTCH MEDIA",
+      eyebrow: "CEEN",
       title: "كل اللي بيحصل. في مكان واحد.",
-      sub: "إعلانات بتوصل، فعاليات تستاهل، وأخبار أول بأول — من نوتش ميديا.",
+      sub: "إعلانات بتوصل، فعاليات تستاهل، وأخبار أول بأول — من Ceen.",
       cta1: "شوف الفعاليات",
       cta2: "أعلن معنا",
     },
@@ -24,7 +24,7 @@ export const dict = {
     },
     detail: { when: "الموعد", where: "المكان", category: "التصنيف", back: "رجوع", book: "تواصل للحجز", tickets: "احجز تذكرتك", share: "شارك" },
     advertise: {
-      title: "أعلن مع نوتش ميديا",
+      title: "أعلن مع Ceen",
       sub: "اوصل لجمهورك عبر بانرات الموقع، الأخبار، والفعاليات.",
       plans: [
         { name: "بانر رئيسي", desc: "أعلى الصفحة الرئيسية لمدة أسبوع", color: "pink" },
@@ -34,15 +34,15 @@ export const dict = {
       cta: "اطلب عرض سعر على واتساب",
       form: { title: "أو سيب بياناتك ونكلمك", name: "الاسم", phone: "رقم الموبايل", message: "تفاصيل الإعلان (اختياري)", send: "إرسال", thanks: "وصلنا طلبك. هنتواصل معاك قريب ✓", err: "من فضلك اكتب الاسم ورقم الموبايل" },
       empty: "",
-      msg: "أهلاً نوتش ميديا، عايز أعرف تفاصيل الإعلانات.",
+      msg: "أهلاً Ceen، عايز أعرف تفاصيل الإعلانات.",
     },
     about: {
       title: "من نحن",
       body: [
-        "نوتش ميديا منصة إعلام وإعلانات وفعاليات. بنجمع الخبر والحدث والإعلان في مكان واحد.",
+        "Ceen منصة إعلام وإعلانات وفعاليات. بنجمع الخبر والحدث والإعلان في مكان واحد.",
         "شعارنا مبني على حرف N مدمج مع كلاكيت وعدسة كاميرا — تعبير عن الإعلام والأخبار بشكل عصري وبسيط.",
       ],
-      services: "نوتش ميديا مرتبطة بشركة نوتش سيرفيس، وجزء من المنظومة دي بالكامل.", servicesTitle: "جزء من منظومة نوتش سيرفيس",
+      services: "Ceen مرتبطة بشركة نوتش سيرفيس، وجزء من المنظومة دي بالكامل.", servicesTitle: "جزء من منظومة نوتش سيرفيس",
       pillars: [["megaphone", "إعلانات", "مساحات إعلانية بتوصّل علامتك للجمهور الصح."], ["ticket", "فعاليات", "حجز تذاكر بسهولة وأمان، ودخول بـ QR أو كارت NFC."], ["news", "أخبار", "خبر بيوصلك أول بأول من مكان واحد."]],
     },
     book: {
@@ -65,9 +65,9 @@ export const dict = {
     brandLine: "Ads · Events · News",
     nav: { home: "Home", events: "Events", news: "News", advertise: "Advertise", about: "About" },
     hero: {
-      eyebrow: "NOTCH MEDIA",
+      eyebrow: "CEEN",
       title: "Everything happening. One place.",
-      sub: "Ads that land, events worth going to, and news as it breaks — by Notch Media.",
+      sub: "Ads that land, events worth going to, and news as it breaks — by Ceen.",
       cta1: "Browse events",
       cta2: "Advertise with us",
     },
@@ -81,7 +81,7 @@ export const dict = {
     },
     detail: { when: "When", where: "Where", category: "Category", back: "Back", book: "Contact to book", tickets: "Get tickets", share: "Share" },
     advertise: {
-      title: "Advertise with Notch Media",
+      title: "Advertise with Ceen",
       sub: "Reach your audience through site banners, news and events.",
       plans: [
         { name: "Hero banner", desc: "Top of the home page for one week", color: "pink" },
@@ -91,15 +91,15 @@ export const dict = {
       cta: "Request a quote on WhatsApp",
       form: { title: "Or leave your details and we'll call you", name: "Name", phone: "Phone", message: "Ad details (optional)", send: "Send", thanks: "Got it. We'll contact you soon ✓", err: "Please enter your name and phone" },
       empty: "",
-      msg: "Hi Notch Media, I'd like details about advertising.",
+      msg: "Hi Ceen, I'd like details about advertising.",
     },
     about: {
       title: "About",
       body: [
-        "Notch Media is a media, advertising and events platform — news, events and ads in one place.",
+        "Ceen is a media, advertising and events platform — news, events and ads in one place.",
         "Our mark merges the letter N with a clapperboard and a camera lens — a modern, minimal nod to media and news.",
       ],
-      services: "Notch Media is linked to NOTCH Services and is a full part of its ecosystem.", servicesTitle: "Part of the NOTCH Services ecosystem",
+      services: "Ceen is linked to NOTCH Services and is a full part of its ecosystem.", servicesTitle: "Part of the NOTCH Services ecosystem",
       pillars: [["megaphone", "Advertising", "Ad placements that put your brand in front of the right audience."], ["ticket", "Events", "Easy, secure ticket booking and entry with a QR code or NFC card."], ["news", "News", "News as it happens, all in one place."]],
     },
     book: {

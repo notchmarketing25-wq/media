@@ -77,7 +77,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ticket_tiers (
     id INT AUTO_INCREMENT PRIMARY KEY, event_id INT NOT NULL, name_en VARCHAR(160) NOT NULL, name_ar VARCHAR(160),
     desc_en VARCHAR(400), desc_ar VARCHAR(400), price DECIMAL(10,2) NOT NULL DEFAULT 0, quantity INT NOT NULL DEFAULT 0,
-    max_per_order INT NOT NULL DEFAULT 10, color VARCHAR(9) NOT NULL DEFAULT '#EE1F6F', sort_order INT NOT NULL DEFAULT 0,
+    max_per_order INT NOT NULL DEFAULT 10, color VARCHAR(9) NOT NULL DEFAULT '#1D6CFF', sort_order INT NOT NULL DEFAULT 0,
     active TINYINT(1) NOT NULL DEFAULT 1, INDEX (event_id))`,
   `CREATE TABLE IF NOT EXISTS orders (
     id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(16) NOT NULL UNIQUE, event_id INT NOT NULL,
@@ -239,10 +239,10 @@ async function seed(pool: Pool) {
    ('night-live-cairo','ليلة لايف في القاهرة','Live Night Cairo','حفل موسيقي حي بأصوات جديدة.','A live concert with fresh voices.','2027-01-15 20:00:00','ساقية الصاوي، الزمالك','El Sawy Culturewheel, Zamalek',1,'pink','published',1),
    ('stand-up-night','ستاند أب نايت','Stand-Up Night','عرض كوميدي بنخبة من الكوميديانات.','A comedy show with top comedians.','2027-01-22 21:00:00','المسرح الصغير، وسط البلد','Small Theatre, Downtown',2,'lemon','published',0)`);
   await pool.query(`INSERT INTO news (slug,title_ar,title_en,excerpt_ar,excerpt_en,body_ar,body_en,category_id,color,status) VALUES
-   ('notch-media-launch','انطلاق نوتش ميديا','Notch Media Launches','منصة جديدة تجمع الإعلانات والفعاليات والأخبار.','A new platform for ads, events and news.','تعلن نوتش ميديا عن إطلاق منصتها الجديدة.','Notch Media is launching its new platform.',4,'pink','published')`);
+   ('notch-media-launch','انطلاق Ceen','Ceen Launches','منصة جديدة تجمع الإعلانات والفعاليات والأخبار.','A new platform for ads, events and news.','تعلن Ceen عن إطلاق منصتها الجديدة.','Ceen is launching its new platform.',4,'pink','published')`);
   await pool.query(`INSERT INTO ads (advertiser,title_ar,title_en,text_ar,text_en,link_url,color,placement,status) VALUES
-   ('Notch Media','مساحتك هنا','Your ad here','وصّل علامتك لآلاف الزوار كل أسبوع.','Reach thousands of weekly visitors.','/advertise','lemon','home','active')`);
-  await pool.query("INSERT IGNORE INTO settings (k,v) VALUES ('site_name','NOTCH Media'),('whatsapp',''),('email','')");
+   ('Ceen','مساحتك هنا','Your ad here','وصّل علامتك لآلاف الزوار كل أسبوع.','Reach thousands of weekly visitors.','/advertise','lemon','home','active')`);
+  await pool.query("INSERT IGNORE INTO settings (k,v) VALUES ('site_name','Ceen'),('whatsapp',''),('email','')");
 }
 
 export async function db(): Promise<Pool> {

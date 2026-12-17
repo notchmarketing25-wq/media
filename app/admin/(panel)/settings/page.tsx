@@ -67,7 +67,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 { id: "الذكاء الاصطناعي", label: "الذكاء الاصطناعي", icon: "✨", on: c.ai_enabled === "1" && !!c.anthropic_key, node: <>{box("الذكاء الاصطناعي (Claude)", "مفتاح من console.anthropic.com. بيفعّل أزرار الترجمة والكتابة بالـ AI في الفعاليات والفئات والأخبار والإعلانات والباقات.",
           [{ k: "ai_enabled", label: "تفعيل الـ AI", flag: true }, { k: "anthropic_key", label: "Anthropic API key", secret: true }, { k: "ai_model", label: "الموديل", help: "اتركه فاضي للافتراضي (claude-sonnet-5-5)" }], c.ai_enabled === "1" && !!c.anthropic_key)}</> },
 { id: "الإيميل", label: "الإيميل", icon: "✉️", on: !!c.resend_key && !!c.mail_from, node: <>{box("الإيميل (Resend)", "من resend.com: اعمل API key وفعّل دومين الإرسال. الإيميل ده بيستخدم في تأكيد الحساب واستعادة كلمة السر وإرسال التذاكر.",
-          [{ k: "resend_key", label: "Resend API key", secret: true }, { k: "resend_webhook_secret", label: "Webhook signing secret (اختياري — لتتبع التسليم/الارتداد)", secret: true, help: `من Resend ← Webhooks ← Add endpoint: ${origin}/api/webhooks/resend (فعّل أحداث email.delivered / bounced / complained / delivery_delayed) ثم انسخ Signing secret (whsec_...)` }, { k: "mail_from", label: "عنوان المرسل", help: "مثال: NOTCH Media <tickets@yourdomain.com>" },
+          [{ k: "resend_key", label: "Resend API key", secret: true }, { k: "resend_webhook_secret", label: "Webhook signing secret (اختياري — لتتبع التسليم/الارتداد)", secret: true, help: `من Resend ← Webhooks ← Add endpoint: ${origin}/api/webhooks/resend (فعّل أحداث email.delivered / bounced / complained / delivery_delayed) ثم انسخ Signing secret (whsec_...)` }, { k: "mail_from", label: "عنوان المرسل", help: "مثال: Ceen <tickets@yourdomain.com>" },
             { k: "require_verify", label: "إلزام تأكيد الإيميل قبل الدخول (للحسابات الجديدة)", flag: true }, { k: "email_tickets", label: "إرسال التذاكر بالإيميل بعد الدفع", flag: true }], !!c.resend_key && !!c.mail_from)}</> },
 { id: "واتساب", label: "واتساب", icon: "💬", on: !!c.wa_token && !!c.wa_phone_id, node: <>{box("واتساب (Cloud API)", "من Meta for Developers ← WhatsApp. بدون قالب معتمد الرسائل بتوصل بس للي كلّمك خلال آخر 24 ساعة، فالأفضل تعمل Template معتمد (يستقبل 3 متغيرات: الاسم، الفعالية، رابط التذاكر).",
           [{ k: "wa_tickets", label: "إرسال رابط التذاكر بواتساب بعد الدفع", flag: true }, { k: "wa_token", label: "Access token", secret: true }, { k: "wa_phone_id", label: "Phone number ID" },
@@ -77,7 +77,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <h2 className="font-black">🧪 اختبار ربط الإيميل</h2>
           <p className="text-xs text-white/50">احفظ الإعدادات الأول، وبعدها اكتب إيميل واضغط «ابعت تجربة» وهتشوف النتيجة والسبب بالظبط.</p>
           {!c.resend_key && <p className="text-sm font-bold text-pink">⚠️ Resend API key فاضي</p>}
-          {!c.mail_from && <p className="text-sm font-bold text-pink">⚠️ عنوان المرسل فاضي (مثال: NOTCH Media &lt;tickets@notch.services&gt;)</p>}
+          {!c.mail_from && <p className="text-sm font-bold text-pink">⚠️ عنوان المرسل فاضي (مثال: Ceen &lt;tickets@notch.services&gt;)</p>}
           <div className="flex flex-wrap gap-2">
             <input name="test_to" type="email" placeholder="your@email.com" dir="ltr" className={`${inputCls} !w-64`} />
             <button formAction={sendTestMail} className="rounded-full bg-turq px-5 py-2 text-sm font-black text-ink">ابعت تجربة</button>

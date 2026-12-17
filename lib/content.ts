@@ -64,7 +64,7 @@ export async function getSettings(): Promise<Record<string, string>> {
   const s = Object.fromEntries(rows.map((r) => [r.k, r.v ?? ""]));
   s.whatsapp ||= process.env.NEXT_PUBLIC_WHATSAPP || "";
   s.email ||= process.env.NEXT_PUBLIC_EMAIL || "";
-  s.site_name ||= "NOTCH Media";
+  s.site_name ||= "Ceen";
   return s;
 }
 

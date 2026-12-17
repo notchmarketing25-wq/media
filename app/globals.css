@@ -8,9 +8,9 @@ body {
   background:
     linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 48px 48px,
     linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 48px 48px,
-    radial-gradient(60% 600px at 85% 0%, rgba(238,31,111,.34), transparent 70%),
-    radial-gradient(45% 520px at 0% 35%, rgba(110,201,196,.16), transparent 70%),
-    radial-gradient(40% 480px at 100% 75%, rgba(240,234,30,.07), transparent 70%),
+    radial-gradient(60% 600px at 85% 0%, rgba(29,108,255,.34), transparent 70%),
+    radial-gradient(45% 520px at 0% 35%, rgba(52,183,241,.16), transparent 70%),
+    radial-gradient(40% 480px at 100% 75%, rgba(34,208,122,.07), transparent 70%),
     #0D0F0E;
   background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat;
 }
@@ -33,7 +33,7 @@ main { animation: pageIn .45s ease-out both; }
 .float { animation: float 4s ease-in-out infinite; }
 a, button { transition-property: color, background-color, border-color, transform, opacity, box-shadow; transition-duration: .2s; }
 button:not(:disabled):active, a.rounded-full:active { transform: scale(.97); }
-:focus-visible { outline: 2px solid #F0EA1E; outline-offset: 2px; }
+:focus-visible { outline: 2px solid #22D07A; outline-offset: 2px; }
 .shimmer { background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.1) 50%, rgba(255,255,255,.04) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 .brand-marquee { animation: marquee 40s linear infinite; }

@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const end = new Date(start.getTime() + 3 * 3600_000);
   const url = new URL(req.url);
   const host = req.headers.get("x-forwarded-host") ?? url.host;
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NOTCH Media//EN", "BEGIN:VEVENT", `UID:${slug}@${host}`, `DTSTAMP:${fmt(new Date())}Z`,
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ceen//EN", "BEGIN:VEVENT", `UID:${slug}@${host}`, `DTSTAMP:${fmt(new Date())}Z`,
     `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`, `SUMMARY:${esc(e.title_en)}`, `LOCATION:${esc(e.venue_en ?? "")}`, `DESCRIPTION:${esc((e.desc_en ?? "").slice(0, 500))}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="${slug}.ics"` } });
 }

@@ -1,7 +1,7 @@
-# NOTCH Media
+# Ceen
 
-موقع **NOTCH Media** — إعلانات · فعاليات · أخبار · تفاصيل. عربي (RTL) + English.
-Next.js 15 + Tailwind. الهوية: Electric Pink `#EE1F6F` · Lemon `#F0EA1E` · Turquoise `#6EC9C4` · Black `#0D0F0E`.
+موقع **Ceen** — إعلانات · فعاليات · أخبار · تفاصيل. عربي (RTL) + English.
+Next.js 15 + Tailwind. الهوية: Blue `#1D6CFF` · Green `#22D07A` · Sky `#34B7F1` · Black `#0D0F0E`.
 
 ## تشغيل محلي
 ```bash

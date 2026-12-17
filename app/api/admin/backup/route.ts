@@ -18,7 +18,7 @@ export async function GET(req: Request) {
       const w = (s: string) => ctl.enqueue(enc.encode(s));
       try {
         const [dbn] = await conn.query<RowDataPacket[]>("SELECT DATABASE() d");
-        w(`-- NOTCH Media backup ${new Date().toISOString()} (db: ${dbn[0].d})\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n`);
+        w(`-- Ceen backup ${new Date().toISOString()} (db: ${dbn[0].d})\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n`);
         const [tabs] = await conn.query<RowDataPacket[]>("SHOW FULL TABLES WHERE Table_type='BASE TABLE'");
         for (const t of tabs) {
           const name = String(Object.values(t)[0]);

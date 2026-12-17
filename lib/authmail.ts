@@ -26,10 +26,10 @@ export async function peekToken(raw: string, kind: "verify" | "reset"): Promise<
 export function emailShell(title: string, body: string, cta?: { url: string; label: string }, rtl = false): string {
   return `<div style="background:#0D0F0E;padding:32px 12px;font-family:Arial,Helvetica,sans-serif" dir="${rtl ? "rtl" : "ltr"}">
   <div style="max-width:520px;margin:0 auto;background:#16191a;border-radius:16px;padding:32px;color:#fff">
-    <p style="margin:0 0 16px;font-weight:800;letter-spacing:2px;color:#EE1F6F;font-size:13px">NOTCH MEDIA</p>
+    <p style="margin:0 0 16px;font-weight:800;letter-spacing:2px;color:#1D6CFF;font-size:13px">CEEN</p>
     <h1 style="margin:0 0 12px;font-size:22px">${title}</h1>
     <div style="color:#cfd3d1;line-height:1.7;font-size:15px">${body}</div>
-    ${cta ? `<p style="margin:28px 0 8px"><a href="${cta.url}" style="background:#EE1F6F;color:#fff;text-decoration:none;font-weight:800;padding:12px 28px;border-radius:999px;display:inline-block">${cta.label}</a></p><p style="color:#8a908d;font-size:12px;word-break:break-all">${cta.url}</p>` : ""}
+    ${cta ? `<p style="margin:28px 0 8px"><a href="${cta.url}" style="background:#1D6CFF;color:#fff;text-decoration:none;font-weight:800;padding:12px 28px;border-radius:999px;display:inline-block">${cta.label}</a></p><p style="color:#8a908d;font-size:12px;word-break:break-all">${cta.url}</p>` : ""}
   </div></div>`;
 }
 
@@ -38,7 +38,7 @@ export async function sendVerification(customerId: number, email: string, name: 
   if (!mailOn(c)) return false;
   const url = `${await siteOrigin()}/${l}/verify?token=${await issueToken(customerId, "verify", 48)}`;
   const ar = l === "ar";
-  return sendMail(email, ar ? "أكّد إيميلك — NOTCH Media" : "Confirm your email — NOTCH Media",
+  return sendMail(email, ar ? "أكّد إيميلك — Ceen" : "Confirm your email — Ceen",
     emailShell(ar ? "أهلاً " + esc(name) : "Welcome, " + esc(name), ar ? "اضغط الزر لتأكيد إيميلك وتفعيل حسابك. الرابط صالح 48 ساعة." : "Tap the button to confirm your email and activate your account. The link is valid for 48 hours.", { url, label: ar ? "تأكيد الإيميل" : "Confirm email" }, ar), undefined, c, "verify");
 }
 export async function sendReset(customerId: number, email: string, l: "ar" | "en"): Promise<boolean> {
@@ -46,7 +46,7 @@ export async function sendReset(customerId: number, email: string, l: "ar" | "en
   if (!mailOn(c)) return false;
   const url = `${await siteOrigin()}/${l}/reset?token=${await issueToken(customerId, "reset", 2)}`;
   const ar = l === "ar";
-  return sendMail(email, ar ? "استعادة كلمة السر — NOTCH Media" : "Reset your password — NOTCH Media",
+  return sendMail(email, ar ? "استعادة كلمة السر — Ceen" : "Reset your password — Ceen",
     emailShell(ar ? "استعادة كلمة السر" : "Reset your password", ar ? "طلبت تغيير كلمة السر. الرابط صالح ساعتين. لو ماطلبتش ده تجاهل الرسالة." : "You asked to reset your password. The link is valid for 2 hours. If this wasn't you, ignore this email.", { url, label: ar ? "تغيير كلمة السر" : "Reset password" }, ar), undefined, c, "reset");
 }
 export const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);

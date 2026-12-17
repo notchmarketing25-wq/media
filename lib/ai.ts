@@ -13,7 +13,7 @@ export async function claude(system: string, user: string, maxTokens = 1200): Pr
   return String(j.content?.filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("") ?? "").trim();
 }
 
-const BRAND = "You write for NOTCH Media, an Egyptian events, ads and news company. Be concise, vivid, accurate. Never invent facts (artists, prices, addresses) that are not given.";
+const BRAND = "You write for Ceen, an Egyptian events, ads and news company. Be concise, vivid, accurate. Never invent facts (artists, prices, addresses) that are not given.";
 export async function translate(text: string, to: "ar" | "en"): Promise<string> {
   const dst = to === "ar" ? "Egyptian-friendly Modern Standard Arabic (clear, natural, not stiff)" : "natural, fluent English";
   return claude(`${BRAND} Translate the user's text into ${dst}. Keep names, numbers, line breaks and formatting. Output only the translation.`, text);

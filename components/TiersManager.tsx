@@ -31,7 +31,7 @@ function Fields({ t }: { t?: Awaited<ReturnType<typeof getTiers>>[number] }) {
       <F label="النص المخصص (لو اخترت نص مخصص)"><input {...off} name="stage_label" defaultValue={t?.stage_label ?? ""} maxLength={50} placeholder="مثال: المنصة الرئيسية" className={sm} /></F>
       <F label="عدد الصفوف / الطاولات"><input {...off} name="seat_rows" type="number" min="0" max="60" defaultValue={t?.seat_rows || ""} placeholder="مثال 10" className={sm} /></F>
       <F label="مقاعد كل صف / كراسي كل طاولة"><input {...off} name="seat_cols" type="number" min="0" max="80" defaultValue={t?.seat_cols || ""} placeholder="مثال 20" className={sm} /></F>
-      <F label="اللون"><input name="color" type="color" defaultValue={t?.color ?? "#EE1F6F"} className="h-9 w-full rounded-lg bg-transparent" /></F>
+      <F label="اللون"><input name="color" type="color" defaultValue={t?.color ?? "#1D6CFF"} className="h-9 w-full rounded-lg bg-transparent" /></F>
       <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold"><input type="checkbox" name="active" defaultChecked={t ? !!t.active : true} className="h-5 w-5 accent-pink" />ظاهرة</label>
     </div>
   );

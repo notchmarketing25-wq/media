@@ -18,7 +18,7 @@ export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels 
 }) {
   const [focus, setFocus] = useState<number | null>(null);
   return (
-    <div className="overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(238,31,111,.16),transparent_60%),#0a0c0b]">
+    <div className="overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(29,108,255,.16),transparent_60%),#0a0c0b]">
       {/* مفتاح الفئات: كل الفئات في خريطة واحدة */}
       <div className="flex flex-wrap items-stretch gap-2 border-b border-white/10 bg-black/30 p-3 sm:p-4">
         <button type="button" onClick={() => setFocus(null)} aria-pressed={focus === null} className={`rounded-full border px-4 py-2 text-xs font-black ${focus === null ? "border-white bg-white text-ink" : "border-white/20 text-white/70 hover:border-white/50"}`}>{labels.allZones}</button>

@@ -15,14 +15,14 @@ const arabic = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "700
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const base = await siteOrigin(), ar = locale === "ar";
-  const desc = ar ? "نوتش ميديا — منصة إعلام وإعلانات وفعاليات: احجز تذاكرك واعرف آخر الأخبار." : "NOTCH Media — ads, events and news. Book tickets and catch the latest.";
+  const desc = ar ? "Ceen — منصة إعلام وإعلانات وفعاليات: احجز تذاكرك واعرف آخر الأخبار." : "Ceen — ads, events and news. Book tickets and catch the latest.";
   return {
     metadataBase: new URL(base),
-    title: { default: "NOTCH Media", template: "%s | NOTCH Media" },
+    title: { default: "Ceen", template: "%s | Ceen" },
     description: desc,
     alternates: { languages: { ar: "/ar", en: "/en" } },
-    openGraph: { type: "website", siteName: "NOTCH Media", locale: ar ? "ar_EG" : "en_US", title: "NOTCH Media", description: desc, images: [{ url: "/brand/og.png", width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title: "NOTCH Media", description: desc, images: ["/brand/og.png"] },
+    openGraph: { type: "website", siteName: "Ceen", locale: ar ? "ar_EG" : "en_US", title: "Ceen", description: desc, images: [{ url: "/brand/og.png", width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title: "Ceen", description: desc, images: ["/brand/og.png"] },
   };
 }
 

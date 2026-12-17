@@ -5,9 +5,9 @@ export default {
     extend: {
       colors: {
         ink: "#0D0F0E",
-        pink: "#EE1F6F",
-        lemon: "#F0EA1E",
-        turq: "#6EC9C4",
+        pink: "#1D6CFF",
+        lemon: "#22D07A",
+        turq: "#34B7F1",
       },
       fontFamily: {
         display: ["var(--font-display)", "var(--font-ar)", "sans-serif"],

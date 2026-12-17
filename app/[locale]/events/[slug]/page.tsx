@@ -61,7 +61,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
     eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: { "@type": "Place", name: e.venue[l] || e.venue.en, address: e.venue[l] || e.venue.en },
     ...(e.image ? { image: [absImg(e.image)] } : {}),
-    organizer: { "@type": "Organization", name: "NOTCH Media", url: origin },
+    organizer: { "@type": "Organization", name: "Ceen", url: origin },
     ...(prices.length ? { offers: { "@type": "AggregateOffer", priceCurrency: "EGP", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), availability: views.every((v) => v.left === 0) ? "https://schema.org/SoldOut" : "https://schema.org/InStock", url: `${origin}/${l}/events/${slug}` } } : {}),
   };
   return (

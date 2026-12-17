@@ -1,4 +1,5 @@
 "use client";
+import { Mark } from "./Logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -21,8 +22,8 @@ export function AdminNav({ groups, user, logoutAction }: { groups: NavGroup[]; u
       {open && <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setOpen(false)} />}
       <aside className={`fixed inset-y-0 start-0 z-50 flex w-72 flex-col border-e border-white/10 bg-[#0b0d0c] transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 ${open ? "translate-x-0" : "translate-x-full"}`}>
         <div className="flex items-center gap-3 border-b border-white/10 p-4">
-          <img src="/brand/notch.png" alt="" className="h-9 w-auto" />
-          <div className="leading-tight"><p className="text-sm font-black">NOTCH Media</p><p className="text-[11px] text-white/40">لوحة التحكم</p></div>
+          <Mark className="h-7 w-auto" />
+          <div className="leading-tight"><p className="text-sm font-black">Ceen</p><p className="text-[11px] text-white/40">لوحة التحكم</p></div>
           <button type="button" onClick={() => setOpen(false)} className="ms-auto grid h-8 w-8 place-items-center rounded-lg bg-white/10 lg:hidden" aria-label="إغلاق"><Icon n="x" className="h-4 w-4" /></button>
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto p-3">

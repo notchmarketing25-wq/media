@@ -10,7 +10,7 @@ const T = {
   ar: { tag: "إعلان", here: "أعلن معانا هنا", sub: "وصّل علامتك لآلاف الزوار كل أسبوع", cta: "اعرف أكتر" },
   en: { tag: "Ad", here: "Advertise with us here", sub: "Put your brand in front of thousands of weekly visitors", cta: "Learn more" },
 };
-const bg = { pink: "from-pink to-[#a3134d]", lemon: "from-lemon to-[#c9c316] text-ink", turq: "from-turq to-[#3f9893] text-ink" };
+const bg = { pink: "from-pink to-[#1246b8]", lemon: "from-lemon to-[#14a35a] text-ink", turq: "from-turq to-[#1f8bbf] text-ink" };
 
 // بانر عريض: إعلان فعلي لو موجود، وإلا مساحة «أعلن معانا هنا» (بتتشغل/تتقفل من الإعدادات)
 export async function WideBanner({ slot, l }: { slot: Slot; l: Locale }) {
@@ -23,7 +23,7 @@ export async function WideBanner({ slot, l }: { slot: Slot; l: Locale }) {
     if (c.banners_placeholder === "0") return null;
     return (
       <Link href={`/${l}/advertise`} className="group relative my-6 flex items-center gap-4 overflow-hidden rounded-2xl border border-dashed border-white/20 bg-gradient-to-r from-white/[0.04] to-transparent px-5 py-4 transition hover:border-lemon md:gap-6 md:px-8 md:py-5">
-        <Logo className="h-10 shrink-0 md:h-14" label="#EE1F6F" />
+        <Logo className="h-10 shrink-0 md:h-14" label="#1D6CFF" />
         <div className="min-w-0 flex-1"><p className="truncate font-display text-lg font-black md:text-2xl">{t.here}</p><p className="hidden truncate text-sm text-white/50 sm:block">{t.sub}</p></div>
         <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-lemon px-4 py-2 text-xs font-black text-ink transition group-hover:scale-105 md:text-sm"><Icon n="megaphone" className="h-4 w-4" />{t.cta}</span>
         <span className="absolute end-3 top-2 text-[10px] font-bold uppercase tracking-widest text-white/25">{t.tag}</span>
