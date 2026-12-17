@@ -1,12 +1,12 @@
 import type { Locale } from "@/lib/i18n";
 
 type Brand = { company: string; logo: string };
-// شريط براندات كبير: لوجوهات على أطباق بيضاء واضحة، وبيتحرك (marquee) لو العدد كبير
+// شريط براندات كبير: لوجوهات زي ما هي بدون خلفية، وبيتحرك (marquee) لو العدد كبير
 export function BrandWall({ brands, l, title, size = "lg", className = "" }: { brands: Brand[]; l: Locale; title?: string; size?: "md" | "lg"; className?: string }) {
   if (!brands.length) return null;
   const h = size === "lg" ? "h-20 w-44 sm:h-24 sm:w-52" : "h-14 w-32 sm:h-16 sm:w-36";
   const tile = (b: Brand, k: string) => (
-    <li key={k} className={`${h} grid shrink-0 place-items-center rounded-2xl bg-white/95 p-3 shadow-lg shadow-black/30 ring-1 ring-white/20 transition hover:-translate-y-1 hover:ring-lemon`}>
+    <li key={k} className={`${h} grid shrink-0 place-items-center p-2 transition hover:-translate-y-1`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={b.logo} alt={b.company} title={b.company} loading="lazy" className="max-h-full max-w-full object-contain" />
     </li>
