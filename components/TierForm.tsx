@@ -4,7 +4,7 @@ import { inputCls } from "./AdminForms";
 import { VenuePlan, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 
-export type TierInit = { name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
+export type TierInit = { sort_order?: number;  name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
 const sm = `${inputCls} !py-2 text-sm`;
 const PRESETS = ["#1D6CFF", "#22D07A", "#34B7F1", "#8B5CF6", "#F59E0B", "#EF4444", "#EC4899", "#E5E7EB"];
 const off = { autoComplete: "off", "data-lpignore": "true", "data-form-type": "other" } as const;
@@ -75,30 +75,31 @@ export function TierForm({ action, init, labels, isNew = false, submit, submitCl
             <F label="السعر (ج.م) *"><input {...off} name="price" type="number" step="any" min="0" defaultValue={t.price ?? ""} placeholder="0" required className={sm} /></F>
             <F label="الكمية (0 = مفتوح)"><input {...off} name="quantity" type="number" min="0" defaultValue={t.quantity ?? ""} placeholder="0" className={`${sm} ${v.seated ? "opacity-40" : ""}`} /></F>
             <F label="أقصى عدد في الطلب"><input {...off} name="max_per_order" type="number" min="1" defaultValue={t.max_per_order ?? 10} className={sm} /></F>
-            <F label="الترتيب"><input {...off} name="sort_order" type="number" defaultValue={0} className={sm} /></F>
+            <F label="الترتيب (الأصغر الأول = الأقرب للمسرح)"><input {...off} name="sort_order" type="number" defaultValue={t.sort_order ?? 0} className={sm} /></F>
           </div>
           <div className="mt-4"><Switch name="active" def={init ? !!t.active : true} label="ظاهرة للعملاء" sub="لو اتقفلت الفئة بتختفي من الموقع والحجوزات القديمة تفضل زي ما هي" /></div>
         </Section>
 
-        <Section n={3} title="المقاعد والخريطة" hint="فعّلها لو العميل بيختار مقعده أو طاولته">
+        <Section n={3} title="المقاعد والخريطة" hint="فعّلها لو العميل بيختار مقعده أو تربيزته">
           <Switch name="seated" def={!!t.seated} label="مقاعد محددة (خريطة مقاعد)" sub="الكمية بتتحسب تلقائيًا من الصفوف × المقاعد" />
           <div className={`mt-5 space-y-5 ${hid(v.seated)}`}>
             <div><p className="mb-2 text-xs font-bold text-white/60">شكل التوزيع</p>
               <div className="grid gap-2 sm:grid-cols-3">
                 <Choice name="seat_mode" value="rows" def={(t.seat_mode ?? "rows") === "rows"} title="🪑 صفوف كراسي" sub="مسرح / سينما" />
-                <Choice name="seat_mode" value="tables" def={t.seat_mode === "tables"} title="⚪ طاولات" sub="كراسي حوالين طاولة" />
+                <Choice name="seat_mode" value="tables" def={t.seat_mode === "tables"} title="⚪ تربيزات" sub="كراسي حوالين تربيزة" />
                 <Choice name="seat_mode" value="lounge" def={t.seat_mode === "lounge"} title="🛋️ لاونج" sub="كنب + كراسي" />
               </div></div>
             <div className={hid(tabled)}><p className="mb-2 text-xs font-bold text-white/60">التسعير</p>
               <div className="grid gap-2 sm:grid-cols-3">
                 <Choice name="table_pricing" value="person" def={(t.table_pricing ?? "person") === "person"} title="سعر للفرد" sub="كل كرسي لوحده" />
-                <Choice name="table_pricing" value="table" def={t.table_pricing === "table"} title="سعر للطاولة" sub="الطاولة كلها بسعر ثابت" />
-                <Choice name="table_pricing" value="minimum" def={t.table_pricing === "minimum"} title="حد أدنى للصرف" sub="Minimum spend للطاولة" />
+                <Choice name="table_pricing" value="table" def={t.table_pricing === "table"} title="سعر للتربيزة" sub="التربيزة كلها بسعر ثابت" />
+                <Choice name="table_pricing" value="minimum" def={t.table_pricing === "minimum"} title="حد أدنى للصرف" sub="Minimum spend للتربيزة" />
               </div>
-              <div className="mt-3 max-w-xs"><F label="أقل عدد أفراد للطاولة (0 = بدون)"><input {...off} name="min_guests" type="number" min="0" max="50" defaultValue={t.min_guests ?? 0} className={sm} /></F></div></div>
+              <div className="mt-3 max-w-xs"><F label="أقل عدد أفراد للتربيزة (0 = بدون)"><input {...off} name="min_guests" type="number" min="0" max="50" defaultValue={t.min_guests ?? 0} className={sm} /></F></div></div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <F label={tabled ? "عدد الطاولات" : "عدد الصفوف"}><input {...off} name="seat_rows" type="number" min="0" max="60" defaultValue={t.seat_rows || ""} placeholder="مثال 10" className={sm} /></F>
-              <F label={tabled ? "كراسي كل طاولة" : "مقاعد كل صف"}><input {...off} name="seat_cols" type="number" min="0" max="80" defaultValue={t.seat_cols || ""} placeholder="مثال 20" className={sm} /></F>
+              <F label={v.mode === "lounge" ? "عدد اللاونجات" : tabled ? "عدد التربيزات" : "عدد الصفوف"}><input {...off} name="seat_rows" type="number" min="0" max="60" defaultValue={t.seat_rows || ""} placeholder="مثال 10" className={sm} /></F>
+              <F label={v.mode === "lounge" ? "مقاعد كل لاونج (كنب + كراسي)" : tabled ? "كراسي كل تربيزة" : "مقاعد كل صف"}><input {...off} name="seat_cols" type="number" min="0" max="80" defaultValue={t.seat_cols || ""} placeholder="مثال 20" className={sm} /></F>
+              {v.mode === "lounge" && <p className="text-[11px] font-bold text-white/50 sm:col-span-3">اللاونج: نص المقاعد كنب والنص التاني كراسي — مثال 6 مقاعد = 3 كنب + 3 كراسي.</p>}
               <div className="self-end rounded-xl border border-dashed border-white/20 px-3 py-2 text-center text-sm"><span className="text-white/50">الإجمالي: </span><b className="text-lemon">{total || "—"}</b> <span className="text-xs text-white/50">مقعد</span></div>
             </div>
           </div>
@@ -130,7 +131,7 @@ export function TierForm({ action, init, labels, isNew = false, submit, submitCl
               <VenuePlan fmt={fmtMoney} stageKind={v.stage} stageLabel={v.stageLabel || undefined} zones={[zone]} picked={picked} onSet={(_, ids, on) => setPicked((p) => { const cur = p[0] ?? []; return { 0: on ? [...new Set([...cur, ...ids])] : cur.filter((i) => !ids.includes(i)) }; })} labels={planLabels(labels)} />
               {(v.rows > (tabled ? 8 : 10) || v.cols > (tabled ? 10 : 24)) && <p className="mt-2 px-1 text-[11px] text-white/40">المعاينة مصغّرة — الخريطة الفعلية فيها {v.rows} × {v.cols}.</p>}
             </>
-          ) : v.seated ? <p className="rounded-xl border border-dashed border-white/20 p-6 text-center text-sm text-white/50">اكتب عدد الصفوف/الطاولات والمقاعد وهتظهر الخريطة هنا.</p> : (
+          ) : v.seated ? <p className="rounded-xl border border-dashed border-white/20 p-6 text-center text-sm text-white/50">اكتب عدد الصفوف/التربيزات والمقاعد وهتظهر الخريطة هنا.</p> : (
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4" style={{ borderTop: `4px solid ${v.color}` }}>
               <div className="flex items-start justify-between gap-3"><div><h4 className="font-display text-lg font-black">{v.name || "اسم الفئة"}</h4>{v.desc && <p className="mt-1 text-sm text-white/60">{v.desc}</p>}</div><p className="shrink-0 font-black">{v.price === 0 ? labels.free : fmtMoney(v.price)}</p></div>
               <div className="mt-4 flex items-center justify-between text-xs font-bold text-white/50"><span>{v.quantity > 0 ? `${v.quantity} ${labels.left}` : "∞"}</span><span className="flex items-center gap-2"><i className="grid h-8 w-8 place-items-center rounded-full border border-white/25 text-lg">−</i><b>0</b><i className="grid h-8 w-8 place-items-center rounded-full text-lg text-ink" style={{ background: v.color }}>+</i></span></div>

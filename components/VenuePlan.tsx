@@ -11,9 +11,10 @@ export type PlanLabels = {
   allZones: string; hintWhole: string; hintBoth: string; hintRows: string; left: string; pickAll: string; clear: string; zoneFull: string;
   people: string; available: string; minGuests: string; priceWord: string; minSpendNote: string;
   perPersonPrice: string; chairsCount: string; tableTotal: string; tablePrice: string; minSpendLabel: string; selectTable: string; unselectTable: string; selectAllChairs: string; close: string;
-  entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string;
+  loungeWord: string; entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string;
 };
 const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+export const unitWord = (mode: string, l: { tableWord: string; loungeWord: string }) => (mode === "lounge" ? l.loungeWord : l.tableWord);
 export const isWhole = (z: Pick<Zone, "mode" | "pricing">) => z.mode !== "rows" && z.pricing !== "person";
 
 export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt }: {
@@ -62,6 +63,7 @@ export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels,
 
 function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: number[]; dim: boolean; onSet: (ids: number[], on: boolean) => void; labels: PlanLabels; fmt: (n: number) => string }) {
   const [info, setInfo] = useState<number | null>(null);
+  const unit = unitWord(z.mode, labels);
   const whole = isWhole(z), tabled = z.mode !== "rows", lounge = z.mode === "lounge";
   const tables = new Map<number, Seat[]>();
   for (const s of z.seats) if (!s.blocked) tables.set(s.row, [...(tables.get(s.row) ?? []), s]);
@@ -127,13 +129,13 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
                   {lounge ? (
                     <div className="space-y-2">
                       <div className="flex gap-1">{list.slice(0, half).map((s, i) => chair(s, list, i, true))}</div>
-                      <button type="button" disabled={tableOff} onClick={clickTable} className="grid h-9 w-full place-items-center rounded-lg border-2 text-[11px] font-black disabled:cursor-not-allowed" style={tableSel ? { background: z.color, borderColor: z.color, color: "#0D0F0E" } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>{labels.tableWord} {n}</button>
+                      <button type="button" disabled={tableOff} onClick={clickTable} className="grid h-9 w-full place-items-center rounded-lg border-2 text-[11px] font-black disabled:cursor-not-allowed" style={tableSel ? { background: z.color, borderColor: z.color, color: "#0D0F0E" } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>{unit} {n}</button>
                       <div className="flex flex-wrap justify-center gap-1.5">{list.slice(half).map((s, i) => chair(s, list, half + i))}</div>
                     </div>
                   ) : (
                     <div className="relative mx-auto aspect-square w-full max-w-[6.5rem]">
                       <button type="button" disabled={tableOff} onClick={clickTable} className="absolute inset-[26%] grid place-items-center rounded-full border-2 text-center text-[10px] font-black leading-tight shadow-inner disabled:cursor-not-allowed" style={tableSel ? { background: z.color, borderColor: z.color, color: "#0D0F0E" } : { borderColor: `${z.color}88`, background: `${z.color}14` }}>
-                        <span>{labels.tableWord}<br /><b className="text-sm">{n}</b></span>
+                        <span>{unit}<br /><b className="text-sm">{n}</b></span>
                       </button>
                       {list.map((s, i) => <span key={s.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={around(list.length, i)}>{chair(s, list, i)}</span>)}
                     </div>
@@ -162,9 +164,9 @@ function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, fu
   const canAddAll = fl.filter((s) => !picked.includes(s.id)).length + picked.length <= z.max;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={`${labels.tableWord} ${n}`} onClick={(e) => e.stopPropagation()} className="pop w-full max-w-md rounded-3xl border bg-[#0d0f0e] p-6 shadow-2xl" style={{ borderColor: z.color }}>
+      <div role="dialog" aria-modal="true" aria-label={`${unitWord(z.mode, labels)} ${n}`} onClick={(e) => e.stopPropagation()} className="pop w-full max-w-md rounded-3xl border bg-[#0d0f0e] p-6 shadow-2xl" style={{ borderColor: z.color }}>
         <div className="flex items-start justify-between gap-3">
-          <div><p className="text-xs font-black uppercase tracking-widest" style={{ color: z.color }}>{z.name}</p><h4 className="font-display text-2xl font-black">{labels.tableWord} {n}</h4></div>
+          <div><p className="text-xs font-black uppercase tracking-widest" style={{ color: z.color }}>{z.name}</p><h4 className="font-display text-2xl font-black">{unitWord(z.mode, labels)} {n}</h4></div>
           <button type="button" onClick={onClose} aria-label={labels.close} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-black hover:bg-white/20">×</button>
         </div>
         <div className="mt-4 rounded-2xl bg-white/[0.04] px-4 py-1">
@@ -196,5 +198,5 @@ export const planLabels = (t: Record<string, string>): PlanLabels => ({
   allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull,
   people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint,
   perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close,
-  entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
+  loungeWord: t.loungeWord, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
 });

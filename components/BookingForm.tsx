@@ -58,7 +58,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
               {seated.filter((x) => (seatPick[x.id]?.length ?? 0) > 0).map((x) => (
                 <div key={x.id} className="rounded-2xl border p-3" style={{ borderColor: `${x.color}88` }}>
                   <p className="flex items-center justify-between gap-2 text-sm font-black"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />{x.name}</span><span>{fmt(x.price * units(x), locale)}</span></p>
-                  <p className="mt-1 text-xs text-white/60">{whole(x) ? `${units(x)} ${t.tableWord} · ` : ""}{nq(x)} {t.chairs}</p>
+                  <p className="mt-1 text-xs text-white/60">{whole(x) ? `${units(x)} ${x.seatMode === "lounge" ? t.loungeWord : t.tableWord} · ` : ""}{nq(x)} {t.chairs}</p>
                   <div className="mt-2 flex flex-wrap gap-1">{x.seats!.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={z.id} className="rounded-full px-2 py-0.5 text-[10px] font-black text-ink" style={{ background: x.color }}>{z.label}</span>)}</div>
                   <button type="button" onClick={() => setSeats(x, seatPick[x.id] ?? [], false)} className="mt-2 text-[11px] font-bold text-white/50 hover:text-white">{t.clear}</button>
                 </div>
@@ -94,9 +94,9 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
       </div>
 
       {count > 0 && (
-        <div className="space-y-4 rounded-2xl border border-white/10 p-5">
+        <div id="checkout" className="scroll-mt-28 space-y-4 rounded-2xl border border-white/10 p-5">
           <div className="space-y-1 text-sm">
-            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {units(x)}{whole(x) ? ` ${t.tableWord} (${nq(x)})` : ""}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}</span><span>{fmt(x.price * units(x), locale)}</span></p>)}
+            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {units(x)}{whole(x) ? ` ${x.seatMode === "lounge" ? t.loungeWord : t.tableWord} (${nq(x)})` : ""}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}</span><span>{fmt(x.price * units(x), locale)}</span></p>)}
             {pts > 0 && <p className="flex justify-between text-turq"><span>{acc.points}</span><span>− {fmt(pts, locale)}</span></p>}
             {feeTotal > 0 && <p className="flex justify-between text-white/60"><span>{t.fee}</span><span>{fmt(feeTotal, locale)}</span></p>}
             <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{grand === 0 ? t.free : fmt(grand, locale)}</span></p>
@@ -138,6 +138,12 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
           {st?.error && <p className="pop rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
           <button disabled={pending} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button></>}
         </div>
+      )}
+      {seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) && (
+        <a href="#checkout" className="pop fixed inset-x-3 bottom-20 z-30 flex items-center justify-between gap-3 rounded-2xl border border-lemon/50 bg-ink/95 px-4 py-3 shadow-2xl backdrop-blur lg:hidden">
+          <span className="flex items-center gap-2 text-sm font-black"><span className="relative flex h-2.5 w-2.5"><i className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lemon opacity-75" /><i className="relative inline-flex h-2.5 w-2.5 rounded-full bg-lemon" /></span>{count} {t.chairs}</span>
+          <b className="text-lemon">{fmt(subtotal, locale)} ↓</b>
+        </a>
       )}
       {count === 0 && <p className="text-sm text-white/50">{t.pickTickets}</p>}
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} locale={locale} next={`/${locale}/events/${slug}#tickets`} auth={auth} />
