@@ -72,15 +72,17 @@ export async function saveRecord(key: string, id: number | null, _prev: unknown,
   }
   if (key === "sponsors" && !id) { cols.push("access_token"); vals.push(genCode(24)); }
   const title = String(vals[cols.indexOf(r.titleField)] ?? "");
+  let target = id;
   if (id) {
     await run(`UPDATE ${r.table} SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`, [...vals, id]);
     await log(user, "update", key, id, title);
   } else {
     const res = await run(`INSERT INTO ${r.table} (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`, vals);
     await log(user, "create", key, res.insertId, title);
+    target = res.insertId;
   }
   revalidatePath("/", "layout");
-  redirect(`/admin/${key}?saved=1`);
+  redirect(target ? `/admin/${key}/${target}?saved=1` : `/admin/${key}?saved=1`);
 }
 
 export async function deleteRecord(key: string, id: number) {
