@@ -89,11 +89,12 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
   const around = (n: number, i: number) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2, r = 46; return { left: `${50 + r * Math.cos(a)}%`, top: `${50 + r * Math.sin(a)}%` }; };
 
   return (
-    <section className={`rounded-2xl border bg-white/[0.02] transition ${dim ? "opacity-30" : ""}`} style={{ borderColor: `${z.color}66` }}>
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl px-4 py-2.5" style={{ background: `${z.color}22` }}>
-        <h3 className="flex items-center gap-2 font-display text-base font-black"><i className="h-3 w-3 rounded-full" style={{ background: z.color }} />{z.name}{z.part ? <span className="rounded bg-lemon px-1.5 py-0.5 text-[10px] font-black text-ink">{z.part}</span> : null} <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-white/60">{z.mode === "lounge" ? labels.modeLounge : z.mode === "rows" ? labels.modeRows : labels.modeTables}</span> <span className="text-sm font-bold text-white/60">· {z.priceTag}</span></h3>
-        <p className="flex items-center gap-3 text-[11px] font-bold text-white/60">
-          {hint}
+    <section className={`min-w-0 overflow-hidden rounded-2xl border bg-white/[0.02] transition ${dim ? "opacity-30" : ""}`} style={{ borderColor: `${z.color}66` }}>
+      <header className="min-w-0 space-y-1.5 rounded-t-2xl px-3 py-3 sm:px-4" style={{ background: `${z.color}22` }}>
+        <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-display text-base font-black"><i className="h-3 w-3 shrink-0 rounded-full" style={{ background: z.color }} /><span className="min-w-0 break-words">{z.name}</span>{z.part ? <span className="rounded bg-lemon px-1.5 py-0.5 text-[10px] font-black text-ink">{z.part}</span> : null}<span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-white/60">{z.mode === "lounge" ? labels.modeLounge : z.mode === "rows" ? labels.modeRows : labels.modeTables}</span></h3>
+        <p className="break-words text-sm font-bold leading-snug text-white/75">{z.priceTag}</p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold leading-snug text-white/55">
+          <span className="min-w-0 break-words">{hint}</span>
           {mineHere.length > 0 && <button type="button" onClick={() => onSet(mineHere, false)} className="rounded-full border border-white/25 px-2.5 py-0.5 text-white hover:border-pink hover:text-pink">{labels.clear} ({mineHere.length})</button>}
           {full && <span className="text-lemon">{labels.limit} {z.max}</span>}
         </p>
@@ -225,8 +226,8 @@ function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel
   };
   const vertical = (side: Side) => {
     const out: React.ReactNode[] = [];
-    if (layout.stage === side && stageKind !== "none") out.push(<div key="st" dir={dir} className="grid w-11 shrink-0 place-items-center rounded-2xl border border-white/25 bg-gradient-to-b from-white/20 to-white/5 px-1 py-4 text-[12px] font-black uppercase text-white/80 [writing-mode:vertical-rl]">{stageLabel}</div>);
-    if (layout.entrance === side) out.push(<div key="en" dir={dir} className="grid w-11 shrink-0 place-items-center rounded-2xl border border-dashed border-lemon/50 px-1 py-4 text-[11px] font-black uppercase text-lemon [writing-mode:vertical-rl]">{ARROW[side]} {labels.entrance}</div>);
+    if (layout.stage === side && stageKind !== "none") out.push(<div key="st" dir={dir} className="grid w-8 shrink-0 md:w-11 place-items-center rounded-2xl border border-white/25 bg-gradient-to-b from-white/20 to-white/5 px-1 py-4 text-[12px] font-black uppercase text-white/80 [writing-mode:vertical-rl]">{stageLabel}</div>);
+    if (layout.entrance === side) out.push(<div key="en" dir={dir} className="grid w-8 shrink-0 md:w-11 place-items-center rounded-2xl border border-dashed border-lemon/50 px-1 py-4 text-[11px] font-black uppercase text-lemon [writing-mode:vertical-rl]">{ARROW[side]} {labels.entrance}</div>);
     return out;
   };
   return (
