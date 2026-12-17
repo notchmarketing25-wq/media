@@ -3,7 +3,7 @@ import type { Locale } from "./i18n";
 
 type L = Record<Locale, string>;
 type Color = "pink" | "lemon" | "turq";
-export type EventItem = { id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
+export type EventItem = { planStageSide: string; planEntranceSide: string; id: number; slug: string; title: L; desc: L; date: string; venue: L; category: L; color: Color; image: string | null; ticketUrl: string | null; featured: boolean;
   gallery: string[]; bookingMode: string; methods: string[]; payInfo: L; notice: L; mapUrl: string | null; doorsAt: string | null; salesOpen: boolean; fee: number;
   salesStart: string | null; salesEnd: string | null; organizer: L | null; organizerLogo: string | null; organizerUrl: string | null; priceMin: number | null; priceMax: number | null; entryRules: L; facilities: string[]; partnerLogos: string[] };
 export type NewsItem = { slug: string; title: L; excerpt: L; body: L; date: string; category: L; color: Color; image: string | null };
@@ -15,6 +15,7 @@ const firstOf = (g: string | null): string | null => { try { const a = JSON.pars
 const iso = (s: string) => s.replace(" ", "T");
 
 const mapEvent = (r: R): EventItem => ({
+  planStageSide: r.plan_stage_side || "top", planEntranceSide: r.plan_entrance_side || "bottom",
   id: r.id, slug: r.slug, title: pair(r, "title"), desc: pair(r, "desc"), date: iso(r.starts_at), venue: pair(r, "venue"),
   category: { ar: r.cat_ar ?? r.cat_en ?? "", en: r.cat_en ?? r.cat_ar ?? "" }, color: r.color, image: r.image_url || firstOf(r.gallery), ticketUrl: r.ticket_url, featured: !!r.featured,
   gallery: (() => { try { const a = JSON.parse(r.gallery || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } })(),

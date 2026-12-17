@@ -228,6 +228,22 @@ export async function saveTier(eventId: number, tierId: number | null, fd: FormD
   revalidatePath("/", "layout");
   redirect(`/admin/events/${eventId}?saved=1#tiers`);
 }
+// ===== تصميم القاعة: مكان المسرح والمدخل ومكان كل فئة (يمين/شمال/وسط) وترتيبها =====
+export async function saveLayout(eventId: number, fd: FormData) {
+  const me = await requireUser();
+  const sides = ["top", "bottom", "left", "right"], areas = ["full", "left", "center", "right"];
+  let stage = String(fd.get("stage_side")), ent = String(fd.get("entrance_side"));
+  if (!sides.includes(stage)) stage = "top";
+  if (!sides.includes(ent) || ent === stage) ent = stage === "bottom" ? "top" : "bottom";
+  let order: { id: number; area: string }[] = [];
+  try { const a = JSON.parse(String(fd.get("order") || "[]")); if (Array.isArray(a)) order = a.map((x) => ({ id: Number(x.id), area: areas.includes(x.area) ? x.area : "full" })).filter((x) => Number.isInteger(x.id)); } catch { /* ignore */ }
+  await run("UPDATE events SET plan_stage_side=?,plan_entrance_side=? WHERE id=?", [stage, ent, eventId]);
+  for (let i = 0; i < order.length; i++) await run("UPDATE ticket_tiers SET plan_area=?,sort_order=? WHERE id=? AND event_id=?", [order[i].area, i + 1, order[i].id, eventId]);
+  await log(me, "update", "layout", eventId, "");
+  revalidatePath("/", "layout");
+  redirect(`/admin/events/${eventId}?saved=1#layout`);
+}
+
 export async function deleteTier(eventId: number, tierId: number) {
   const me = await requireUser();
   const used = await one<{ c: number }>("SELECT COUNT(*) c FROM order_items WHERE tier_id=?", [tierId]);

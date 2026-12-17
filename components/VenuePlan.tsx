@@ -5,7 +5,9 @@ import { StageBar } from "./SeatPicker";
 
 // خريطة واحدة للمكان كله: كل الفئات (VIP / Regular / لاونج …) في نفس الـ plan بألوانها،
 // والعميل يختار طاولة كاملة أو كراسي منفصلة حسب نظام تسعير كل فئة.
-export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; price: number };
+export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; price: number; area?: string };
+export type Side = "top" | "bottom" | "left" | "right";
+export type PlanLayout = { stage: Side; entrance: Side };
 export type PlanLabels = {
   stage: string; free: string; chosen: string; taken: string; limit: string; tableWord: string; tableReserved: string; sofa: string; chairs: string;
   allZones: string; hintWhole: string; hintBoth: string; hintRows: string; left: string; pickAll: string; clear: string; zoneFull: string;
@@ -17,8 +19,8 @@ const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = 
 export const unitWord = (mode: string, l: { tableWord: string; loungeWord: string }) => (mode === "lounge" ? l.loungeWord : l.tableWord);
 export const isWhole = (z: Pick<Zone, "mode" | "pricing">) => z.mode !== "rows" && z.pricing !== "person";
 
-export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt }: {
-  fmt: (n: number) => string; brands?: string[]; zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; stageKind?: string; stageLabel?: string; labels: PlanLabels;
+export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt, layout, dir = "rtl" }: {
+  layout?: PlanLayout; dir?: "rtl" | "ltr"; fmt: (n: number) => string; brands?: string[]; zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; stageKind?: string; stageLabel?: string; labels: PlanLabels;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
   return (
@@ -43,13 +45,7 @@ export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels,
 
       <div className="p-3 sm:p-6">
         {brands.length > 0 && <div className="mb-4 flex flex-wrap items-center justify-center gap-2">{brands.map((u) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={u} src={u} alt="" className="h-8 max-w-[5.5rem] rounded-lg bg-white/95 object-contain p-1" />)}</div>}
-        <StageBar kind={stageKind ?? "stage"} label={stageLabel || labels.stage} />
-        <div className="space-y-5">
-          {zones.map((z) => (
-            <ZoneView key={z.id} z={z} picked={picked[z.id] ?? []} dim={focus !== null && focus !== z.id} onSet={(ids, on) => onSet(z.id, ids, on)} labels={labels} fmt={fmt} />
-          ))}
-        </div>
-        <div className="mt-6 flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-[0.35em] text-white/40"><i className="h-px flex-1 bg-white/15" /><span className="rounded-full border border-dashed border-white/25 px-4 py-1.5">⇩ {labels.entrance}</span><i className="h-px flex-1 bg-white/15" /></div>
+        <Floor zones={zones} picked={picked} onSet={onSet} focus={focus} labels={labels} fmt={fmt} stageKind={stageKind ?? "stage"} stageLabel={stageLabel || labels.stage} layout={layout ?? { stage: "top", entrance: "bottom" }} dir={dir} />
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-5 border-t border-white/10 bg-black/30 p-3 text-[11px] font-bold text-white/60">
@@ -200,3 +196,59 @@ export const planLabels = (t: Record<string, string>): PlanLabels => ({
   perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close,
   loungeWord: t.loungeWord, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
 });
+
+const ARROW: Record<Side, string> = { bottom: "⇧", top: "⇩", left: "⇨", right: "⇦" };
+// بيجمّع الفئات في صفوف: «كامل العرض» صف لوحده، و(شمال/وسط/يمين) بيتحطوا جنب بعض في نفس الصف
+function groupRows(zones: Zone[]): Zone[][] {
+  const rows: Zone[][] = []; let cur: Zone[] = [];
+  const flush = () => { if (cur.length) rows.push(cur); cur = []; };
+  for (const z of zones) {
+    const a = z.area ?? "full";
+    if (a === "full") { flush(); rows.push([z]); continue; }
+    if (cur.some((c) => c.area === a)) flush();
+    cur.push(z);
+  }
+  flush(); return rows;
+}
+const COL: Record<string, number> = { left: 1, center: 2, right: 3 };
+
+function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel, layout, dir }: { zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; focus: number | null; labels: PlanLabels; fmt: (n: number) => string; stageKind: string; stageLabel: string; layout: PlanLayout; dir: "rtl" | "ltr" }) {
+  const zone = (z: Zone) => <ZoneView key={z.id} z={z} picked={picked[z.id] ?? []} dim={focus !== null && focus !== z.id} onSet={(ids, on) => onSet(z.id, ids, on)} labels={labels} fmt={fmt} />;
+  const horizontal = (side: Side) => {
+    const out: React.ReactNode[] = [];
+    if (layout.stage === side && stageKind !== "none") out.push(<StageBar key="st" kind={stageKind} label={stageLabel} />);
+    if (layout.entrance === side) out.push(<div key="en" className="my-3 flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-[0.35em] text-white/45"><i className="h-px flex-1 bg-white/15" /><span className="rounded-full border border-dashed border-lemon/50 px-4 py-1.5 text-lemon">{ARROW[side]} {labels.entrance}</span><i className="h-px flex-1 bg-white/15" /></div>);
+    return out;
+  };
+  const vertical = (side: Side) => {
+    const out: React.ReactNode[] = [];
+    if (layout.stage === side && stageKind !== "none") out.push(<div key="st" dir={dir} className="grid w-11 shrink-0 place-items-center rounded-2xl border border-white/25 bg-gradient-to-b from-white/20 to-white/5 px-1 py-4 text-[12px] font-black uppercase text-white/80 [writing-mode:vertical-rl]">{stageLabel}</div>);
+    if (layout.entrance === side) out.push(<div key="en" dir={dir} className="grid w-11 shrink-0 place-items-center rounded-2xl border border-dashed border-lemon/50 px-1 py-4 text-[11px] font-black uppercase text-lemon [writing-mode:vertical-rl]">{ARROW[side]} {labels.entrance}</div>);
+    return out;
+  };
+  return (
+    <div className="flex items-stretch gap-3" dir="ltr">
+      {vertical("left")}
+      <div className="min-w-0 flex-1" dir={dir}>
+        {horizontal("top")}
+        <div className="space-y-5">
+          {groupRows(zones).map((row) => {
+            if (row.length === 1 && (row[0].area ?? "full") === "full") return zone(row[0]);
+            const sorted = [...row].sort((x, y) => COL[x.area ?? "left"] - COL[y.area ?? "left"]);
+            if (sorted.length === 1) { const z = sorted[0], j = z.area === "right" ? "md:justify-end" : z.area === "center" ? "md:justify-center" : "md:justify-start"; return <div key={z.id} dir="ltr" className={`flex ${j}`}><div dir={dir} className="w-full md:w-1/2">{zone(z)}</div></div>; }
+            return <div key={sorted.map((z) => z.id).join("-")} dir="ltr" className={`grid items-start gap-4 ${sorted.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>{sorted.map((z) => <div key={z.id} dir={dir} className="min-w-0">{zone(z)}</div>)}</div>;
+          })}
+        </div>
+        {horizontal("bottom")}
+      </div>
+      {vertical("right")}
+    </div>
+  );
+}
+
+// مقاعد تجريبية للمعاينة (مصغّرة)
+export function sampleSeats(rows: number, cols: number, mode: string): Seat[] {
+  const R = Math.min(rows, mode === "rows" ? 8 : 6), C = Math.min(cols, mode === "rows" ? 16 : 8), out: Seat[] = [];
+  for (let r = 1; r <= R; r++) for (let c = 1; c <= C; c++) out.push({ id: r * 1000 + c, label: mode === "rows" ? `${String.fromCharCode(64 + r)}${c}` : `T${r}-${c}`, row: r, col: c, taken: false, blocked: false });
+  return out;
+}

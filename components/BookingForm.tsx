@@ -6,14 +6,14 @@ import { VenuePlan, isWhole, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
 
-export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number };
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number; area?: string };
 type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
-export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [] }: {
-  brands?: string[];
+export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [], layout }: {
+  brands?: string[]; layout?: { stage: "top" | "bottom" | "left" | "right"; entrance: "top" | "bottom" | "left" | "right" };
   notice?: string | null; slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels; auth: AuthProps;
 }) {
   const [authOpen, setAuthOpen] = useState(false);
@@ -30,7 +30,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const seated = tiers.filter((x) => x.seats && x.left !== 0);
   const flat = tiers.filter((x) => !x.seats);
-  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, price: x.price }));
+  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, price: x.price, area: x.area ?? "full" }));
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
   const subtotal = sel.reduce((n, x) => n + x.price * units(x), 0);
@@ -48,7 +48,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
-          <VenuePlan fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
+          <VenuePlan layout={layout} dir={locale === "ar" ? "rtl" : "ltr"} fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
             zones={zones} labels={planLabels(t)} />
         </div>
         <aside className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 lg:sticky lg:top-24" aria-live="polite">

@@ -188,6 +188,9 @@ async function migrate(pool: Pool) {
   await addCol(pool, "ticket_tiers", "seat_mode", "VARCHAR(10) NOT NULL DEFAULT 'rows'");
   await addCol(pool, "ticket_tiers", "table_pricing", "VARCHAR(10) NOT NULL DEFAULT 'person'");
   await addCol(pool, "ticket_tiers", "min_guests", "INT NOT NULL DEFAULT 0");
+  await addCol(pool, "ticket_tiers", "plan_area", "VARCHAR(8) NOT NULL DEFAULT 'full'");
+  await addCol(pool, "events", "plan_stage_side", "VARCHAR(8) NOT NULL DEFAULT 'top'");
+  await addCol(pool, "events", "plan_entrance_side", "VARCHAR(8) NOT NULL DEFAULT 'bottom'");
   // هوية Ceen: ألوان الفئات القديمة تتحوّل للألوان الجديدة
   for (const [o, n] of [["#EE1F6F", "#1D6CFF"], ["#F0EA1E", "#22D07A"], ["#6EC9C4", "#34B7F1"]]) await pool.query("UPDATE ticket_tiers SET color=? WHERE UPPER(color)=?", [n, o]);
   await addCol(pool, "tickets", "seat_label", "VARCHAR(12) NULL");
