@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { resources } from "@/lib/resources";
 import { PageHead } from "@/components/admin";
 import { ResourceForm } from "@/components/AdminForms";
+import { EventStats } from "@/components/EventStats";
 import { TiersManager } from "@/components/TiersManager";
 import { VenueDesignerSection } from "@/components/VenueDesignerSection";
 import { Flash } from "@/components/admin";
@@ -55,7 +56,7 @@ export default async function EditPage({ params, searchParams }: { params: Promi
       <ResourceForm resKey={r.key} id={isNew ? null : nid} fields={fields} values={values} lookups={lookups} ai={aiOn(await cfg())} />
       {r.key === "sponsors" && !isNew && <SponsorExtras token={String(values.access_token ?? "")} assets={String(values.assets ?? "")} />}
       {r.key === "sponsor_packages" && !isNew && <PackageFeatures packageId={nid} />}
-      {r.key === "events" && (isNew ? <p className="mt-10 rounded-2xl border border-dashed border-white/20 p-5 text-sm text-white/50">🎟️ احفظ الفعالية الأول، وبعدها هتظهر هنا إضافة فئات التذاكر (Regular / VIP…).</p> : <><TiersManager eventId={nid} /><VenueDesignerSection eventId={nid} /></>)}
+      {r.key === "events" && (isNew ? <p className="mt-10 rounded-2xl border border-dashed border-white/20 p-5 text-sm text-white/50">🎟️ احفظ الفعالية الأول، وبعدها هتظهر هنا إضافة فئات التذاكر (Regular / VIP…).</p> : <><EventStats eventId={nid} /><TiersManager eventId={nid} /><VenueDesignerSection eventId={nid} /></>)}
     </>
   );
 }

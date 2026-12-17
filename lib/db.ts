@@ -189,6 +189,11 @@ async function migrate(pool: Pool) {
   await addCol(pool, "ticket_tiers", "table_pricing", "VARCHAR(10) NOT NULL DEFAULT 'person'");
   await addCol(pool, "ticket_tiers", "min_guests", "INT NOT NULL DEFAULT 0");
   await addCol(pool, "ticket_tiers", "plan_cols", "INT NOT NULL DEFAULT 0");
+  await addCol(pool, "ticket_tiers", "inc_keys", "VARCHAR(255) NULL");
+  await addCol(pool, "ticket_tiers", "inc_ar", "TEXT NULL");
+  await addCol(pool, "ticket_tiers", "inc_en", "TEXT NULL");
+  await addCol(pool, "events", "views", "INT NOT NULL DEFAULT 0");
+  await addCol(pool, "events", "book_views", "INT NOT NULL DEFAULT 0");
   await addCol(pool, "ticket_tiers", "plan_view", "VARCHAR(8) NOT NULL DEFAULT 'map'");
   await addCol(pool, "ticket_tiers", "plan_weight", "INT NOT NULL DEFAULT 1");
   await addCol(pool, "ticket_tiers", "plan_area", "VARCHAR(8) NOT NULL DEFAULT 'full'");

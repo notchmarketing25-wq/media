@@ -6,7 +6,7 @@ import { VenuePlan, isWhole, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
 
-export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number; perRow?: number; weight?: number; view?: string; area?: string; sections?: { area: string; count: number }[] };
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number; perRow?: number; weight?: number; view?: string; includes?: string[]; area?: string; sections?: { area: string; count: number }[] };
 type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
@@ -36,7 +36,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const seated = tiers.filter((x) => x.seats && x.left !== 0);
   const flat = tiers.filter((x) => !x.seats);
-  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, perRow: x.perRow ?? 0, weight: x.weight ?? 1, view: x.view ?? "map", price: x.price, area: x.area ?? "full", sections: x.sections }));
+  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, perRow: x.perRow ?? 0, weight: x.weight ?? 1, view: x.view ?? "map", includes: x.includes ?? [], price: x.price, area: x.area ?? "full", sections: x.sections }));
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
   const shortAll = sel.flatMap((x) => shortTables(x).map((r) => `${x.name} · ${r}`));
@@ -52,6 +52,12 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   return (
     <form action={action} className="space-y-6">
       <input type="hidden" name="items" value={JSON.stringify(sel.map((x) => ({ tierId: x.id, qty: nq(x), ...(x.seats ? { seatIds: seatPick[x.id] } : {}) })))} />
+      {!me && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lemon/40 bg-lemon/5 px-5 py-4">
+          <div><p className="font-black">{acc.loginToBook}</p><p className="text-sm text-white/60">{acc.loginToBookHint}</p></div>
+          <button type="button" onClick={() => setAuthOpen(true)} className="rounded-full bg-pink px-7 py-2.5 font-black">{acc.login} / {acc.register}</button>
+        </div>
+      )}
       <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)_20rem] lg:items-start">
       {seated.length > 0 && (
         <aside className="hidden space-y-2 lg:sticky lg:top-24 lg:block">
@@ -69,6 +75,11 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
       {seated.length > 0 && (
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
+          {(() => { const list = focus !== null ? seated.filter((x) => x.id === focus) : seated; const rows = list.filter((x) => (x.includes?.length ?? 0) > 0); return rows.length > 0 ? (
+            <div className="space-y-2 rounded-2xl border border-lemon/30 bg-gradient-to-r from-lemon/10 to-turq/5 p-4">
+              <p className="text-xs font-black uppercase tracking-widest text-lemon">{t.included}</p>
+              {rows.map((x) => <p key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold"><span className="flex items-center gap-2 font-black"><i className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />{x.name}:</span>{x.includes!.map((i) => <span key={i} className="rounded-full bg-white/10 px-3 py-1 text-xs">{i}</span>)}</p>)}
+            </div>) : null; })()}
           <VenuePlan focus={focus} onFocus={setFocus} hideFilter layout={layout} dir={locale === "ar" ? "rtl" : "ltr"} fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
             zones={zones} labels={planLabels(t)} />
         </div>

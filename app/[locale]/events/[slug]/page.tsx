@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
 import { getActiveSponsors, getEvent, getSettings } from "@/lib/content";
+import { run } from "@/lib/db";
+import { headers } from "next/headers";
 import { loadBooking } from "@/lib/bookingData";
 import type { TierView } from "@/components/BookingForm";
 import { PAY_METHODS, payLabel } from "@/lib/pay";
@@ -38,6 +40,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const { locale: l, slug } = await params;
   const e = await getEvent(slug);
   if (!isLocale(l) || !e) notFound();
+  if (!/bot|crawl|spider|preview|facebookexternalhit|slurp|monitor|curl|wget/i.test((await headers()).get("user-agent") || "bot")) await run("UPDATE events SET views=views+1 WHERE id=?", [e.id]).catch(() => {});
   const d = t(l), b = d.book;
   const wa = (await getSettings()).whatsapp;
   const booking = e.bookingMode === "manual" || e.bookingMode === "online";
@@ -156,6 +159,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
                   <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                     <div>
                       <p className="text-2xl font-black">{tag}</p>
+                      {(v.includes?.length ?? 0) > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{v.includes!.map((i) => <span key={i} className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold">{i}</span>)}</p>}
                       <p className="mt-1 text-xs font-bold text-white/50">{v.seats ? `${v.seatMode === "lounge" ? b.modeLounge : v.seatMode === "tables" ? b.modeTables : b.modeRows} · ` : ""}{out ? b.soldOut : v.left !== null ? `${v.left} ${b.left}` : ""}{(v.minGuests ?? 0) > 0 ? ` · ${b.minGuests} ${v.minGuests}` : ""}</p>
                     </div>
                     {out ? <span className="rounded-full bg-white/10 py-3 text-center font-black text-white/50">{b.soldOut}</span> : <Link href={`/${l}/events/${e.slug}/book?tier=${v.id}`} className="rounded-full bg-pink py-3 text-center font-black transition hover:brightness-110">{x.buyNow}</Link>}

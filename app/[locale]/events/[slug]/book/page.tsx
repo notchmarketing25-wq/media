@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { getEvent } from "@/lib/content";
+import { run } from "@/lib/db";
+import { headers } from "next/headers";
 import { loadBooking } from "@/lib/bookingData";
 import { BookingForm } from "@/components/BookingForm";
 import { Icon } from "@/components/Icon";
@@ -18,6 +20,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
   if (!isLocale(l) || !e) notFound();
   const booking = e.bookingMode === "manual" || e.bookingMode === "online";
   if (!booking || !e.salesOpen) redirect(`/${l}/events/${slug}`);
+  if (!/bot|crawl|spider|preview|facebookexternalhit|slurp|monitor|curl|wget/i.test((await headers()).get("user-agent") || "bot")) await run("UPDATE events SET book_views=book_views+1 WHERE id=?", [e.id]).catch(() => {});
   const { b, views, methods, me, auth, brands } = await loadBooking(l, e);
   if (views.length === 0) redirect(`/${l}/events/${slug}`);
   const x = str(l).ev;

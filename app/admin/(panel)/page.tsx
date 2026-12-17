@@ -22,16 +22,18 @@ export default async function Dashboard() {
     c("SELECT COALESCE(SUM(views),0) c FROM news"),
   ]);
   const sales = await one<{ rev: number; qty: number }>("SELECT COALESCE(SUM(total),0) rev, COALESCE(SUM(qty),0) qty FROM orders WHERE status='paid'");
+  const evViews = await c("SELECT COALESCE(SUM(views),0) c FROM events");
+  const topEv = await q<{ id: number; title_ar: string | null; title_en: string; views: number; book_views: number }>("SELECT id,title_ar,title_en,views,book_views FROM events ORDER BY views DESC LIMIT 5");
   const custs = await c("SELECT COUNT(*) c FROM customers");
   const pend = await c("SELECT COUNT(*) c FROM orders WHERE status='pending' AND hold_expires_at>NOW()");
   const topAds = await q<{ id: number; title_ar: string; advertiser: string; clicks: number; status: string }>("SELECT id,title_ar,advertiser,clicks,status FROM ads ORDER BY clicks DESC LIMIT 5");
   const topNews = await q<{ id: number; title_ar: string; views: number }>("SELECT id,title_ar,views FROM news ORDER BY views DESC LIMIT 5");
   const expiring = await q<{ id: number; title_ar: string; ends_at: string }>("SELECT id,title_ar,ends_at FROM ads WHERE status='active' AND ends_at BETWEEN NOW() AND NOW() + INTERVAL 7 DAY ORDER BY ends_at");
   const recent = await q<{ user_name: string; action: string; entity: string; label: string; created_at: string }>("SELECT user_name,action,entity,label,created_at FROM activity ORDER BY id DESC LIMIT 8");
-  const ico = ["mic", "calendar", "news", "eye", "megaphone", "trending", "cash", "ticket", "clock", "inbox", "file", "users"];
+  const ico = ["mic", "calendar", "news", "eye", "eye", "megaphone", "trending", "cash", "ticket", "clock", "inbox", "file", "users"];
   const stats: [string, number, string, string][] = [
     ["فعاليات منشورة", evPub, "/admin/events", "bg-pink"], ["فعاليات قادمة", evUp, "/admin/events", "bg-turq text-ink"],
-    ["أخبار منشورة", nwPub, "/admin/news", "bg-lemon text-ink"], ["مشاهدات الأخبار", views, "/admin/news", "bg-white/10"],
+    ["أخبار منشورة", nwPub, "/admin/news", "bg-lemon text-ink"], ["مشاهدات الأخبار", views, "/admin/news", "bg-white/10"], ["مشاهدات الفعاليات", evViews, "/admin/events", "bg-white/10"],
     ["إعلانات شغالة", adAct, "/admin/ads", "bg-pink"], ["نقرات الإعلانات", clicks, "/admin/ads", "bg-turq text-ink"],
     ["إيرادات التذاكر (ج.م)", Math.round(Number(sales?.rev ?? 0)), "/admin/orders", "bg-pink"], ["تذاكر مباعة", Number(sales?.qty ?? 0), "/admin/orders", "bg-turq text-ink"], ["حجوزات معلّقة", pend, "/admin/orders", "bg-lemon text-ink"],
     ["طلبات معلنين جديدة", leadsNew, "/admin/leads", "bg-lemon text-ink"], ["مسودات", evDraft + nwDraft, "/admin/news", "bg-white/10"], ["عملاء مسجّلين", custs, "/admin/customers", "bg-turq text-ink"],
@@ -53,6 +55,9 @@ export default async function Dashboard() {
       <div className="mt-8 grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
         <Panel title="أكتر إعلانات نقراً">
           {topAds.map((a) => <Row key={a.id} href={`/admin/ads/${a.id}`} left={`${a.title_ar}${a.advertiser ? ` · ${a.advertiser}` : ""}`} right={`${a.clicks} نقرة`} />)}
+        </Panel>
+        <Panel title="أكتر فعاليات مشاهدة">
+          {topEv.map((e) => <Row key={e.id} href={`/admin/events/${e.id}`} left={e.title_ar || e.title_en} right={`${e.views} مشاهدة · ${e.book_views} حجز`} />)}
         </Panel>
         <Panel title="أكتر أخبار مشاهدة">
           {topNews.map((n) => <Row key={n.id} href={`/admin/news/${n.id}`} left={n.title_ar} right={`${n.views} مشاهدة`} />)}

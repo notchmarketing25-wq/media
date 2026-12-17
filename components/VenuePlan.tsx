@@ -5,13 +5,13 @@ import { StageBar } from "./SeatPicker";
 
 // خريطة واحدة للمكان كله: كل الفئات (VIP / Regular / لاونج …) في نفس الـ plan بألوانها،
 // والعميل يختار طاولة كاملة أو كراسي منفصلة حسب نظام تسعير كل فئة.
-export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; perRow?: number; weight?: number; view?: string; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
+export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; perRow?: number; weight?: number; view?: string; includes?: string[]; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
 export type Side = "top" | "bottom" | "left" | "right";
 export type PlanLayout = { stage: Side; entrance: Side };
 export type PlanLabels = {
   stage: string; free: string; chosen: string; taken: string; limit: string; tableWord: string; tableReserved: string; sofa: string; chairs: string;
   allZones: string; hintWhole: string; hintBoth: string; hintRows: string; left: string; pickAll: string; clear: string; zoneFull: string;
-  people: string; available: string; minGuests: string; priceWord: string; minSpendNote: string;
+  people: string; included: string; available: string; minGuests: string; priceWord: string; minSpendNote: string;
   perPersonPrice: string; chairsCount: string; tableTotal: string; tablePrice: string; minSpendLabel: string; selectTable: string; unselectTable: string; selectAllChairs: string; close: string;
   areaLeft: string; areaCenter: string; areaRight: string; loungeWord: string; entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string;
 };
@@ -195,6 +195,7 @@ function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, fu
           {z.pricing === "minimum" && row(labels.minSpendLabel, fmt(z.price), true)}
           {(z.minGuests ?? 0) > 0 && row(labels.minGuests, `${z.minGuests} ${labels.people}`, true)}
         </div>
+        {(z.includes?.length ?? 0) > 0 && <div className="mt-3 rounded-xl border border-lemon/30 bg-lemon/5 p-3"><p className="text-[11px] font-black uppercase tracking-widest text-lemon">{labels.included}</p><p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">{z.includes!.map((i) => <span key={i}>{i}</span>)}</p></div>}
         {z.pricing === "minimum" && <p className="mt-3 rounded-xl bg-lemon/10 p-3 text-xs font-bold text-lemon">{labels.minSpendNote}</p>}
         {!whole && <div className="mt-4"><p className="mb-2 text-xs font-bold text-white/50">{labels.tapChairs}</p>
           <div className="flex flex-wrap gap-2">{list.map((s, i) => { const sel = picked.includes(s.id), off = s.taken || (!sel && full); return (
@@ -214,7 +215,7 @@ function TableModal({ z, n, list, picked, onSet, onClose, labels, fmt, whole, fu
 export const planLabels = (t: Record<string, string>): PlanLabels => ({
   stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs,
   allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull,
-  people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint,
+  people: t.people, included: t.included, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint,
   perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close,
   areaLeft: t.areaLeft, areaCenter: t.areaCenter, areaRight: t.areaRight, loungeWord: t.loungeWord, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
 });

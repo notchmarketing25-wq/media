@@ -3,8 +3,9 @@ import { useState } from "react";
 import { inputCls } from "./AdminForms";
 import { VenuePlan, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
+import { INCLUSIONS } from "@/lib/inclusions";
 
-export type TierInit = { sort_order?: number;  name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; plan_cols?: number; plan_view?: string; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
+export type TierInit = { sort_order?: number;  name_en?: string; name_ar?: string | null; desc_en?: string | null; desc_ar?: string | null; price?: number; quantity?: number; max_per_order?: number; seated?: number; seat_mode?: string; table_pricing?: string; min_guests?: number; plan_cols?: number; plan_view?: string; inc_keys?: string | null; inc_ar?: string | null; inc_en?: string | null; stage_kind?: string; stage_label?: string | null; seat_rows?: number; seat_cols?: number; color?: string; active?: number };
 const sm = `${inputCls} !py-2 text-sm`;
 const PRESETS = ["#1D6CFF", "#22D07A", "#34B7F1", "#8B5CF6", "#F59E0B", "#EF4444", "#EC4899", "#E5E7EB"];
 const off = { autoComplete: "off", "data-lpignore": "true", "data-form-type": "other" } as const;
@@ -110,7 +111,18 @@ export function TierForm({ action, init, labels, isNew = false, submit, submitCl
           </div>
         </Section>
 
-        <Section n={4} title="المظهر" hint="اللون وإيه اللي قدام المقاعد في الخريطة" cls={""}>
+        <Section n={4} title="المشمول في السعر" hint="أكل وشرب وخدمات داخلة في سعر الفرد/التربيزة — بتظهر للعميل في صفحة الحجز" cls={""}>
+          <p className="mb-2 text-xs font-bold text-white/60">اختار المشمول</p>
+          <div className="flex flex-wrap gap-2">
+            {INCLUSIONS.map((i) => <label key={i.key} className="flex cursor-pointer items-center gap-2 rounded-full border border-white/20 px-3 py-2 text-sm font-bold has-[:checked]:border-lemon has-[:checked]:bg-lemon/10"><input type="checkbox" name="inc" value={i.key} defaultChecked={String(t.inc_keys ?? "").split(",").includes(i.key)} className="accent-pink" />{i.emoji} {i.ar}</label>)}
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <F label="مشمولات إضافية بالعربي (كل سطر = بند)"><textarea {...off} name="inc_ar" rows={3} defaultValue={t.inc_ar ?? ""} placeholder={"مثال:\nزجاجة مياه كبيرة\nمنطقة تصوير"} className={sm} /></F>
+            <F label="Extra items in English (one per line)"><textarea {...off} name="inc_en" rows={3} defaultValue={t.inc_en ?? ""} placeholder={"e.g.\nLarge water bottle\nPhoto corner"} className={sm} dir="ltr" /></F>
+          </div>
+        </Section>
+
+        <Section n={5} title="المظهر" hint="اللون وإيه اللي قدام المقاعد في الخريطة" cls={""}>
           <div className="grid gap-4 md:grid-cols-2">
             <div><p className="mb-2 text-xs font-bold text-white/60">لون الفئة</p>
               <div className="flex flex-wrap items-center gap-2">
