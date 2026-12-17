@@ -6,9 +6,9 @@ export function BrandWall({ brands, l, title, size = "lg", className = "" }: { b
   if (!brands.length) return null;
   const h = size === "lg" ? "h-20 w-44 sm:h-24 sm:w-52" : "h-14 w-32 sm:h-16 sm:w-36";
   const tile = (b: Brand, k: string) => (
-    <li key={k} className={`${h} grid shrink-0 place-items-center p-2 transition hover:-translate-y-1`}>
+    <li key={k} className={`${h} block shrink-0 overflow-hidden p-2 transition hover:-translate-y-1`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={b.logo} alt={b.company} title={b.company} loading="lazy" className="max-h-full max-w-full object-contain" />
+      <img src={b.logo} alt={b.company} title={b.company} loading="lazy" className="h-full w-full object-contain" />
     </li>
   );
   const moving = brands.length > 5;
