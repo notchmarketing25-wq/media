@@ -7,7 +7,6 @@ import { headers } from "next/headers";
 import { loadBooking } from "@/lib/bookingData";
 import type { TierView } from "@/components/BookingForm";
 import { PAY_METHODS, payLabel } from "@/lib/pay";
-import { fawaterkEnabled } from "@/lib/fawaterk";
 import { bg, fmt } from "@/components/ui";
 import { ShareButton } from "@/components/ShareButton";
 import { FACILITIES } from "@/lib/facilities";

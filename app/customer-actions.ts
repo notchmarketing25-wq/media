@@ -122,7 +122,7 @@ export async function startTopup(locale: string, _: unknown, fd: FormData): Prom
   const l = L(locale);
   const me = await getCustomer();
   if (!me) redirect(`/${l}/login`);
-  if (!fawaterkEnabled()) return { error: "TOPUP_OFF" };
+  if (!(await fawaterkEnabled())) return { error: "TOPUP_OFF" };
   const amount = Math.floor(Number(fd.get("amount")));
   if (!Number.isFinite(amount) || amount < 50 || amount > 20000) return { error: "TOPUP_AMOUNT" };
   if (!me.phone) return { error: "PHONE" };

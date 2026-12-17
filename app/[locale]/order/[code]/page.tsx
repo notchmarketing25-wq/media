@@ -8,10 +8,14 @@ import { str } from "@/lib/strings";
 import { Icon } from "@/components/Icon";
 import { TicketCard } from "@/components/TicketCard";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { cfg } from "@/lib/cfg";
+import { payDetails } from "@/lib/pay";
+import { PayDetailsCard } from "@/components/PayDetailsCard";
+import { ProofUpload } from "@/components/ProofUpload";
 
 export const metadata = { robots: { index: false, follow: false } };
 
-type O = { discount: number; id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; doors_at: string | null; booking_notice_en: string | null; booking_notice_ar: string | null; payment_info_en: string | null; payment_info_ar: string | null };
+type O = { proof_url: string | null; discount: number; id: number; code: string; status: string; name: string; payment_method: string; total: number; fee: number; hold_expires_at: string; title_en: string; title_ar: string | null; starts_at: string; venue_en: string | null; venue_ar: string | null; doors_at: string | null; booking_notice_en: string | null; booking_notice_ar: string | null; payment_info_en: string | null; payment_info_ar: string | null };
 
 export default async function OrderPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: l, code } = await params;
@@ -26,6 +30,8 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
   const wa = (await getSettings()).whatsapp;
   const info = (l === "ar" ? o.payment_info_ar : o.payment_info_en) || o.payment_info_en || o.payment_info_ar;
   const online = o.payment_method === "fawaterk";
+  const det = payDetails(await cfg(), l)[o.payment_method];
+  const o8s = o8 as unknown as Record<string, string>;
   const title = (l === "ar" && o.title_ar) || o.title_en;
   const proof = encodeURIComponent(`${o.code} — ${title}`);
   const tone = status === "paid" ? "bg-turq text-ink" : status === "pending" ? "bg-lemon text-ink" : "bg-pink";
@@ -49,9 +55,11 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
       {status === "pending" && !online && (
         <div className="mt-6 rounded-2xl border border-lemon/40 bg-lemon/5 p-5">
           <h2 className="font-black text-lemon">{o8.howToPay}: {payLabel(o.payment_method, l)}</h2>
+          {det && <div className="mt-3"><PayDetailsCard d={det} title={payLabel(o.payment_method, l)} labels={{ open: o8s.payOpen, copy: o8s.payCopy, copied: o8s.payCopied, holder: o8s.payHolder, account: o8s.payAccount }} /></div>}
           {info && <p className="mt-2 whitespace-pre-line">{info}</p>}
           <p className="mt-3 text-sm text-white/70">{o8.afterPay}</p>
           <p className="mt-1 text-xs text-white/40">{o8.holdUntil}: {fmt(o.hold_expires_at.replace(" ", "T"), l)}</p>
+          {o.payment_method !== "cash" && <ProofUpload code={o.code} current={o.proof_url} t={o8s} />}
           {wa && <a href={`https://wa.me/${wa}?text=${proof}`} className="mt-4 inline-block rounded-full bg-pink px-6 py-2.5 font-black">{o8.sendProof}</a>}
         </div>
       )}

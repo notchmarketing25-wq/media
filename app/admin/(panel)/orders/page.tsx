@@ -8,7 +8,7 @@ import { Badge, PageHead, td, th, when } from "@/components/admin";
 import { orderStatusLabels } from "@/lib/resources";
 import { money, payLabel } from "@/lib/pay";
 
-type Row = { id: number; code: string; title: string; name: string; phone: string; qty: number; total: number; payment_method: string; status: string; created_at: string };
+type Row = { proof_url: string | null; id: number; code: string; title: string; name: string; phone: string; qty: number; total: number; payment_method: string; status: string; created_at: string };
 
 export default async function Orders({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser();
@@ -44,7 +44,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
             <tr key={o.id} className="border-t border-white/10 hover:bg-white/[0.03]">
               <td className={td}><Link href={`/admin/orders/${o.id}`} className="font-bold text-lemon" dir="ltr">{o.code}</Link></td>
               <td className={td}>{o.title}</td><td className={td}>{o.name}<br /><span className="text-xs text-white/40" dir="ltr">{o.phone}</span></td>
-              <td className={td}>{o.qty}</td><td className={td}>{money(o.total, "ar")}</td><td className={td}>{payLabel(o.payment_method, "ar")}</td>
+              <td className={td}>{o.qty}</td><td className={td}>{money(o.total, "ar")}</td><td className={td}>{payLabel(o.payment_method, "ar")}{o.proof_url ? " 🧾" : ""}</td>
               <td className={td}><Badge v={o.status} /></td><td className={td}>{when(o.created_at)}</td>
             </tr>))}
         </tbody>

@@ -5,6 +5,8 @@ import { AuthModal, type AuthProps } from "./AuthModal";
 import { VenuePlan, isWhole, planLabels, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
+import { PayDetailsCard } from "./PayDetailsCard";
+import type { PayDetail } from "@/lib/pay";
 
 export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number; perRow?: number; weight?: number; view?: string; includes?: string[]; area?: string; sections?: { area: string; count: number }[] };
 type Labels = Record<string, string>;
@@ -12,7 +14,8 @@ const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
-export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [], layout, initialTier, event }: {
+export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [], layout, initialTier, event, payInfo = {} }: {
+  payInfo?: Record<string, PayDetail>;
   event?: { title: string; image: string | null; date: string; venue: string };
   initialTier?: number;
   brands?: string[]; layout?: { stage: "top" | "bottom" | "left" | "right"; entrance: "top" | "bottom" | "left" | "right" };
@@ -171,6 +174,8 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
               </div>
             </fieldset>
           )}
+          {grand > 0 && payInfo[method] && <PayDetailsCard d={payInfo[method]} title={allMethods.find((m) => m.key === method)?.label ?? ""} labels={{ open: t.payOpen, copy: t.payCopy, copied: t.payCopied, holder: t.payHolder, account: t.payAccount }} />}
+          {grand > 0 && method !== "fawaterk" && method !== "balance" && method !== "cash" && <p className="text-xs font-bold text-white/50">{t.proofLater}</p>}
           {grand === 0 && <input type="hidden" name="method" value={methods[0]?.key ?? "cash"} />}
           {notice && (
             <div className="rounded-2xl border border-lemon/40 bg-lemon/5 p-4">

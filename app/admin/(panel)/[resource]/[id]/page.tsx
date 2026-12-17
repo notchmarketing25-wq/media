@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { resources } from "@/lib/resources";
 import { PageHead } from "@/components/admin";
 import { ResourceForm } from "@/components/AdminForms";
+import { fawaterkEnabled } from "@/lib/fawaterk";
 import { EventStats } from "@/components/EventStats";
 import { TiersManager } from "@/components/TiersManager";
 import { VenueDesignerSection } from "@/components/VenueDesignerSection";
@@ -37,7 +38,8 @@ export default async function EditPage({ params, searchParams }: { params: Promi
   }
   const sp = await searchParams;
   // الدفع الأونلاين يظهر بس لو مفاتيح Fawaterk متضافة
-  const fields = r.fields.map((f) => f.name === "payment_methods" ? { ...f, options: f.options!.filter((o) => o.value !== "fawaterk" || process.env.FAWATERK_API_KEY) } : f);
+  const fwOn = await fawaterkEnabled();
+  const fields = r.fields.map((f) => f.name === "payment_methods" ? { ...f, options: f.options!.filter((o) => o.value !== "fawaterk" || fwOn) } : f);
   const lookups = {
     categories: await q<{ id: number; label: string }>("SELECT id, COALESCE(name_en,name_ar) label FROM categories ORDER BY sort_order,id"),
     organizers: await q<{ id: number; label: string }>("SELECT id, name_en label FROM organizers ORDER BY name_en"),

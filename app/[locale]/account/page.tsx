@@ -26,6 +26,7 @@ export default async function Account({ params, searchParams }: { params: Promis
   const me = await getCustomer();
   if (!me) redirect(`/${l}/login?next=${encodeURIComponent(`/${l}/account`)}`);
   const sp = await searchParams;
+  const fwOn = await fawaterkEnabled();
   const t = str(l).acc, errs = t.errors as Record<string, string>;
   const title = (r: { title_en: string; title_ar: string | null }) => (l === "ar" && r.title_ar) || r.title_en;
   const tickets = await q<Tk>(`SELECT t.id,t.code,t.tier_name,t.seat_label,e.title_en,e.title_ar,e.starts_at,
@@ -73,7 +74,7 @@ export default async function Account({ params, searchParams }: { params: Promis
       </div>) },
     { id: "wallet", label: t.walletLoyalty, icon: "wallet", node: (
       <div className="grid gap-8 md:grid-cols-2">
-        <div><h2 className="mb-1 font-black">{t.walletTx}</h2>{sp.topup && <p className="mb-2 rounded-xl bg-turq p-3 text-sm font-bold text-ink">{t.msgTopup}</p>}{fawaterkEnabled() && <div className="mb-4 rounded-2xl border border-white/10 p-4"><p className="text-sm font-black">{t.topupTitle}</p><TopupForm locale={l} t={t as unknown as Record<string, string>} errors={errs} /></div>}<p className="mb-3 text-xs text-white/40">{t.pointsHint}</p>{wtx.length === 0 ? <p className="text-sm text-white/40">{t.none}</p> : <ul className="space-y-1 text-sm">{wtx.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="text-white/70">{(t.tx as Record<string, string>)[x.type]} <span className="text-white/30">· {x.created_at.slice(0, 10)}</span></span><b className={Number(x.amount) < 0 ? "text-pink" : "text-turq"} dir="ltr">{Number(x.amount) > 0 ? "+" : ""}{Number(x.amount)}</b></li>)}</ul>}</div>
+        <div><h2 className="mb-1 font-black">{t.walletTx}</h2>{sp.topup && <p className="mb-2 rounded-xl bg-turq p-3 text-sm font-bold text-ink">{t.msgTopup}</p>}{fwOn && <div className="mb-4 rounded-2xl border border-white/10 p-4"><p className="text-sm font-black">{t.topupTitle}</p><TopupForm locale={l} t={t as unknown as Record<string, string>} errors={errs} /></div>}<p className="mb-3 text-xs text-white/40">{t.pointsHint}</p>{wtx.length === 0 ? <p className="text-sm text-white/40">{t.none}</p> : <ul className="space-y-1 text-sm">{wtx.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="text-white/70">{(t.tx as Record<string, string>)[x.type]} <span className="text-white/30">· {x.created_at.slice(0, 10)}</span></span><b className={Number(x.amount) < 0 ? "text-pink" : "text-turq"} dir="ltr">{Number(x.amount) > 0 ? "+" : ""}{Number(x.amount)}</b></li>)}</ul>}</div>
         <div><h2 className="mb-3 font-black">{t.pointsTx}</h2>{ptx.length === 0 ? <p className="text-sm text-white/40">{t.none}</p> : <ul className="space-y-1 text-sm">{ptx.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="text-white/70">{(t.pt as Record<string, string>)[x.reason] ?? x.reason} <span className="text-white/30">· {x.created_at.slice(0, 10)}</span></span><b className={x.points < 0 ? "text-pink" : "text-turq"} dir="ltr">{x.points > 0 ? "+" : ""}{x.points}</b></li>)}</ul>}</div>
       </div>) },
     { id: "nfc", label: t.nfcCard, icon: "card", node: (

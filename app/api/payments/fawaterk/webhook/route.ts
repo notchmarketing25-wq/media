@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   let payload: Record<string, any> = {}; // eslint-disable-line @typescript-eslint/no-explicit-any
   try { payload = typeof p.pay_load === "string" ? JSON.parse(p.pay_load) : p.pay_load ?? {}; } catch { /* ignore */ }
   // الربط بالفاتورة الموقّعة (invoice_id) فقط — pay_load مش موقّع فمنثقش فيه
-  const verified = verifyHash(p);
+  const verified = await verifyHash(p);
   const inv = p.invoice_id ? String(p.invoice_id) : "";
   const top = verified && inv ? await one<{ code: string }>("SELECT code FROM topups WHERE gateway_ref=?", [inv]) : undefined;
   const order = verified && inv && !top ? await one<{ id: number; status: string }>("SELECT id,status FROM orders WHERE gateway_ref=?", [inv]) : undefined;

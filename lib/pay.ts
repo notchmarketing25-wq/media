@@ -13,3 +13,14 @@ export const money = (n: number | string, l: "ar" | "en") => {
   const v = Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
   return l === "ar" ? `${v} ج.م` : `EGP ${v}`;
 };
+
+// بيانات الدفع اليدوي المحفوظة في الإعدادات (تبويب الدفع) لكل طريقة
+export type PayDetail = { link: string; account: string; holder: string; note: string; qr: string };
+export function payDetails(c: Record<string, string>, l: "ar" | "en"): Record<string, PayDetail> {
+  const out: Record<string, PayDetail> = {};
+  for (const m of ["instapay", "wallet", "bank", "cash"]) {
+    const d = { link: c[`pay_${m}_link`] || "", account: c[`pay_${m}_account`] || "", holder: c[`pay_${m}_holder`] || "", qr: c[`pay_${m}_qr`] || "", note: (l === "ar" ? c[`pay_${m}_note_ar`] || c[`pay_${m}_note_en`] : c[`pay_${m}_note_en`] || c[`pay_${m}_note_ar`]) || "" };
+    if (d.link || d.account || d.holder || d.qr || d.note) out[m] = d;
+  }
+  return out;
+}

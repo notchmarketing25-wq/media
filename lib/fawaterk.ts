@@ -2,9 +2,14 @@
 // ولم يُجرَّب على حساب حقيقي ولم أتمكن من قراءة التوثيق الرسمي من هنا.
 // جرّبه في وضع Test (FAWATERK_BASE_URL للـ staging) قبل أي بيع حقيقي. كل webhook بيتسجل في جدول payment_events.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cfg } from "./cfg";
 
-const base = () => (process.env.FAWATERK_BASE_URL || "https://app.fawaterk.com/api/v2").replace(/\/$/, "");
-export const fawaterkEnabled = () => !!process.env.FAWATERK_API_KEY && !!process.env.FAWATERK_VENDOR_KEY;
+// المفاتيح بتتقرأ من إعدادات لوحة التحكم (تبويب الدفع) ولو فاضية من متغيرات البيئة
+export async function fawaterkConf() {
+  const c = await cfg();
+  return { apiKey: c.fawaterk_api_key || "", vendorKey: c.fawaterk_vendor_key || "", base: (c.fawaterk_base_url || "https://app.fawaterk.com/api/v2").replace(/\/$/, "") };
+}
+export const fawaterkEnabled = async () => { const k = await fawaterkConf(); return !!k.apiKey && !!k.vendorKey; };
 
 export type InvoiceInput = {
   orderCode: string; total: number; name: string; email: string; phone: string;
@@ -12,11 +17,12 @@ export type InvoiceInput = {
 };
 
 export async function createInvoice(i: InvoiceInput): Promise<{ url: string; invoiceId: string }> {
+  const conf = await fawaterkConf();
   const [first, ...rest] = i.name.trim().split(/\s+/);
   const back = `${i.siteUrl}${i.backPath ?? `/${i.locale}/order/${i.orderCode}`}`;
-  const res = await fetch(`${base()}/createInvoiceLink`, {
+  const res = await fetch(`${conf.base}/createInvoiceLink`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.FAWATERK_API_KEY}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${conf.apiKey}` },
     body: JSON.stringify({
       cartTotal: i.total.toFixed(2),
       currency: "EGP",
@@ -35,8 +41,8 @@ export async function createInvoice(i: InvoiceInput): Promise<{ url: string; inv
 }
 
 // التحقق من توقيع الـ webhook: HMAC-SHA256 على InvoiceId/InvoiceKey/PaymentMethod بمفتاح الـ Vendor
-export function verifyHash(p: { invoice_id?: string | number; invoice_key?: string; payment_method?: string; hashKey?: string }): boolean {
-  const key = process.env.FAWATERK_VENDOR_KEY;
+export async function verifyHash(p: { invoice_id?: string | number; invoice_key?: string; payment_method?: string; hashKey?: string }): Promise<boolean> {
+  const key = (await fawaterkConf()).vendorKey;
   if (!key || !p.hashKey) return false;
   const expected = createHmac("sha256", key).update(`InvoiceId=${p.invoice_id}&InvoiceKey=${p.invoice_key}&PaymentMethod=${p.payment_method}`).digest("hex");
   const a = Buffer.from(expected), b = Buffer.from(String(p.hashKey).toLowerCase());

@@ -9,7 +9,7 @@ import { orderAction, resendTickets } from "../../../actions";
 import { money, payLabel } from "@/lib/pay";
 import { Qr } from "@/components/Qr";
 
-type O = { customer_id: number | null; discount: number; source: string; id: number; code: string; event_id: number; title: string; name: string; email: string; phone: string; payment_method: string; status: string; qty: number; subtotal: number; fee: number; total: number; note: string | null; locale: string; hold_expires_at: string; paid_at: string | null; created_at: string };
+type O = { proof_url: string | null; proof_at: string | null; customer_id: number | null; discount: number; source: string; id: number; code: string; event_id: number; title: string; name: string; email: string; phone: string; payment_method: string; status: string; qty: number; subtotal: number; fee: number; total: number; note: string | null; locale: string; hold_expires_at: string; paid_at: string | null; created_at: string };
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser();
@@ -42,6 +42,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <a href={`https://wa.me/${wa}?text=${encodeURIComponent(link)}`} className="text-lemon">واتساب العميل ↗</a>
             <a href={`/${o.locale}/order/${o.code}`} target="_blank" className="text-turq">صفحة العميل ↗</a>
           </div>
+          {o.proof_url ? <div className="pt-3"><p className="mb-1 font-black text-turq">🧾 صورة التحويل (اترفعت {when(o.proof_at ?? "")})</p><a href={`/api/order/${o.code}/proof?v=${encodeURIComponent(o.proof_url)}`} target="_blank"><img src={`/api/order/${o.code}/proof?v=${encodeURIComponent(o.proof_url)}`} alt="" className="max-h-80 rounded-xl border border-white/15" /></a></div> : o.status === "pending" && o.payment_method !== "fawaterk" && o.payment_method !== "cash" ? <p className="pt-2 text-xs text-white/40">لسه العميل ما رفعش صورة التحويل.</p> : null}
           {o.note && <p className="whitespace-pre-line pt-2 text-xs text-white/40">{o.note}</p>}
         </div>
         <div className="rounded-2xl border border-white/10 p-5">

@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getSettings } from "@/lib/content";
 import { cfg, SECRET_KEYS } from "@/lib/cfg";
 import { one, q } from "@/lib/db";
+import { fawaterkEnabled } from "@/lib/fawaterk";
 import { siteOrigin } from "@/lib/origin";
 import { Flash, PageHead } from "@/components/admin";
 import { inputCls } from "@/components/AdminForms";
@@ -12,7 +13,8 @@ import { MailLog } from "@/components/MailLog";
 import { Pager } from "@/components/Pager";
 import { pageOf } from "@/lib/paging";
 
-type F = { defOn?: boolean; k: string; label: string; help?: string; secret?: boolean; flag?: boolean; ltr?: boolean; opts?: string[][] };
+type F = { area?: boolean; defOn?: boolean; k: string; label: string; help?: string; secret?: boolean; flag?: boolean; ltr?: boolean; opts?: string[][] };
+const PAY_FIELDS: [string, string, boolean][] = [["instapay", "InstaPay", true], ["wallet", "محفظة موبايل (فودافون كاش…)", true], ["bank", "تحويل بنكي", false], ["cash", "كاش", false]];
 const general: F[] = [
   { k: "loyalty_earn_pct", label: "نسبة نقاط الولاء (%)", help: "العميل بيكسب نقاط بنسبة من قيمة تذاكره (النقطة = 1 ج.م). الافتراضي 2. اكتب 0 لإيقافها" },
   { k: "hold_hours", label: "مدة حجز التذاكر المعلّقة (ساعات)", help: "الحجز اليدوي (InstaPay/تحويل…) بيحجز التذاكر المدة دي لحد ما تأكد الدفع. الافتراضي 24" },
@@ -28,7 +30,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const logTotal = (await one<{ c: number }>("SELECT COUNT(*) c FROM mail_log"))?.c ?? 0;
   const logs = await q<{ channel: string; recipient: string; subject: string; ok: number; error: string; created_at: string; status: string | null; customer_id: number | null }>("SELECT channel,recipient,subject,ok,error,created_at,status,customer_id FROM mail_log ORDER BY id DESC LIMIT 25 OFFSET " + pg.offset);
   const sp = await searchParams;
-  const field = ({ k, label, help, secret, flag, opts, defOn }: F) => flag ? (
+  const field = ({ k, label, help, secret, flag, opts, defOn, area }: F) => flag ? (
     <label key={k} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm font-bold">
       <input type="hidden" name={`f_${k}`} value="1" /><input type="checkbox" name={k} defaultChecked={defOn ? c[k] !== "0" : c[k] === "1"} className="h-5 w-5 accent-pink" />{label}
     </label>
@@ -41,7 +43,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <input name={k} type="password" autoComplete="new-password" placeholder={c[k] ? "•••••••• (محفوظ — اكتب قيمة جديدة للتغيير)" : ""} dir="ltr" className={inputCls} />
           {c[k] && <span className="mt-1 flex items-center gap-2 text-xs text-white/50"><input type="checkbox" name={`clear_${k}`} className="accent-pink" />مسح القيمة المحفوظة</span>}
         </>
-      ) : <input name={k} defaultValue={c[k] ?? s[k] ?? ""} dir="ltr" className={inputCls} />}
+      ) : area ? <textarea name={k} rows={2} defaultValue={c[k] ?? ""} className={inputCls} /> : <input name={k} defaultValue={c[k] ?? s[k] ?? ""} dir="ltr" className={inputCls} />}
       {help && <span className="text-xs text-white/40">{help}</span>}
     </label>
   );
@@ -60,6 +62,20 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <form action={saveSettings} className="space-y-6" autoComplete="off">
         <SettingsTabs initial={sp.mt || sp.mtab ? "الإيميل" : undefined} tabs={[
 { id: "عام", label: "عام", icon: "⚙️", node: <>{box("عام", "", general)}</> },
+{ id: "الدفع", label: "الدفع", icon: "💳", on: (await fawaterkEnabled()) || !!c.pay_instapay_link || !!c.pay_instapay_account || !!c.pay_wallet_account || !!c.pay_bank_account, node: <>
+<p className="rounded-xl bg-white/5 p-3 text-xs text-white/60">بيانات كل طريقة تحويل بتظهر للعميل أول ما يختارها في صفحة الحجز وفي صفحة طلبه، وبعد الحجز يرفع صورة التحويل (الإيصال) وانت بتراجعها في «الحجوزات» وتأكد الدفع. تفعيل الطرق لكل فعالية من «الحجز والدفع» جوه الفعالية.</p>
+{PAY_FIELDS.map(([m, title, hasLink]) => box(title, "", [
+  ...(hasLink ? [{ k: `pay_${m}_link`, label: "رابط الدفع / الدفع السريع (اختياري)", help: "مثال: https://ipn.eg/S/yourname/instapay/... — بيظهر للعميل كزر فتح" }] : []),
+  { k: `pay_${m}_account`, label: m === "bank" ? "رقم الحساب / IBAN" : m === "instapay" ? "عنوان InstaPay (IPA) أو رقم الموبايل" : m === "wallet" ? "رقم المحفظة" : "بيانات إضافية" },
+  { k: `pay_${m}_holder`, label: "اسم صاحب الحساب" },
+  { k: `pay_${m}_qr`, label: "صورة QR (رابط من مكتبة الصور — اختياري)", help: "ارفع الصورة من «مكتبة الصور» وانسخ الرابط (/media/...)" },
+  { k: `pay_${m}_note_ar`, label: "تعليمات بالعربي", area: true }, { k: `pay_${m}_note_en`, label: "Instructions (English)", area: true },
+]))}
+{box("الدفع الأونلاين — Fawaterk", `من لوحة Fawaterk انسخ الـ API Key والـ Vendor Key. وفي لوحتهم حط رابط الـ Webhook: ${origin}/api/payments/fawaterk/webhook . بعد الحفظ يظهر «دفع أونلاين» ضمن طرق الدفع في الفعالية. للتجربة غيّر الـ Base URL لعنوان الـ staging.`, [
+  { k: "fawaterk_api_key", label: "API Key", secret: true }, { k: "fawaterk_vendor_key", label: "Vendor Key", secret: true },
+  { k: "fawaterk_base_url", label: "Base URL (اتركه فاضي للافتراضي)", help: "الافتراضي https://app.fawaterk.com/api/v2" },
+], await fawaterkEnabled())}
+</> },
 { id: "جوجل", label: "جوجل", icon: "🔑", on: c.google_enabled === "1" && !!c.google_client_id, node: <>{box("تسجيل الدخول بجوجل", `من Google Cloud Console ← APIs & Services ← Credentials ← OAuth client (Web). حط الرابط ده في Authorized redirect URIs: ${origin}/api/auth/google/callback`,
           [{ k: "google_enabled", label: "تفعيل الدخول بجوجل", flag: true }, { k: "google_client_id", label: "Client ID" }, { k: "google_client_secret", label: "Client Secret", secret: true }], c.google_enabled === "1" && !!c.google_client_id && !!c.google_client_secret)}</> },
 { id: "reCAPTCHA", label: "reCAPTCHA", icon: "🛡️", on: c.recaptcha_enabled === "1" && !!c.recaptcha_site_key, node: <>{box("reCAPTCHA (حماية من البوتات)", "من google.com/recaptcha/admin اعمل Site وأضف دومين موقعك، واختار هنا نفس النوع اللي عملته (لازم يتطابق وإلا هيظهر Invalid key type). v3 غير مرئي ومفيهوش مربع. بتتطبق على التسجيل والدخول واستعادة كلمة السر والنماذج.",
