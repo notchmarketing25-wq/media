@@ -158,7 +158,6 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
                   <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                     <div>
                       <p className="text-2xl font-black">{tag}</p>
-                      {(v.includes?.length ?? 0) > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{v.includes!.map((i) => <span key={i} className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold">{i}</span>)}</p>}
                       <p className="mt-1 text-xs font-bold text-white/50">{v.seats ? `${v.seatMode === "lounge" ? b.modeLounge : v.seatMode === "tables" ? b.modeTables : b.modeRows} · ` : ""}{out ? b.soldOut : v.left !== null ? `${v.left} ${b.left}` : ""}{(v.minGuests ?? 0) > 0 ? ` · ${b.minGuests} ${v.minGuests}` : ""}</p>
                     </div>
                     {out ? <span className="rounded-full bg-white/10 py-3 text-center font-black text-white/50">{b.soldOut}</span> : <Link href={`/${l}/events/${e.slug}/book?tier=${v.id}`} className="rounded-full bg-pink py-3 text-center font-black transition hover:brightness-110">{x.buyNow}</Link>}

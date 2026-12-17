@@ -101,11 +101,6 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
       {seated.length > 0 && (
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
-          {(() => { const list = focus !== null ? seated.filter((x) => x.id === focus) : seated; const rows = list.filter((x) => (x.includes?.length ?? 0) > 0); return rows.length > 0 ? (
-            <div className="space-y-2 rounded-2xl border border-lemon/30 bg-gradient-to-r from-lemon/10 to-turq/5 p-4">
-              <p className="text-xs font-black uppercase tracking-widest text-lemon">{t.included}</p>
-              {rows.map((x) => <p key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold"><span className="flex items-center gap-2 font-black"><i className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />{x.name}:</span>{x.includes!.map((i) => <span key={i} className="rounded-full bg-white/10 px-3 py-1 text-xs">{i}</span>)}</p>)}
-            </div>) : null; })()}
           <VenuePlan focus={focus} onFocus={setFocus} hideFilter layout={layout} dir={locale === "ar" ? "rtl" : "ltr"} fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
             zones={zones} labels={planLabels(t)} />
         </div>
@@ -166,7 +161,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
       {count > 0 && (
         <div id="checkout" className="scroll-mt-28 space-y-4 rounded-2xl border border-white/10 p-5">
           <div className="space-y-1 text-sm">
-            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {units(x)}{whole(x) ? ` ${x.seatMode === "lounge" ? t.loungeWord : t.tableWord} (${nq(x)})` : ""}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}</span><span>{fmt(x.price * units(x), locale)}</span></p>)}
+            {sel.map((x) => <p key={x.id} className="flex justify-between"><span>{x.name} × {units(x)}{whole(x) ? ` ${x.seatMode === "lounge" ? t.loungeWord : t.tableWord} (${nq(x)})` : ""}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}{(x.includes?.length ?? 0) > 0 && <span className="mt-1 block text-[11px] font-semibold text-lemon">{t.included}: {x.includes!.join(" · ")}</span>}</span><span>{fmt(x.price * units(x), locale)}</span></p>)}
             {pts > 0 && <p className="flex justify-between text-turq"><span>{acc.points}</span><span>− {fmt(pts, locale)}</span></p>}
             {feeTotal > 0 && <p className="flex justify-between text-white/60"><span>{t.fee}</span><span>{fmt(feeTotal, locale)}</span></p>}
             <p className="flex justify-between border-t border-white/10 pt-2 text-lg font-black"><span>{t.total}</span><span>{grand === 0 ? t.free : fmt(grand, locale)}</span></p>
