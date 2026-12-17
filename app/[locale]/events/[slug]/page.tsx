@@ -65,21 +65,22 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
     ...(prices.length ? { offers: { "@type": "AggregateOffer", priceCurrency: "EGP", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), availability: views.every((v) => v.left === 0) ? "https://schema.org/SoldOut" : "https://schema.org/InStock", url: `${origin}/${l}/events/${slug}` } } : {}),
   };
   return (
-    <article className="event-hero-page pb-10 pt-3">
+    <article className="event-hero-page pb-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
 
       {/* هيرو الفعالية */}
-      <header className={`${e.image ? "" : bg[e.color]} event-hero relative isolate overflow-hidden rounded-[2rem] border border-white/10`}>
-        {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover blur-[2px]" />}
+      <header className={`${e.image ? "" : bg[e.color]} event-hero relative isolate mx-[calc(50%-50vw)] overflow-hidden`}>
+        {e.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={e.image} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_25%]" />}
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(13,15,14,.95),rgba(13,15,14,.45)_55%,rgba(13,15,14,.2))]" />
         <div className="absolute -end-24 -top-24 -z-10 h-72 w-72 rounded-full bg-turq/30 blur-3xl" />
-        <Link href={`/${l}/events`} className="absolute right-4 top-4 z-10 inline-flex items-center gap-1 rounded-full bg-black/45 px-3 py-1.5 text-xs font-bold text-white backdrop-blur md:right-8 md:top-8 md:text-sm"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
+        <div className="relative mx-auto max-w-6xl px-5">
+        <Link href={`/${l}/events`} className="absolute right-5 top-5 z-10 inline-flex items-center gap-1 rounded-full bg-black/45 px-3 py-1.5 text-xs font-bold text-white backdrop-blur md:top-8 md:text-sm"><Icon n={l === "ar" ? "arrow" : "chevronL"} className="h-4 w-4" />{d.detail.back}</Link>
         {(e.organizerLogo || e.partnerLogos.length > 0) && (
-          <div dir="ltr" className="absolute left-4 top-4 z-10 flex max-w-[70%] flex-wrap items-center gap-2 md:left-8 md:top-8">
+          <div dir="ltr" className="absolute left-5 top-5 z-10 flex max-w-[70%] flex-wrap items-center gap-2 md:top-8">
             {[...(e.organizerLogo ? [e.organizerLogo] : []), ...e.partnerLogos].slice(0, 5).map((u) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={u} src={u} alt="" className="h-8 w-auto max-w-[5.5rem] rounded-lg bg-white/90 object-contain p-1 shadow-lg md:h-11 md:max-w-[7rem] md:p-1.5" />)}
           </div>
         )}
-        <div className="flex min-h-[calc(100svh-5.5rem)] flex-col justify-end gap-6 p-6 pt-20 md:p-12 md:pt-24">
+        <div className="flex min-h-[calc(100svh-4rem)] flex-col justify-end gap-6 px-0 pb-8 pt-20 md:pb-12 md:pt-24">
           <div className="flex flex-wrap items-center gap-2">
             {e.category[l] && <span className="rounded-full bg-lemon px-3 py-1 text-xs font-black uppercase tracking-widest text-ink">{e.category[l]}</span>}
             {e.priceMin !== null && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-black backdrop-blur">{x.from} {Number(e.priceMin).toLocaleString("en-US")} EGP</span>}
@@ -91,6 +92,7 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
             {e.doorsAt && <span className="inline-flex items-center gap-2 rounded-full bg-black/40 px-4 py-2 backdrop-blur"><Icon n="clock" className="h-4 w-4 text-lemon" />{b.doors}: {fmt(e.doorsAt, l)}</span>}
           </div>
           {booking && e.salesOpen && views.length > 0 && <div><a href="#tickets" className="inline-flex items-center gap-2 rounded-full bg-pink px-8 py-3.5 text-lg font-black shadow-lg shadow-pink/30 transition hover:scale-105"><Icon n="ticket" className="h-5 w-5" />{b.reserve}</a></div>}
+        </div>
         </div>
       </header>
 
