@@ -29,7 +29,7 @@ export async function holdHours(): Promise<number> {
 export const TAKEN_SQL = `COALESCE((SELECT SUM(oi.qty) FROM order_items oi JOIN orders o ON o.id=oi.order_id
   WHERE oi.tier_id=t.id AND (o.status='paid' OR (o.status='pending' AND o.hold_expires_at>NOW()))),0)`;
 
-export type Tier = { seat_mode: string; table_pricing: string; stage_kind: string; stage_label: string | null; seated: number; seat_rows: number; seat_cols: number; id: number; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; price: number; quantity: number; max_per_order: number; color: string; active: number; taken: number };
+export type Tier = { min_guests: number; seat_mode: string; table_pricing: string; stage_kind: string; stage_label: string | null; seated: number; seat_rows: number; seat_cols: number; id: number; name_en: string; name_ar: string | null; desc_en: string | null; desc_ar: string | null; price: number; quantity: number; max_per_order: number; color: string; active: number; taken: number };
 
 export async function getTiers(eventId: number, onlyActive = true): Promise<Tier[]> {
   const rows = await q<R>(`SELECT t.*, ${TAKEN_SQL} taken FROM ticket_tiers t WHERE t.event_id=? ${onlyActive ? "AND t.active=1" : ""} ORDER BY t.sort_order, t.id`, [eventId]);

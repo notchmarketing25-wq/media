@@ -6,13 +6,14 @@ import { VenuePlan, isWhole, type Zone } from "./VenuePlan";
 import type { Seat } from "@/lib/seats";
 import { Icon } from "./Icon";
 
-export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string };
+export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number };
 type Labels = Record<string, string>;
 const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
-export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth }: {
+export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [] }: {
+  brands?: string[];
   notice?: string | null; slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels; auth: AuthProps;
 }) {
   const [authOpen, setAuthOpen] = useState(false);
@@ -29,7 +30,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const seated = tiers.filter((x) => x.seats && x.left !== 0);
   const flat = tiers.filter((x) => !x.seats);
-  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max }));
+  const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0 }));
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
   const subtotal = sel.reduce((n, x) => n + x.price * units(x), 0);
@@ -46,8 +47,8 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
       {seated.length > 0 && (
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
-          <VenuePlan stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
-            zones={zones} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs, allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull }} />
+          <VenuePlan brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
+            zones={zones} labels={{ stage: t.stage, free: t.seatFree, chosen: t.seatChosen, taken: t.seatTaken, limit: t.seatLimit, tableWord: t.tableWord, tableReserved: t.tableReserved, sofa: t.sofa, chairs: t.chairs, people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint, allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull }} />
           {seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) && (
             <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="font-bold text-white/50">{t.seatsSelected}:</span>
               {seated.flatMap((x) => x.seats!.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => <span key={`${x.id}-${z.id}`} className="rounded-full px-2.5 py-0.5 font-black text-ink" style={{ background: x.color }}>{x.name} · {z.label}</span>))}

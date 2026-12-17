@@ -187,6 +187,9 @@ async function migrate(pool: Pool) {
   for (const [c, d] of [["stage_kind", "VARCHAR(20) NOT NULL DEFAULT 'stage'"], ["stage_label", "VARCHAR(60) NULL"], ["seated", "TINYINT(1) NOT NULL DEFAULT 0"], ["seat_rows", "INT NOT NULL DEFAULT 0"], ["seat_cols", "INT NOT NULL DEFAULT 0"]] as [string, string][]) await addCol(pool, "ticket_tiers", c, d);
   await addCol(pool, "ticket_tiers", "seat_mode", "VARCHAR(10) NOT NULL DEFAULT 'rows'");
   await addCol(pool, "ticket_tiers", "table_pricing", "VARCHAR(10) NOT NULL DEFAULT 'person'");
+  await addCol(pool, "ticket_tiers", "min_guests", "INT NOT NULL DEFAULT 0");
+  // هوية Ceen: ألوان الفئات القديمة تتحوّل للألوان الجديدة
+  for (const [o, n] of [["#EE1F6F", "#1D6CFF"], ["#F0EA1E", "#22D07A"], ["#6EC9C4", "#34B7F1"]]) await pool.query("UPDATE ticket_tiers SET color=? WHERE UPPER(color)=?", [n, o]);
   await addCol(pool, "tickets", "seat_label", "VARCHAR(12) NULL");
   await addCol(pool, "sponsor_packages", "popular", "TINYINT(1) NOT NULL DEFAULT 0");
   for (const [c, d] of [["entry_rules_en", "TEXT NULL"], ["entry_rules_ar", "TEXT NULL"], ["facilities", "VARCHAR(255) NULL"]] as [string, string][]) await addCol(pool, "events", c, d);

@@ -23,10 +23,9 @@ export async function WideBanner({ slot, l }: { slot: Slot; l: Locale }) {
     if (c.banners_placeholder === "0") return null;
     return (
       <Link href={`/${l}/advertise`} className="group relative my-6 flex items-center gap-4 overflow-hidden rounded-2xl border border-dashed border-white/20 bg-gradient-to-r from-white/[0.04] to-transparent px-5 py-4 transition hover:border-lemon md:gap-6 md:px-8 md:py-5">
-        <Logo className="h-10 shrink-0 md:h-14" label="#1D6CFF" />
+        <span className="flex shrink-0 items-center gap-2"><Logo className="h-10 md:h-14" label="#1D6CFF" /><span className="rounded-md bg-lemon px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-ink md:text-xs">{t.tag}</span></span>
         <div className="min-w-0 flex-1"><p className="truncate font-display text-lg font-black md:text-2xl">{t.here}</p><p className="hidden truncate text-sm text-white/50 sm:block">{t.sub}</p></div>
         <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-lemon px-4 py-2 text-xs font-black text-ink transition group-hover:scale-105 md:text-sm"><Icon n="megaphone" className="h-4 w-4" />{t.cta}</span>
-        <span className="absolute end-3 top-2 text-[10px] font-bold uppercase tracking-widest text-white/25">{t.tag}</span>
       </Link>
     );
   }

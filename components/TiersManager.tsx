@@ -24,6 +24,7 @@ function Fields({ t }: { t?: Awaited<ReturnType<typeof getTiers>>[number] }) {
       <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold md:col-span-2"><input type="checkbox" name="seated" defaultChecked={!!t?.seated} className="h-5 w-5 accent-pink" />مقاعد محددة (خريطة مقاعد)</label>
       <F label="شكل التوزيع"><select {...off} name="seat_mode" defaultValue={t?.seat_mode ?? "rows"} className={sm}><option value="rows">صفوف كراسي</option><option value="tables">طاولات (كراسي حوالين طاولة)</option><option value="lounge">لاونج (كنب + كراسي)</option></select></F>
       <F label="التسعير (للطاولات/اللاونج)"><select {...off} name="table_pricing" defaultValue={t?.table_pricing ?? "person"} className={sm}><option value="person">سعر للفرد (كل كرسي لوحده)</option><option value="table">سعر للطاولة كاملة</option><option value="minimum">حد أدنى للطاولة (Minimum spend)</option></select></F>
+      <F label="أقل عدد أفراد للطاولة (0 = بدون)"><input {...off} name="min_guests" type="number" min="0" max="50" defaultValue={(t as { min_guests?: number } | undefined)?.min_guests ?? 0} className={sm} /></F>
       <F label="اللي قدام المقاعد">
         <select {...off} name="stage_kind" defaultValue={t?.stage_kind ?? "stage"} className={sm}>
           <option value="stage">مسرح</option><option value="screen">شاشة</option><option value="pitch">ملعب</option><option value="runway">ممشى</option><option value="custom">نص مخصص</option><option value="none">بدون</option>
