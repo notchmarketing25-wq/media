@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { VenuePlan, planLabels, sampleSeats, type PlanLayout, type Side, type Zone } from "./VenuePlan";
 
-export type DTier = { id: number; name: string; color: string; price: number; rows: number; cols: number; mode: string; pricing: string; minGuests: number; stageKind: string; stageLabel: string; area: string };
+export type DTier = { id: number; name: string; color: string; price: number; rows: number; cols: number; mode: string; pricing: string; minGuests: number; stageKind: string; stageLabel: string; area: string; sections: { area: string; count: number }[] };
 const SIDES: [Side, string][] = [["top", "فوق"], ["left", "شمال"], ["right", "يمين"], ["bottom", "تحت"]];
 const AREAS: [string, string][] = [["left", "شمال"], ["center", "وسط"], ["right", "يمين"], ["full", "كامل العرض"]];
 const fmtMoney = (n: number) => `${n.toLocaleString("en-US")} ج.م`;
@@ -28,15 +28,23 @@ export function VenueDesigner({ action, tiers, stageSide, entranceSide, labels }
   const [picked, setPicked] = useState<Record<number, number[]>>({});
   const move = (i: number, d: number) => setList((l) => { const n = [...l], j = i + d; if (j < 0 || j >= n.length) return l; [n[i], n[j]] = [n[j], n[i]]; return n; });
   const setArea = (id: number, a: string) => setList((l) => l.map((t) => (t.id === id ? { ...t, area: a } : t)));
+  const setSplit = (id: number, n: number) => setList((l) => l.map((t) => {
+    if (t.id !== id) return t;
+    if (n < 2) return { ...t, sections: [] };
+    const areas = n === 2 ? ["left", "right"] : ["left", "center", "right"], per = Math.max(1, Math.floor(t.rows / n));
+    return { ...t, sections: areas.map((a) => ({ area: a, count: per })) };
+  }));
+  const setSec = (id: number, i: number, patch: Partial<{ area: string; count: number }>) => setList((l) => l.map((t) => (t.id === id ? { ...t, sections: t.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) } : t)));
+  const unit = (t: DTier) => (t.mode === "lounge" ? "لاونج" : t.mode === "tables" ? "تربيزة" : "صف");
   const tabledOf = (t: DTier) => t.mode !== "rows";
-  const zones: Zone[] = list.map((t) => ({ id: t.id, name: t.name, color: t.color, price: t.price, area: t.area, seats: sampleSeats(t.rows, t.cols, t.mode), mode: t.mode, pricing: tabledOf(t) ? t.pricing : "person", max: 10, minGuests: t.minGuests, priceTag: t.price === 0 ? labels.free : fmtMoney(t.price) }));
+  const zones: Zone[] = list.map((t) => ({ id: t.id, name: t.name, color: t.color, price: t.price, area: t.area, sections: t.sections, seats: sampleSeats(t.rows, t.cols, t.mode), mode: t.mode, pricing: tabledOf(t) ? t.pricing : "person", max: 10, minGuests: t.minGuests, priceTag: t.price === 0 ? labels.free : fmtMoney(t.price) }));
   const layout: PlanLayout = { stage, entrance: ent };
   const changeStage = (s: Side) => { setStage(s); if (ent === s) setEnt(s === "bottom" ? "top" : "bottom"); };
   const stageKind = tiers[0]?.stageKind ?? "stage";
 
   return (
     <form action={action} className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-      <input type="hidden" name="order" value={JSON.stringify(list.map((t) => ({ id: t.id, area: t.area })))} />
+      <input type="hidden" name="order" value={JSON.stringify(list.map((t) => ({ id: t.id, area: t.area, sections: t.sections.length > 1 ? t.sections : [] })))} />
       <div className="space-y-4">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <h3 className="font-black">🎭 المسرح والمدخل</h3>
@@ -54,7 +62,28 @@ export function VenueDesigner({ action, tiers, stageSide, entranceSide, labels }
               <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 p-3" style={{ borderInlineStart: `4px solid ${t.color}` }}>
                 <span className="flex items-center gap-1"><button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="فوق" className="grid h-7 w-7 place-items-center rounded-lg bg-white/10 disabled:opacity-25">▲</button><button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="تحت" className="grid h-7 w-7 place-items-center rounded-lg bg-white/10 disabled:opacity-25">▼</button></span>
                 <span className="min-w-[6rem] flex-1 font-black">{t.name}<span className="block text-[11px] font-medium text-white/40">{t.mode === "lounge" ? "لاونج" : t.mode === "tables" ? "تربيزات" : "كراسي"} · {t.rows}×{t.cols}</span></span>
-                <span className="flex gap-1" style={{ direction: "ltr" }}>{AREAS.map(([a, l]) => <button key={a} type="button" onClick={() => setArea(t.id, a)} aria-pressed={t.area === a} className={`rounded-full border px-3 py-1 text-xs font-black ${t.area === a ? "border-lemon bg-lemon text-ink" : "border-white/20 hover:border-white/50"}`}>{l}</button>)}</span>
+                <span className={`flex gap-1 ${t.sections.length > 1 ? "hidden" : ""}`} style={{ direction: "ltr" }}>{AREAS.map(([a, l]) => <button key={a} type="button" onClick={() => setArea(t.id, a)} aria-pressed={t.area === a} className={`rounded-full border px-3 py-1 text-xs font-black ${t.area === a ? "border-lemon bg-lemon text-ink" : "border-white/20 hover:border-white/50"}`}>{l}</button>)}</span>
+                <div className="basis-full border-t border-white/10 pt-3">
+                  <p className="mb-2 text-xs font-bold text-white/60">تقسيم الفئة لأقسام (مثال: {unit(t)} شمال وآخر يمين)</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[1, 2, 3].map((n) => <button key={n} type="button" onClick={() => setSplit(t.id, n)} aria-pressed={Math.max(1, t.sections.length) === n} className={`rounded-full border px-3 py-1 text-xs font-black ${Math.max(1, t.sections.length) === n ? "border-lemon bg-lemon text-ink" : "border-white/20 hover:border-white/50"}`}>{n === 1 ? "بدون تقسيم" : `${n} أقسام`}</button>)}
+                  </div>
+                  {t.sections.length > 1 && (
+                    <ul className="mt-3 grid gap-2">
+                      {t.sections.map((s, i) => {
+                        const last = i === t.sections.length - 1, used = t.sections.slice(0, i).reduce((n, x) => n + x.count, 0);
+                        return (
+                          <li key={i} className="rounded-xl bg-white/[0.04] p-2.5">
+                            <div className="flex gap-1" style={{ direction: "ltr" }}>{AREAS.filter(([a]) => a !== "full").map(([a, l]) => <button key={a} type="button" onClick={() => setSec(t.id, i, { area: a })} aria-pressed={s.area === a} className={`flex-1 rounded-full border px-2 py-1 text-[11px] font-black ${s.area === a ? "border-lemon bg-lemon text-ink" : "border-white/20"}`}>{l}</button>)}</div>
+                            <label className="mt-2 flex items-center justify-between gap-2 text-[11px] font-bold text-white/60">عدد ال{unit(t)}
+                              {last ? <b className="text-white">{Math.max(0, t.rows - used)}</b> : <input type="number" min="1" max={Math.max(1, t.rows - used - 1)} value={s.count} onChange={(e) => setSec(t.id, i, { count: Math.max(1, Number(e.target.value) || 1) })} className="w-16 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-center text-white" />}
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

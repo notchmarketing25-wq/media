@@ -5,7 +5,7 @@ import { StageBar } from "./SeatPicker";
 
 // خريطة واحدة للمكان كله: كل الفئات (VIP / Regular / لاونج …) في نفس الـ plan بألوانها،
 // والعميل يختار طاولة كاملة أو كراسي منفصلة حسب نظام تسعير كل فئة.
-export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; price: number; area?: string };
+export type Zone = { id: number; name: string; color: string; priceTag: string; seats: Seat[]; mode: string; pricing: string; max: number; minGuests?: number; price: number; area?: string; sections?: { area: string; count: number }[]; key?: string; part?: string; all?: Seat[] };
 export type Side = "top" | "bottom" | "left" | "right";
 export type PlanLayout = { stage: Side; entrance: Side };
 export type PlanLabels = {
@@ -13,7 +13,7 @@ export type PlanLabels = {
   allZones: string; hintWhole: string; hintBoth: string; hintRows: string; left: string; pickAll: string; clear: string; zoneFull: string;
   people: string; available: string; minGuests: string; priceWord: string; minSpendNote: string;
   perPersonPrice: string; chairsCount: string; tableTotal: string; tablePrice: string; minSpendLabel: string; selectTable: string; unselectTable: string; selectAllChairs: string; close: string;
-  loungeWord: string; entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string;
+  areaLeft: string; areaCenter: string; areaRight: string; loungeWord: string; entrance: string; tapChairs: string; modeLounge: string; modeTables: string; modeRows: string; yourPick: string;
 };
 const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 export const unitWord = (mode: string, l: { tableWord: string; loungeWord: string }) => (mode === "lounge" ? l.loungeWord : l.tableWord);
@@ -45,7 +45,7 @@ export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels,
 
       <div className="p-3 sm:p-6">
         {brands.length > 0 && <div className="mb-4 flex flex-wrap items-center justify-center gap-2">{brands.map((u) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={u} src={u} alt="" className="h-8 max-w-[5.5rem] rounded-lg bg-white/95 object-contain p-1" />)}</div>}
-        <Floor zones={zones} picked={picked} onSet={onSet} focus={focus} labels={labels} fmt={fmt} stageKind={stageKind ?? "stage"} stageLabel={stageLabel || labels.stage} layout={layout ?? { stage: "top", entrance: "bottom" }} dir={dir} />
+        <Floor zones={expandZones(zones, labels)} picked={picked} onSet={onSet} focus={focus} labels={labels} fmt={fmt} stageKind={stageKind ?? "stage"} stageLabel={stageLabel || labels.stage} layout={layout ?? { stage: "top", entrance: "bottom" }} dir={dir} />
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-5 border-t border-white/10 bg-black/30 p-3 text-[11px] font-bold text-white/60">
@@ -63,7 +63,10 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
   const whole = isWhole(z), tabled = z.mode !== "rows", lounge = z.mode === "lounge";
   const tables = new Map<number, Seat[]>();
   for (const s of z.seats) if (!s.blocked) tables.set(s.row, [...(tables.get(s.row) ?? []), s]);
-  const selTables = [...tables.values()].filter((l) => l.some((s) => picked.includes(s.id))).length;
+  const allRows = new Map<number, Seat[]>();
+  for (const s of z.all ?? z.seats) if (!s.blocked) allRows.set(s.row, [...(allRows.get(s.row) ?? []), s]);
+  const selTables = [...allRows.values()].filter((l) => l.some((s) => picked.includes(s.id))).length;
+  const hereIds = new Set(z.seats.map((s) => s.id)), mineHere = picked.filter((i) => hereIds.has(i));
   const full = whole ? selTables >= z.max : picked.length >= z.max;
   const free = (l: Seat[]) => l.filter((s) => !s.taken);
   const rowsMap = new Map<number, Seat[]>();
@@ -88,10 +91,10 @@ function ZoneView({ z, picked, dim, onSet, labels, fmt }: { z: Zone; picked: num
   return (
     <section className={`rounded-2xl border bg-white/[0.02] transition ${dim ? "opacity-30" : ""}`} style={{ borderColor: `${z.color}66` }}>
       <header className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl px-4 py-2.5" style={{ background: `${z.color}22` }}>
-        <h3 className="flex items-center gap-2 font-display text-base font-black"><i className="h-3 w-3 rounded-full" style={{ background: z.color }} />{z.name} <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-white/60">{z.mode === "lounge" ? labels.modeLounge : z.mode === "rows" ? labels.modeRows : labels.modeTables}</span> <span className="text-sm font-bold text-white/60">· {z.priceTag}</span></h3>
+        <h3 className="flex items-center gap-2 font-display text-base font-black"><i className="h-3 w-3 rounded-full" style={{ background: z.color }} />{z.name}{z.part ? <span className="rounded bg-lemon px-1.5 py-0.5 text-[10px] font-black text-ink">{z.part}</span> : null} <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-white/60">{z.mode === "lounge" ? labels.modeLounge : z.mode === "rows" ? labels.modeRows : labels.modeTables}</span> <span className="text-sm font-bold text-white/60">· {z.priceTag}</span></h3>
         <p className="flex items-center gap-3 text-[11px] font-bold text-white/60">
           {hint}
-          {picked.length > 0 && <button type="button" onClick={() => onSet(picked, false)} className="rounded-full border border-white/25 px-2.5 py-0.5 text-white hover:border-pink hover:text-pink">{labels.clear} ({picked.length})</button>}
+          {mineHere.length > 0 && <button type="button" onClick={() => onSet(mineHere, false)} className="rounded-full border border-white/25 px-2.5 py-0.5 text-white hover:border-pink hover:text-pink">{labels.clear} ({mineHere.length})</button>}
           {full && <span className="text-lemon">{labels.limit} {z.max}</span>}
         </p>
       </header>
@@ -194,7 +197,7 @@ export const planLabels = (t: Record<string, string>): PlanLabels => ({
   allZones: t.allZones, hintWhole: t.hintWhole, hintBoth: t.hintBoth, hintRows: t.hintRows, left: t.left, pickAll: t.pickAll, clear: t.clear, zoneFull: t.zoneFull,
   people: t.people, available: t.available, minGuests: t.minGuests, priceWord: t.priceWord, minSpendNote: t.minHint,
   perPersonPrice: t.perPersonPrice, chairsCount: t.chairsCount, tableTotal: t.tableTotal, tablePrice: t.tablePrice, minSpendLabel: t.minSpendLabel, selectTable: t.selectTable, unselectTable: t.unselectTable, selectAllChairs: t.selectAllChairs, close: t.close,
-  loungeWord: t.loungeWord, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
+  areaLeft: t.areaLeft, areaCenter: t.areaCenter, areaRight: t.areaRight, loungeWord: t.loungeWord, entrance: t.entrance, tapChairs: t.tapChairs, modeLounge: t.modeLounge, modeTables: t.modeTables, modeRows: t.modeRows, yourPick: t.yourPick,
 });
 
 const ARROW: Record<Side, string> = { bottom: "⇧", top: "⇩", left: "⇨", right: "⇦" };
@@ -213,7 +216,7 @@ function groupRows(zones: Zone[]): Zone[][] {
 const COL: Record<string, number> = { left: 1, center: 2, right: 3 };
 
 function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel, layout, dir }: { zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; focus: number | null; labels: PlanLabels; fmt: (n: number) => string; stageKind: string; stageLabel: string; layout: PlanLayout; dir: "rtl" | "ltr" }) {
-  const zone = (z: Zone) => <ZoneView key={z.id} z={z} picked={picked[z.id] ?? []} dim={focus !== null && focus !== z.id} onSet={(ids, on) => onSet(z.id, ids, on)} labels={labels} fmt={fmt} />;
+  const zone = (z: Zone) => <ZoneView key={z.key ?? z.id} z={z} picked={picked[z.id] ?? []} dim={focus !== null && focus !== z.id} onSet={(ids, on) => onSet(z.id, ids, on)} labels={labels} fmt={fmt} />;
   const horizontal = (side: Side) => {
     const out: React.ReactNode[] = [];
     if (layout.stage === side && stageKind !== "none") out.push(<StageBar key="st" kind={stageKind} label={stageLabel} />);
@@ -235,8 +238,8 @@ function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel
           {groupRows(zones).map((row) => {
             if (row.length === 1 && (row[0].area ?? "full") === "full") return zone(row[0]);
             const sorted = [...row].sort((x, y) => COL[x.area ?? "left"] - COL[y.area ?? "left"]);
-            if (sorted.length === 1) { const z = sorted[0], j = z.area === "right" ? "md:justify-end" : z.area === "center" ? "md:justify-center" : "md:justify-start"; return <div key={z.id} dir="ltr" className={`flex ${j}`}><div dir={dir} className="w-full md:w-1/2">{zone(z)}</div></div>; }
-            return <div key={sorted.map((z) => z.id).join("-")} dir="ltr" className={`grid items-start gap-4 ${sorted.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>{sorted.map((z) => <div key={z.id} dir={dir} className="min-w-0">{zone(z)}</div>)}</div>;
+            if (sorted.length === 1) { const z = sorted[0], j = z.area === "right" ? "md:justify-end" : z.area === "center" ? "md:justify-center" : "md:justify-start"; return <div key={z.key ?? z.id} dir="ltr" className={`flex ${j}`}><div dir={dir} className="w-full md:w-1/2">{zone(z)}</div></div>; }
+            return <div key={sorted.map((z) => z.key ?? z.id).join("-")} dir="ltr" className={`grid items-start gap-4 ${sorted.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>{sorted.map((z) => <div key={z.key ?? z.id} dir={dir} className="min-w-0">{zone(z)}</div>)}</div>;
           })}
         </div>
         {horizontal("bottom")}
@@ -248,7 +251,23 @@ function Floor({ zones, picked, onSet, focus, labels, fmt, stageKind, stageLabel
 
 // مقاعد تجريبية للمعاينة (مصغّرة)
 export function sampleSeats(rows: number, cols: number, mode: string): Seat[] {
-  const R = Math.min(rows, mode === "rows" ? 8 : 6), C = Math.min(cols, mode === "rows" ? 16 : 8), out: Seat[] = [];
+  const R = Math.min(rows, 20), C = Math.min(cols, mode === "rows" ? 16 : 8), out: Seat[] = [];
   for (let r = 1; r <= R; r++) for (let c = 1; c <= C; c++) out.push({ id: r * 1000 + c, label: mode === "rows" ? `${String.fromCharCode(64 + r)}${c}` : `T${r}-${c}`, row: r, col: c, taken: false, blocked: false });
   return out;
+}
+
+// قسّم الفئة لأقسام (شمال/وسط/يمين): كل قسم ياخد عدد من التربيزات/الصفوف، وآخر قسم ياخد الباقي
+export function expandZones(zones: Zone[], labels: Pick<PlanLabels, "areaLeft" | "areaCenter" | "areaRight">): Zone[] {
+  const word: Record<string, string> = { left: labels.areaLeft, center: labels.areaCenter, right: labels.areaRight };
+  return zones.flatMap((z) => {
+    const secs = z.sections;
+    if (!secs || secs.length < 2) return [z];
+    const rowsAll = [...new Set(z.seats.map((s) => s.row))].sort((a, b) => a - b);
+    let at = 0;
+    return secs.map((sec, i) => {
+      const take = i === secs.length - 1 ? rowsAll.length - at : Math.min(sec.count, rowsAll.length - at);
+      const mine = new Set(rowsAll.slice(at, at + Math.max(0, take))); at += Math.max(0, take);
+      return { ...z, key: `${z.id}-${i}`, area: sec.area, part: word[sec.area] ?? "", all: z.seats, seats: z.seats.filter((s) => mine.has(s.row)) };
+    }).filter((x) => x.seats.length > 0);
+  });
 }
