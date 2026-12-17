@@ -101,7 +101,16 @@ export async function createOrder(inp: OrderInput): Promise<OrderResult> {
           const [all] = await conn.query<R[]>("SELECT row_no,COUNT(*) c FROM seats WHERE tier_id=? AND blocked=0 AND row_no IN (?) GROUP BY row_no", [tier.id, tbls]);
           if (all.some((x) => ok.filter((o) => Number(o.row_no) === Number(x.row_no)).length !== Number(x.c))) return { error: "TABLE_FULL" };
           it.qty = tbls.length;
-        } else it.qty = ids.length;
+        } else {
+          it.qty = ids.length;
+          // سعر للفرد مع حد أدنى للأفراد: كل تربيزة لازم تتحجز بالحد الأدنى (أو المتبقي منها لو أقل)
+          const minG = Number(tier.min_guests) || 0;
+          if (minG > 0 && tier.seat_mode !== "rows") {
+            const tbls = [...new Set(ok.map((x) => Number(x.row_no)))];
+            const [fr] = await conn.query<R[]>(`SELECT s.row_no,COUNT(*) c FROM seats s WHERE s.tier_id=? AND s.blocked=0 AND NOT ${SEAT_TAKEN} AND s.row_no IN (?) GROUP BY s.row_no`, [tier.id, tbls]);
+            for (const f of fr) if (ok.filter((o) => Number(o.row_no) === Number(f.row_no)).length < Math.min(minG, Number(f.c))) return { error: "MIN_GUESTS" };
+          }
+        }
       }
       if (it.qty > tier.max_per_order) return { error: "LIMIT" };
       if (!tier.seated && tier.quantity > 0 && it.qty > tier.quantity - Number(tier.taken)) return { error: "SOLD_OUT" };

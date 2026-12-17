@@ -30,13 +30,17 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const tablesOf = (x: TierView) => new Set((x.seats ?? []).filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.row)).size;
   const units = (x: TierView) => (whole(x) ? tablesOf(x) : nq(x));
   const setSeats = (x: TierView, ids: number[], on: boolean) => setSeatPick((p) => { const cur = p[x.id] ?? []; if (!on) return { ...p, [x.id]: cur.filter((v) => !ids.includes(v)) }; const next = [...new Set([...cur, ...ids])]; return { ...p, [x.id]: whole(x) || next.length <= x.max ? next : cur }; });
-  const priceTag = (x: TierView) => (x.price === 0 ? t.free : `${fmt(x.price, locale)}${x.seatMode && x.seatMode !== "rows" ? ` / ${x.pricing === "minimum" ? t.minSpend : x.pricing === "table" ? t.perTable : t.perPerson}` : ""}`);
+  const priceTag = (x: TierView) => (x.price === 0 ? t.free : `${fmt(x.price, locale)}${x.seatMode && x.seatMode !== "rows" ? ` / ${x.pricing === "minimum" ? t.minSpend : x.pricing === "table" ? t.perTable : t.perPerson}` : ""}${x.seatMode && x.seatMode !== "rows" && x.pricing === "person" && (x.minGuests ?? 0) > 0 ? ` · ${t.minPerTable} ${x.minGuests}` : ""}`);
+  // تربيزات سعر الفرد اللي اتحجز منها أقل من الحد الأدنى
+  const shortTables = (x: TierView) => { if (!x.seats || !x.seatMode || x.seatMode === "rows" || x.pricing !== "person" || !(x.minGuests ?? 0)) return [] as number[]; const out: number[] = []; const by = new Map<number, { p: number; free: number }>(); for (const z of x.seats) { if (z.blocked) continue; const c = by.get(z.row) ?? { p: 0, free: 0 }; if (!z.taken) c.free++; if (seatPick[x.id]?.includes(z.id)) c.p++; by.set(z.row, c); } for (const [r, c] of by) if (c.p > 0 && c.p < Math.min(x.minGuests ?? 0, c.free)) out.push(r); return out; };
   const [st, action, pending] = useActionState(createOrderAction.bind(null, slug, locale), null);
   const seated = tiers.filter((x) => x.seats && x.left !== 0);
   const flat = tiers.filter((x) => !x.seats);
   const zones: Zone[] = seated.map((x) => ({ id: x.id, name: x.name, color: x.color, priceTag: priceTag(x), seats: x.seats!, mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person", max: x.max, minGuests: x.minGuests ?? 0, perRow: x.perRow ?? 0, weight: x.weight ?? 1, price: x.price, area: x.area ?? "full", sections: x.sections }));
   const sel = useMemo(() => tiers.filter((x) => nq(x) > 0), [tiers, qty, seatPick]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = sel.reduce((n, x) => n + nq(x), 0);
+  const shortAll = sel.flatMap((x) => shortTables(x).map((r) => `${x.name} · ${r}`));
+  const blocked = shortAll.length > 0;
   const subtotal = sel.reduce((n, x) => n + x.price * units(x), 0);
   const feeTotal = fee * count;
   const pts = me && usePts ? Math.min(me.points, Math.floor(subtotal * 0.5)) : 0;
@@ -106,6 +110,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
               {sel.map((x) => (
                 <li key={x.id} className="rounded-xl border-s-4 bg-white/5 p-2.5 text-sm" style={{ borderColor: x.color }}>
                   <p className="flex items-start justify-between gap-2 font-black"><span>{x.name}</span><span className="shrink-0">{fmt(x.price * units(x), locale)}</span></p>
+                  {shortTables(x).length > 0 && <p className="mt-1 rounded-md bg-pink/20 px-2 py-1 text-[11px] font-black text-pink">{t.needMore} ({t.minPerTable} {x.minGuests})</p>}
                   <p className="mt-0.5 text-[11px] font-bold text-white/55">{whole(x) ? `${units(x)} ${x.seatMode === "lounge" ? t.loungeWord : t.tableWord} · ` : ""}{nq(x)} {x.seats ? t.chairs : "×"}{x.seats ? ` (${x.seats.filter((z) => seatPick[x.id]?.includes(z.id)).map((z) => z.label).join(", ")})` : ""}</p>
                   <button type="button" onClick={() => (x.seats ? setSeats(x, seatPick[x.id] ?? [], false) : setQty((q) => ({ ...q, [x.id]: 0 })))} className="mt-1 text-[11px] font-bold text-white/45 hover:text-white">{t.clear}</button>
                 </li>
@@ -115,6 +120,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
         </div>
         <p className="flex items-center justify-between font-display text-xl font-black"><span>{t.total}</span><span>{count === 0 ? "—" : grand === 0 ? t.free : fmt(grand, locale)}</span></p>
         {count === 0 ? <p className="rounded-full bg-white/10 py-3 text-center text-sm font-black text-white/45">{t.pickFirst}</p>
+          : blocked ? <p className="rounded-full bg-white/10 py-3 text-center text-sm font-black text-pink">{t.needMore}</p>
           : !me ? <button type="button" onClick={() => setAuthOpen(true)} className="w-full rounded-full bg-pink py-3 text-center font-black">{acc.login} / {acc.register}</button>
           : <a href="#checkout" className="block w-full rounded-full bg-pink py-3 text-center font-black">{t.reserve} ↓</a>}
       </aside>
@@ -163,7 +169,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
             </div>
           )}
           {st?.error && <p className="pop rounded-xl bg-pink/20 p-3 text-sm font-bold text-pink">{errors[st.error] ?? errors.INVALID}</p>}
-          <button disabled={pending} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button></>}
+          <button disabled={pending || blocked} className="w-full rounded-full bg-pink py-3.5 text-lg font-black disabled:opacity-50 md:w-auto md:px-12">{pending ? t.working : t.reserve}</button></>}
         </div>
       )}
       {seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) && (
