@@ -12,7 +12,8 @@ const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;
-export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [], layout }: {
+export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, errors, me, acc, auth, brands = [], layout, initialTier }: {
+  initialTier?: number;
   brands?: string[]; layout?: { stage: "top" | "bottom" | "left" | "right"; entrance: "top" | "bottom" | "left" | "right" };
   notice?: string | null; slug: string; locale: string; tiers: TierView[]; methods: { key: string; label: string }[]; fee: number; t: Labels; errors: Labels; me: Me; acc: Labels; auth: AuthProps;
 }) {
@@ -20,7 +21,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
   const [usePts, setUsePts] = useState(false);
   const [openSel, setOpenSel] = useState(false);
   const [method, setMethod] = useState(methods[0]?.key ?? "");
-  const [qty, setQty] = useState<Record<number, number>>({});
+  const [qty, setQty] = useState<Record<number, number>>(() => { const f = tiers.find((x) => x.id === initialTier && !x.seats && x.left !== 0); return f ? { [f.id]: 1 } : {}; });
   const [seatPick, setSeatPick] = useState<Record<number, number[]>>({});
   const nq = (x: TierView) => (x.seats ? (seatPick[x.id]?.length ?? 0) : (qty[x.id] ?? 0));
   const whole = (x: TierView) => !!x.seats && isWhole({ mode: x.seatMode ?? "rows", pricing: x.pricing ?? "person" });
@@ -48,7 +49,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
       {seated.length > 0 && (
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-display text-xl font-black"><Icon n="seat" className="h-6 w-6 text-lemon" />{t.pickSeats}</h3>
-          <VenuePlan layout={layout} dir={locale === "ar" ? "rtl" : "ltr"} fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
+          <VenuePlan initialFocus={seated.some((z) => z.id === initialTier) ? initialTier : null} layout={layout} dir={locale === "ar" ? "rtl" : "ltr"} fmt={(n) => fmt(n, locale)} brands={brands} stageKind={seated[0].stageKind} stageLabel={seated[0].stageLabel || undefined} picked={seatPick} onSet={(id, ids, on) => { const x = seated.find((z) => z.id === id); if (x) setSeats(x, ids, on); }}
             zones={zones} labels={planLabels(t)} />
         </div>
       )}
@@ -123,7 +124,7 @@ export function BookingForm({ notice, slug, locale, tiers, methods, fee, t, erro
         </div>
       )}
       {seated.some((x) => (seatPick[x.id]?.length ?? 0) > 0) && (
-        <div className="pop fixed inset-x-3 bottom-20 z-30 mx-auto max-w-3xl md:bottom-4" role="region" aria-live="polite">
+        <div className="pop fixed inset-x-3 bottom-4 z-30 mx-auto max-w-3xl" role="region" aria-live="polite">
           <div className="overflow-hidden rounded-3xl border border-lemon/40 bg-ink/95 shadow-2xl shadow-black/60 backdrop-blur-xl">
             {openSel && (
               <div className="max-h-[45vh] space-y-2 overflow-y-auto border-b border-white/10 p-3">

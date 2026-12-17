@@ -2,12 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, t } from "@/lib/i18n";
 import { getActiveSponsors, getEvent, getSettings } from "@/lib/content";
-import { getTiers, remaining } from "@/lib/tickets";
-import { getSeats } from "@/lib/seats";
+import { loadBooking } from "@/lib/bookingData";
+import type { TierView } from "@/components/BookingForm";
 import { PAY_METHODS, payLabel } from "@/lib/pay";
 import { fawaterkEnabled } from "@/lib/fawaterk";
 import { bg, fmt } from "@/components/ui";
-import { BookingForm, type TierView } from "@/components/BookingForm";
 import { ShareButton } from "@/components/ShareButton";
 import { FACILITIES } from "@/lib/facilities";
 import { str } from "@/lib/strings";
@@ -18,6 +17,9 @@ import { BrandWall } from "@/components/BrandWall";
 import { cfg, captchaKey, googleOn, mailOn } from "@/lib/cfg";
 import { getCustomer } from "@/lib/customer";
 import { siteOrigin } from "@/lib/origin";
+
+const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16) || 0; return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+const fmt2 = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: l, slug } = await params;
@@ -39,15 +41,9 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
   const d = t(l), b = d.book;
   const wa = (await getSettings()).whatsapp;
   const booking = e.bookingMode === "manual" || e.bookingMode === "online";
-  const tiers = booking ? await getTiers(e.id) : [];
-  const seatMaps = new Map(await Promise.all(tiers.filter((x) => x.seated).map(async (x) => [x.id, await getSeats(x.id)] as const)));
-  const views: TierView[] = tiers.map((x) => ({ seats: seatMaps.get(x.id), id: x.id, name: (l === "ar" && x.name_ar) || x.name_en, desc: (l === "ar" && x.desc_ar) || x.desc_en, price: x.price, left: x.seated ? (seatMaps.get(x.id) ?? []).filter((z) => !z.taken && !z.blocked).length : remaining(x), max: x.max_per_order, color: x.color, stageKind: x.stage_kind, seatMode: x.seat_mode, pricing: x.table_pricing, minGuests: Number(x.min_guests) || 0, perRow: Number(x.plan_cols) || 0, weight: Number(x.plan_weight) || 1, area: x.plan_area || "full", sections: (() => { try { const a = JSON.parse(x.plan_sections || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } })(), stageLabel: x.stage_kind === "custom" ? x.stage_label : null }));
-  const methods = e.methods.filter((m) => m !== "fawaterk" || fawaterkEnabled()).map((k) => ({ key: k, label: payLabel(k, l) }));
+  const { views } = booking ? await loadBooking(l, e) : { views: [] as TierView[] };
   const photos = [...(e.image ? [e.image] : []), ...e.gallery.filter((g) => g !== e.image)];
   const x = str(l).ev;
-  const me = await getCustomer();
-  const c = await cfg();
-  const auth = { t: str(l).acc as unknown as Record<string, string>, errors: str(l).acc.errors as Record<string, string>, captcha: captchaKey(c), google: googleOn(c), canReset: mailOn(c) };
   const pad = (n: number) => String(n).padStart(2, "0");
   const toG = (iso: string, plusH = 0) => { const dt = new Date(iso + "Z"); dt.setUTCHours(dt.getUTCHours() + plusH); return `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}${pad(dt.getUTCMinutes())}00`; };
   const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title.en)}&dates=${toG(e.date)}/${toG(e.date, 3)}&location=${encodeURIComponent(e.venue.en)}`;
@@ -144,7 +140,30 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
         {booking && !e.salesOpen && <p className="text-white/60">{e.salesStart && new Date(e.salesStart) > new Date() ? `${x.opensOn} ${fmt(e.salesStart, l)}` : x.salesEnded}</p>}
         {booking && e.salesOpen && views.length === 0 && <p className="text-white/60">{b.comingSoon}</p>}
         {booking && e.salesOpen && views.length > 0 && (
-          <BookingForm layout={{ stage: e.planStageSide as "top", entrance: e.planEntranceSide as "top" }} brands={[...new Set([...e.partnerLogos, ...(await getActiveSponsors()).map((z) => z.logo)])].slice(0, 8)} notice={(l === "ar" ? e.notice.ar : e.notice.en) || e.notice.en || e.notice.ar || null} slug={e.slug} locale={l} tiers={views} methods={methods} fee={e.fee} t={b as unknown as Record<string, string>} errors={b.errors} me={me ? { name: me.name, email: me.email, phone: me.phone, balance: me.balance, points: me.points } : null} acc={str(l).acc as unknown as Record<string, string>} auth={auth} />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {views.map((v) => {
+              const out = v.left === 0, tabled = v.seatMode && v.seatMode !== "rows";
+              const tag = v.price === 0 ? b.free : `${fmt2(v.price, l)}${tabled ? ` / ${v.pricing === "minimum" ? b.minSpend : v.pricing === "table" ? b.perTable : b.perPerson}` : ""}`;
+              return (
+                <div key={v.id} className={`flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] ${out ? "opacity-60" : ""}`}>
+                  <details className="group" style={{ background: `linear-gradient(135deg, ${v.color}, ${v.color}aa)`, color: lum(v.color) > 0.6 ? "#0D0F0E" : "#fff" }}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:none">
+                      <span className="font-display text-lg font-black leading-snug md:text-xl">{v.name}</span>
+                      {v.desc && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-current text-xs font-black" aria-label="info">i</span>}
+                    </summary>
+                    {v.desc && <p className="border-t border-white/20 px-5 pb-4 pt-3 text-sm font-semibold">{v.desc}</p>}
+                  </details>
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+                    <div>
+                      <p className="text-2xl font-black">{tag}</p>
+                      <p className="mt-1 text-xs font-bold text-white/50">{v.seats ? `${v.seatMode === "lounge" ? b.modeLounge : v.seatMode === "tables" ? b.modeTables : b.modeRows} · ` : ""}{out ? b.soldOut : v.left !== null ? `${v.left} ${b.left}` : ""}{(v.minGuests ?? 0) > 0 ? ` · ${b.minGuests} ${v.minGuests}` : ""}</p>
+                    </div>
+                    {out ? <span className="rounded-full bg-white/10 py-3 text-center font-black text-white/50">{b.soldOut}</span> : <Link href={`/${l}/events/${e.slug}/book?tier=${v.id}`} className="rounded-full bg-pink py-3 text-center font-black transition hover:brightness-110">{x.buyNow}</Link>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
         {e.bookingMode === "none" && wa && <a href={`https://wa.me/${wa}?text=${msg}`} className="inline-flex items-center gap-2 rounded-full bg-pink px-6 py-3 font-black"><Icon n="send" className="h-5 w-5" />{d.detail.book}</a>}
       </section>

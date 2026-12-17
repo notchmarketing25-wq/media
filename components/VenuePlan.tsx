@@ -19,10 +19,11 @@ const rowName = (n: number): string => { let s = ""; for (let i = n; i > 0; i = 
 export const unitWord = (mode: string, l: { tableWord: string; loungeWord: string }) => (mode === "lounge" ? l.loungeWord : l.tableWord);
 export const isWhole = (z: Pick<Zone, "mode" | "pricing">) => z.mode !== "rows" && z.pricing !== "person";
 
-export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt, layout, dir = "rtl" }: {
+export function VenuePlan({ zones, picked, onSet, stageKind, stageLabel, labels, brands = [], fmt, layout, dir = "rtl", initialFocus = null }: {
+  initialFocus?: number | null;
   layout?: PlanLayout; dir?: "rtl" | "ltr"; fmt: (n: number) => string; brands?: string[]; zones: Zone[]; picked: Record<number, number[]>; onSet: (zoneId: number, ids: number[], on: boolean) => void; stageKind?: string; stageLabel?: string; labels: PlanLabels;
 }) {
-  const [focus, setFocus] = useState<number | null>(null);
+  const [focus, setFocus] = useState<number | null>(initialFocus);
   return (
     <div className="overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(29,108,255,.16),transparent_60%),#0a0c0b]">
       {/* مفتاح الفئات: كل الفئات في خريطة واحدة */}
