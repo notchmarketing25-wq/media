@@ -11,7 +11,7 @@ export type PayKey = (typeof PAY_METHODS)[number]["key"];
 export const payLabel = (k: string, l: "ar" | "en") => PAY_METHODS.find((m) => m.key === k)?.[l] ?? k;
 export const money = (n: number | string, l: "ar" | "en") => {
   const v = Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
-  return l === "ar" ? `${v} ج.م` : `EGP ${v}`;
+  return l === "ar" ? `${v} ج.م` : `${v} EGP`;
 };
 
 // بيانات الدفع اليدوي المحفوظة في الإعدادات (تبويب الدفع) لكل طريقة

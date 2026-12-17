@@ -10,7 +10,7 @@ import type { PayDetail } from "@/lib/pay";
 
 export type TierView = { id: number; name: string; desc: string | null; price: number; left: number | null; max: number; color: string; seats?: Seat[]; stageKind?: string; stageLabel?: string | null; seatMode?: string; pricing?: string; minGuests?: number; perRow?: number; weight?: number; view?: string; includes?: string[]; area?: string; sections?: { area: string; count: number }[] };
 type Labels = Record<string, string>;
-const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
+const fmt = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `${n.toLocaleString("en-US")} EGP`);
 const field = "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 outline-none focus:border-lemon";
 
 export type Me = { name: string; email: string; phone: string; balance: number; points: number } | null;

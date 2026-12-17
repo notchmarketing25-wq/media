@@ -20,7 +20,7 @@ import { getCustomer } from "@/lib/customer";
 import { siteOrigin } from "@/lib/origin";
 
 const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16) || 0; return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
-const fmt2 = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `EGP ${n.toLocaleString("en-US")}`);
+const fmt2 = (n: number, l: string) => (l === "ar" ? `${n.toLocaleString("en-US")} ج.م` : `${n.toLocaleString("en-US")} EGP`);
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: l, slug } = await params;
@@ -148,13 +148,10 @@ export default async function EventPage({ params }: { params: Promise<{ locale: 
               const tag = v.price === 0 ? b.free : `${fmt2(v.price, l)}${tabled ? ` / ${v.pricing === "minimum" ? b.minSpend : v.pricing === "table" ? b.perTable : b.perPerson}` : ""}`;
               return (
                 <div key={v.id} className={`flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] ${out ? "opacity-60" : ""}`}>
-                  <details className="group" style={{ background: `linear-gradient(135deg, ${v.color}, ${v.color}aa)`, color: lum(v.color) > 0.6 ? "#0D0F0E" : "#fff" }}>
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:none">
-                      <span className="font-display text-lg font-black leading-snug md:text-xl">{v.name}</span>
-                      {v.desc && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-current text-xs font-black" aria-label="info">i</span>}
-                    </summary>
-                    {v.desc && <p className="border-t border-white/20 px-5 pb-4 pt-3 text-sm font-semibold">{v.desc}</p>}
-                  </details>
+                  <div className="px-5 py-4" style={{ background: `linear-gradient(135deg, ${v.color}, ${v.color}aa)`, color: lum(v.color) > 0.6 ? "#0D0F0E" : "#fff" }}>
+                    <h3 className="font-display text-lg font-black leading-snug md:text-xl">{v.name}</h3>
+                    {v.desc && <p className="mt-2 whitespace-pre-line text-sm font-semibold opacity-90">{v.desc}</p>}
+                  </div>
                   <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                     <div>
                       <p className="text-2xl font-black">{tag}</p>
